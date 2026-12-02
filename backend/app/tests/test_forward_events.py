@@ -6,6 +6,7 @@ import logging
 from datetime import date
 from unittest.mock import MagicMock, PropertyMock, patch
 
+import httpx
 import pytest
 from sqlalchemy.orm import Session
 
@@ -46,6 +47,99 @@ def test_fetch_fred_release_dates_windows_and_labels() -> None:
     assert date(2026, 6, 10) in dates  # in window
     assert date(2026, 9, 1) not in dates  # beyond horizon
     assert all(e.event_type == "macro" and e.source == "fred" for e in events)
+
+
+def test_fetch_fred_http_status_error_logs_warning_without_traceback_or_key(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    logging.getLogger("app.services.forward_events").disabled = False
+    secret_key = "SUPER_SECRET_FRED_KEY_12345"
+
+    class _OkResp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, list[dict[str, str]]]:
+            return {"release_dates": [{"date": "2026-06-10"}]}
+
+    class _ErrResp:
+        def raise_for_status(self) -> None:
+            req = httpx.Request(
+                "GET",
+                f"https://api.stlouisfed.org/fred/release/dates?release_id=46&api_key={secret_key}",
+            )
+            resp = httpx.Response(502, request=req)
+            raise httpx.HTTPStatusError(
+                "Server error '502 Bad Gateway'", request=req, response=resp
+            )
+
+    def _fake_get(_url: str, *, params: dict[str, object]) -> object:
+        if params.get("release_id") == 46:
+            return _ErrResp()
+        return _OkResp()
+
+    client = MagicMock()
+    client.get.side_effect = _fake_get
+    client.__enter__.return_value = client
+    client.__exit__.return_value = False
+
+    with (
+        caplog.at_level(logging.WARNING, logger="app.services.forward_events"),
+        patch("app.services.forward_events.httpx.Client", return_value=client),
+    ):
+        events = fe.fetch_fred_release_dates(secret_key, date(2026, 6, 9), horizon_days=10)
+
+    # Remaining 6 releases still succeeded.
+    assert len(events) == 6
+    assert all(e.name != "Producer Price Index (PPI)" for e in events)
+    fe_records = [r for r in caplog.records if r.name == "app.services.forward_events"]
+    assert len(fe_records) == 1
+    rec = fe_records[0]
+    assert rec.levelno == logging.WARNING
+    assert rec.exc_info is None
+    msg = rec.getMessage()
+    assert "46" in msg and "502" in msg
+    assert secret_key not in msg
+
+
+def test_fetch_fred_non_http_error_logs_warning_without_traceback(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    logging.getLogger("app.services.forward_events").disabled = False
+    secret_key = "SUPER_SECRET_FRED_KEY_12345"
+
+    class _OkResp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, list[dict[str, str]]]:
+            return {"release_dates": [{"date": "2026-06-10"}]}
+
+    def _fake_get(_url: str, *, params: dict[str, object]) -> object:
+        if params.get("release_id") == 46:
+            raise httpx.ConnectTimeout(f"timed out requesting api_key={secret_key}")
+        return _OkResp()
+
+    client = MagicMock()
+    client.get.side_effect = _fake_get
+    client.__enter__.return_value = client
+    client.__exit__.return_value = False
+
+    with (
+        caplog.at_level(logging.WARNING, logger="app.services.forward_events"),
+        patch("app.services.forward_events.httpx.Client", return_value=client),
+    ):
+        events = fe.fetch_fred_release_dates(secret_key, date(2026, 6, 9), horizon_days=10)
+
+    assert len(events) == 6
+    fe_records = [r for r in caplog.records if r.name == "app.services.forward_events"]
+    assert len(fe_records) == 1
+    rec = fe_records[0]
+    assert rec.levelno == logging.WARNING
+    assert rec.exc_info is None
+    msg = rec.getMessage()
+    assert "46" in msg and "ConnectTimeout" in msg
+    assert secret_key not in msg
 
 
 def test_fetch_earnings_dates_filters_window_and_uses_calendar() -> None:
@@ -116,6 +210,35 @@ def test_fetch_earnings_dates_restores_filters(caplog: pytest.LogCaptureFixture)
     with caplog.at_level(logging.INFO), patch("yfinance.Ticker", return_value=ticker_obj):
         fe.fetch_earnings_dates(["VOO"], date(2026, 10, 27), horizon_days=14)
     assert yf_logger.filters == filters_before
+
+
+def test_fetch_earnings_dates_error_logs_warning_without_traceback(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    logging.getLogger("app.services.forward_events").disabled = False
+
+    def _fake_ticker(symbol: str) -> MagicMock:
+        obj = MagicMock()
+        if symbol == "BAD":
+            type(obj).calendar = PropertyMock(side_effect=RuntimeError("boom"))
+        else:
+            obj.calendar = {"Earnings Date": [date(2026, 6, 15)]}
+        return obj
+
+    with (
+        caplog.at_level(logging.WARNING, logger="app.services.forward_events"),
+        patch("yfinance.Ticker", side_effect=_fake_ticker),
+    ):
+        events = fe.fetch_earnings_dates(["BAD", "NVDA"], date(2026, 6, 9), horizon_days=10)
+
+    assert [e.ticker for e in events] == ["NVDA"]
+    fe_records = [r for r in caplog.records if r.name == "app.services.forward_events"]
+    assert len(fe_records) == 1
+    rec = fe_records[0]
+    assert rec.levelno == logging.WARNING
+    assert rec.exc_info is None
+    msg = rec.getMessage()
+    assert "BAD" in msg and "RuntimeError" in msg
 
 
 def test_persist_and_load_roundtrip_is_idempotent(db_session: Session) -> None:

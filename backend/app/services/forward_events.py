@@ -119,8 +119,18 @@ def fetch_fred_release_dates(
                     d = date.fromisoformat(rd["date"])
                     if today <= d <= end:
                         out.append(ForwardEventData("macro", name, "", d, "fred"))
-            except Exception:
-                logger.exception("FRED fetch failed for release %s", release_id)
+            except httpx.HTTPStatusError as exc:
+                logger.warning(
+                    "FRED fetch failed for release %s: HTTP %s",
+                    release_id,
+                    exc.response.status_code,
+                )
+            except Exception as exc:
+                logger.warning(
+                    "FRED fetch failed for release %s: %s",
+                    release_id,
+                    type(exc).__name__,
+                )
     return out
 
 
@@ -160,8 +170,8 @@ def fetch_earnings_dates(
                         d = d.date()
                     if isinstance(d, date) and today <= d <= end:
                         out.append(ForwardEventData("earnings", ticker, ticker, d, "yfinance"))
-            except Exception:
-                logger.exception("earnings fetch failed for %s", ticker)
+            except Exception as exc:
+                logger.warning("earnings fetch failed for %s: %s", ticker, type(exc).__name__)
     finally:
         yf_logger.removeFilter(flt)
     if no_calendar:
