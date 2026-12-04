@@ -2202,7 +2202,11 @@ def read_usage_host(
     samples: list[dict[str, Any]] = []
     previous: HostSample | None = None
     for row in rows:
-        data = {col.name: getattr(row, col.name) for col in HostSample.__table__.columns}
+        data = {
+            col.name: getattr(row, col.name)
+            for col in HostSample.__table__.columns
+            if col.name != "container_swap_pages"
+        }
         data.update(
             mem_available_ratio=row.mem_available_bytes / row.mem_total_bytes,
             swap_used_bytes=row.swap_total_bytes - row.swap_free_bytes,

@@ -186,6 +186,15 @@ Swap-in also requires a nonnegative counter delta. Each metric uses
 only a successful `send_ops_alert(..., severity="ALERT")` marks the key, for two
 days. This suppresses further successful alerts for that metric on that ET day.
 
+### Container swap attribution (#899)
+
+The Celery worker reads Docker cgroup v2 swap counters from a read-only host
+mount at each five-minute sample. Swap-in alerts include comparable container
+swap deltas, identified by short Docker ID, for the same sample window. Missing
+or noncomparable evidence is reported as unavailable. The counters identify
+swap activity charged to the listed cgroups. The container counters remain
+internal to alerting and follow existing host sample retention.
+
 ### Ops reads and retention
 
 Both endpoints inherit admin bearer authentication and router audit logging.
@@ -199,7 +208,7 @@ Dates are inclusive ET dates; reversed ranges return 422.
   LLM groups count calls with missing costs separately; totals sum known costs.
   Timestamp bucketing uses `America/New_York`; external daily dates are stored ET.
 - `GET /admin/usage/host?start=YYYY-MM-DD&end=YYYY-MM-DD`: defaults both dates
-  to today. Returns ascending `samples`, all stored columns, memory-available
+  to today. Returns ascending `samples`, stored host-level columns, memory-available
   ratio, swap-used bytes/ratio, disk-used percentage, and `pswpin_delta`,
   `pswpout_delta`, `oom_kill_delta` relative to the preceding returned sample.
   First-row and negative deltas are null.

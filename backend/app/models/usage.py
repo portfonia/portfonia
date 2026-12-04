@@ -17,6 +17,7 @@ from sqlalchemy import (
     Text,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -68,6 +69,9 @@ class HostSample(Base):
     swap_free_bytes: Mapped[int] = mapped_column(BigInteger)
     pswpin: Mapped[int] = mapped_column(BigInteger)
     pswpout: Mapped[int] = mapped_column(BigInteger)
+    container_swap_pages: Mapped[dict[str, dict[str, int]] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
     oom_kill: Mapped[int] = mapped_column(BigInteger)
     disk_used_bytes: Mapped[int] = mapped_column(BigInteger)
     disk_avail_bytes: Mapped[int] = mapped_column(BigInteger)

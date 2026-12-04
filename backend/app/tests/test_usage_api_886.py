@@ -102,6 +102,7 @@ def test_17_host_sorted_ratios_and_deltas(app_client: TestClient, db_session: Se
                     pswpout=outgoing,
                     oom_kill=oom,
                     swap_free_bytes=750,
+                    container_swap_pages={"a" * 64: {"pswpin": incoming}},
                 )
             )
         )
@@ -123,6 +124,7 @@ def test_17_host_sorted_ratios_and_deltas(app_client: TestClient, db_session: Se
         (5, 10, 1),
         (None, None, None),
     ]
+    assert "container_swap_pages" not in rows[0]
     assert "id" in rows[0] and rows[0]["redis_used_memory_bytes"] == 200
     assert (
         app_client.get(

@@ -83,6 +83,8 @@ services:
     environment:
       TZ: America/New_York
     command: ["celery", "-A", "app.tasks", "worker", "--loglevel=info"]
+    volumes:
+      - /sys/fs/cgroup/system.slice:/host-docker-cgroups:ro
     depends_on:
       postgres:
         condition: service_healthy

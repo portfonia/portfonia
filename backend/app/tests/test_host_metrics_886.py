@@ -1,6 +1,6 @@
 """Fixture-only host sampling and alert acceptance checks (#886)."""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any  # Mixed ORM fixture keyword values and mock responses.
@@ -139,3 +139,50 @@ def test_18_beat_schedule_and_quiet_classification() -> None:
     assert entry["task"] == "app.tasks.host_metrics_tasks.sample_host"
     assert entry["schedule"] == crontab(minute="*/5")
     assert API_QUIET_BEAT_ENTRIES["sample-host-every-5-minutes"] is False
+
+
+@pytest.mark.parametrize("previous_counters", [True, False])
+def test_swap_alert_reports_container_activity(
+    previous_counters: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.models.usage import HostSample
+    from app.services import host_metrics as hm
+
+    container_id = "a" * 64
+    scope = tmp_path / f"docker-{container_id}.scope"
+    scope.mkdir()
+    (scope / "memory.stat").write_text("pgmajfault 90\npswpin 30\npswpout 45\n")
+    monkeypatch.setattr(hm, "DOCKER_CGROUP_ROOT", tmp_path)
+    current = HostSample(
+        **sample_values(
+            sampled_at=datetime(2026, 12, 4, 5, 50, tzinfo=UTC),
+            pswpin=25600,
+            container_swap_pages=hm.read_container_swap_pages(),
+        )
+    )
+    previous = HostSample(
+        **sample_values(
+            sampled_at=current.sampled_at - timedelta(minutes=5),
+            container_swap_pages=(
+                {container_id: {"pswpin": 10, "pswpout": 40}} if previous_counters else None
+            ),
+        )
+    )
+    with (
+        patch.object(hm, "already_alerted", return_value=False),
+        patch.object(hm, "send_ops_alert", return_value=True) as send,
+        patch.object(hm, "mark_alerted"),
+    ):
+        hm.evaluate_alerts(current, previous)
+
+    send.assert_called_once()
+    body = send.call_args.kwargs["body"]
+    if previous_counters:
+        assert container_id[:12] in body
+        assert "81920" in body
+        assert "20480" in body
+        assert previous.sampled_at.astimezone(ET).isoformat() in body
+        assert current.sampled_at.astimezone(ET).isoformat() in body
+    else:
+        assert hm.SWAP_ATTRIBUTION_UNAVAILABLE in body
+        assert container_id[:12] not in body
