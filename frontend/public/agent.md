@@ -108,7 +108,7 @@ holding tickers plus mapped leveraged-product underlyings; another user's
 holdings do not confer access. Coverage is US releases and US-listed earnings
 only. Dates are scheduled dates, not forecasts. No data notice is sent.
 
-## Reports (all plans)
+## Reports (any token)
 
 `GET /agent/v1/reports?start=YYYY-MM-DD&end=YYYY-MM-DD`
 
@@ -296,7 +296,7 @@ Jade example, same request:
 Intelligence carries no source links, URL keys, provider or publisher fields.
 Use the supplied text; do not infer or invent source attribution.
 
-## Technical position (Advanced)
+## Technical position (Advanced or Jade)
 
 `GET /agent/v1/technical?date=YYYY-MM-DD`
 

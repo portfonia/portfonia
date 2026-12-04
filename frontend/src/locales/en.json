@@ -79,7 +79,7 @@
   "holdings": {
     "pageTitle": "Holdings",
     "pageSubtitle": "Upload a file to import your holdings. Review, then save.",
-    "capNote": "Saved rows are limited by plan: 30 on Briefing, 50 while Advanced is active, and 100 while Jade is active. Cash and watched rows count. Rows already over the limit stay; delete or replace down to the limit before adding more.",
+    "capNote": "Saved rows are limited by plan: 30 on Basic, 50 while Advanced is active, and 100 while Jade is active. Cash and watched rows count. Rows already over the limit stay; delete or replace down to the limit before adding more.",
     "errorHoldingCap": "This save would exceed your plan's holdings limit. Delete rows or replace the book with fewer rows, then try again. Existing rows were kept.",
     "viewPortfolioLink": "View portfolio overview",
     "currentHeading": "Current holdings",
@@ -471,10 +471,10 @@
       "jade": "Jade"
     },
     "subscriptionDescription": {
-      "weekly": "A briefing on your portfolio every Saturday.",
-      "mwf": "A briefing on your portfolio every Monday, Wednesday and Friday.",
+      "weekly": "A briefing on your portfolio every Saturday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
+      "mwf": "A briefing on your portfolio every Monday, Wednesday and Friday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
       "daily": "A briefing on your portfolio every weekday, Monday to Friday. Advanced plan: adds holding-related headlines and technical position for your AI agent.",
-      "jade": "Portfolio risk tools, everything in the Advanced plan, a briefing schedule you choose, and current-holdings reading and management through your own agent; changes require a holdings-write token."
+      "jade": "Portfolio risk tools including holdings rebalancing what-if, everything in Advanced, a briefing schedule you choose, full intelligence, and Agent reads of the five risk tools."
     },
     "subscriptionFee": "Fee: {fee} credits per month.",
     "subscriptionBalance": "Current balance: {balance} credits.",
@@ -493,7 +493,7 @@
     "subscriptionConfirm": "Confirm",
     "subscriptionKeep": "Keep subscription",
     "subscriptionConfirmCancellation": "Confirm cancellation",
-    "subscriptionCancelBody": "Your subscription stays active through {expires_on}. Scheduled briefings stop after that date. Nothing is returned for the remaining days.",
+    "subscriptionCancelBody": "Your subscription stays active through {expires_on}. Scheduled briefings and subscription features stop after {expires_on}. Nothing is returned for the remaining days.",
     "subscriptionDailyLock": "You already adjusted your subscription today. You can adjust again in {hours}h {minutes}m.",
     "subscriptionError": "Could not update your subscription. Try again.",
     "subscriptionErrors": {
@@ -1461,7 +1461,7 @@
     },
     "pricing": {
       "title": "Pricing",
-      "lastUpdated": "Last updated: 2026-10-13",
+      "lastUpdated": "Last updated: 2026-12-03",
       "intro": "Portfonia is a software tool. You choose a briefing plan and pay for it with prepaid service credits.",
       "sections": [
         {
@@ -1472,7 +1472,7 @@
             "Daily briefing (Advanced) — 2.49 credits per month. One personalized briefing email every weekday (Monday to Friday), including market holidays.",
             "Jade — 9.99 credits per month. Includes everything in the Advanced plan. You choose the Weekly, Mon / Wed / Fri, or Daily briefing schedule and can change it at any time on the Jade page. Jade includes five portfolio risk tools: holdings replay, tail risk (VaR / CVaR), historical stress scenarios, style exposure, and tracking against your reference. It also includes holdings rebalancing what-if: compare holdings with up to two edited versions and rebalancing rules over past prices.",
             "Jade offers. Free upgrade period: if you change from another plan that is still within its paid period to Jade and have never subscribed to Jade, your first Jade period is free and the unused part of the previous plan's fee is not returned. Each user can receive this free period once; cancelling, letting a plan expire or subscribing again does not restore it, and users who have already subscribed to Jade are not eligible. Discounted periods: every user, including current Jade subscribers, receives three Jade billing periods at 6.99 credits each instead of 9.99, available until we end the offer. The three periods are counted one by one, not as three consecutive months, so cancelling or changing plans keeps any you have not used. A free upgrade period does not use up a discounted period: your next three charged Jade periods are the discounted ones. After that, Jade is 9.99 credits per period. Current Jade subscribers receive the discount from their next renewal.",
-            "Weekly and Mon / Wed / Fri differ only in how often briefings are sent. Daily is the Advanced plan. Every active subscription lets your AI agent read daily holding snapshots and macro headlines; Advanced adds holding-related headlines, and Jade additionally provides headline summaries and included article text for holdings and macro themes. Report history is available to AI agents on every plan. Saved holding rows, including cash and watched rows, are limited to 30 on Weekly and Mon / Wed / Fri, 50 while Advanced is active, and 100 while Jade is active. Every active plan also supports reading and managing current holdings through your own agent; changes require a holdings-write token. Advanced and Jade agents can also read technical position."
+            "The Basic plans, Weekly (0.99 credits/month) and Mon / Wed / Fri (1.99 credits/month), differ only in how often briefings are sent. Daily is the Advanced plan. Every active subscription lets your AI agent read daily holding snapshots and macro headlines; Advanced adds holding-related headlines, and Jade additionally provides headline summaries and included article text for holdings and macro themes. Report history is available to AI agents on every plan. Saved holding rows, including cash and watched rows, are limited to 30 on Weekly and Mon / Wed / Fri, 50 while Advanced is active, and 100 while Jade is active. Every active plan also supports reading and managing current holdings through your own agent; changes require a holdings-write token. Advanced and Jade agents can also read technical position. Without an active subscription, an AI agent with a personal API token can verify token permissions (GET /agent/v1/token), read account, balance and plans (GET /agent/v1/account), read the macro and earnings calendar (GET /agent/v1/calendar), read existing report history (GET /agent/v1/reports), and subscribe or change plan from credits with a holdings-write token (POST /agent/v1/subscription)."
           ]
         },
         {
@@ -1495,8 +1495,8 @@
           "heading": "4. How billing works",
           "body": [
             "Your plan fee is deducted from your credit balance at the start of each monthly billing period. Complimentary credits are used first, then purchased credits.",
-            "If your balance will not cover the next month's fee, we email you a reminder in advance. If the balance is still not enough at renewal, your plan stops and its features become unavailable — currently, your scheduled briefings stop.",
-            "If you change your plan, the unused part of the current month's fee is returned to your credit balance pro rata and the new plan starts that day. The one exception is the one-time free Jade upgrade period described under Plans: that upgrade does not return the unused part of the previous plan's fee. If you cancel, your plan stays active until the end of the period already paid and nothing is returned.",
+            "If your balance will not cover the next month's fee, we email you a reminder in advance. If the balance is still not enough at renewal, your plan stops and its features become unavailable. Scheduled briefings and subscription-gated features, including subscription-gated AI agent access and Jade tools, stop until you top up credits and the subscription resumes.",
+            "If you change your plan, the unused part of the current month's fee is returned to your credit balance pro rata and the new plan starts that day. There are two exceptions: the one-time free Jade upgrade period does not return the unused part of the previous plan's fee; and an active Jade subscription cannot be switched directly to another plan. Cancel Jade on the Jade page and subscribe to the new plan after the paid Jade period ends; nothing is returned for the remaining days. If you cancel, your plan stays active until the end of the period already paid and nothing is returned.",
             "Credits do not expire."
           ]
         },
@@ -1522,7 +1522,7 @@
     },
     "refund": {
       "title": "Refund Policy",
-      "lastUpdated": "Last updated: 2026-09-30",
+      "lastUpdated": "Last updated: 2026-12-03",
       "intro": "This policy explains when credits purchased for Portfonia can be refunded.",
       "sections": [
         {
@@ -1535,7 +1535,7 @@
           "heading": "2. Non-refundable credits",
           "body": [
             "Complimentary, promotional, and referral credits are not refundable.",
-            "Credits already applied to a billing period are not refunded to your payment method. When you change a plan, the unused part of the current month's fee is returned to your credit balance pro rata. The one exception is the one-time free Jade upgrade period described on the Pricing page: that upgrade does not return the unused part of the previous plan's fee. When you cancel, nothing is returned for the remaining days.",
+            "Credits already applied to a billing period are not refunded to your payment method. When you change a plan, the unused part of the current month's fee is returned to your credit balance pro rata. There are two exceptions: the one-time free Jade upgrade period does not return the unused part of the previous plan's fee; and an active Jade subscription cannot be switched directly to another plan. Cancel Jade on the Jade page and subscribe to the new plan after the paid Jade period ends; nothing is returned for the remaining days. When you cancel, nothing is returned for the remaining days.",
             "After 120 days from a purchase, credits from that purchase can no longer be refunded. They do not expire and remain usable for your subscription."
           ]
         },
@@ -1699,6 +1699,21 @@
       "holdingsValidateAction": "Validate whether a whole-book update, an addition, a single-holding replacement, or a partial change would be accepted.",
       "holdingsValidateNote": "Nothing is saved, no prices are fetched, no holdings notice is sent, and the version is not reserved. A passing validation does not mean a later write will succeed.",
       "endpointsClosing": "These endpoints do not connect to a broker and do not submit trades. Every request leaves an audit record. The audit does not store the holdings body or the full token.",
+      "accountHeading": "Read account and plans",
+      "accountPath": "GET /agent/v1/account",
+      "accountAccess": "Available with or without an active subscription; read-only and holdings-write tokens",
+      "accountAction": "Read your current subscription, credit balance, plan fees and capabilities, and web top-up URL.",
+      "accountNote": "Normal read limits apply. No data notice is sent.",
+      "subscriptionHeading": "Subscribe or change plan",
+      "subscriptionPath": "POST /agent/v1/subscription",
+      "subscriptionAccess": "Available with or without an active subscription; holdings-write token only",
+      "subscriptionAction": "Subscribe or change plan from credits under the same rules as Profile, including the once-per-ET-day limit. Manage Jade on the Jade page.",
+      "subscriptionNote": "Top-up stays on the web. No data or modification notice is sent.",
+      "calendarHeading": "Read the calendar",
+      "calendarPath": "GET /agent/v1/calendar",
+      "calendarAccess": "Available with or without an active subscription; read-only and holdings-write tokens",
+      "calendarAction": "Read scheduled US macro releases and earnings for owned holdings. Optional ET start/end dates default to today through start + 14 days; maximum 31 inclusive days.",
+      "calendarNote": "Scheduled dates only. No data notice is sent.",
       "tokenHeading": "Verify token permissions",
       "tokenPath": "GET /agent/v1/token",
       "tokenAccess": "Available on every plan, including without an active subscription. Read-only tokens and holdings-write tokens are both accepted.",
@@ -2227,7 +2242,7 @@
     "heading": "Plans at a glance",
     "plans": [
       {
-        "name": "Briefing",
+        "name": "Basic",
         "prices": [
           "Weekly — 0.99 credits / month",
           "Mon / Wed / Fri — 1.99 credits / month"
@@ -2247,7 +2262,7 @@
         "prices": [
           "2.49 credits / month"
         ],
-        "lead": "Everything in Briefing, plus:",
+        "lead": "Everything in Basic, plus:",
         "features": [
           "A briefing every weekday, Monday to Friday",
           "Your AI agent can also read holding-related headlines and technical position",
@@ -2268,7 +2283,7 @@
           "<style>Style exposure</style>",
           "<tracking>Tracking against your reference: a portfolio you define, with tracking error</tracking>",
           "<whatif>Holdings rebalancing what-if</whatif>: compare holdings with up to two edited versions and rebalancing rules over past prices",
-          "Your AI agent can read these risk results",
+          "Your AI agent can read five risk tools: holdings replay, tail risk, historical stress scenarios, style exposure and tracking.",
           "Give your AI agent fuller intelligence: headline summaries and included article text for holdings and macro themes",
           "<guide>Programmatic holdings writes</guide>, as on every active plan: create a write-permission token so your AI agent can read and write standardized holdings, and update the instrument, quantity, cost, account and related details for one holding or the complete book. Every request is audit-logged.",
           "Up to 100 saved holding rows while Jade is active, including cash and watched rows"
@@ -2687,7 +2702,7 @@
     "limitsHeading": "Limits and safeguards",
     "limits": "Basic allows 30 stored holding rows, active Advanced 50 and active Jade 100, counting cash and watched rows. Single-row writes share 30 requests per minute and 100 per hour across your tokens. Reads, whole PUT and validation use the normal read limits. Quiet windows pause requests from five minutes before a heavy scheduled task until five minutes after it ends; use Retry-After when a request is refused. The last holding cannot be deleted through the API; clear the entire book only on the web. Successful current-holdings, change-history, snapshot and Jade risk-result reads share at most one access notice per ET day. Successful writes may trigger a separate daily modification notice; validation and idempotent replay send no data notice. A notice link revokes every token on your account at once, including other agents' tokens. It stops future access and does not undo saved changes. An Agent write or file upload that sharply reduces holdings rows or changes total value may trigger a separate alert email, at most one per Eastern Time date of the write.",
     "effectHeading": "What changes in Portfonia",
-    "effect": "Writes update Portfonia's saved current book. Later briefings and the Jade tools—holdings replay, tail risk, historical stress scenarios, style exposure and tracking—use the updated book. Every request is audit-logged; the audit stores request metadata, not holding bodies or complete tokens."
+    "effect": "Writes update Portfonia's saved current book. Later briefings and the Jade tools—holdings replay, tail risk, historical stress scenarios, style exposure, tracking and holdings rebalancing what-if—use the updated book. Every request is audit-logged; the audit stores request metadata, not holding bodies or complete tokens."
   },
   "holdingChanges": {
     "title": "Change history",
