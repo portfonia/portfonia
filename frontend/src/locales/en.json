@@ -1318,7 +1318,7 @@
           "heading": "6. Acceptable Use",
           "body": [
             "You agree not to misuse the Service — including attempting to access another user's data, interfering with the Service's operation, or using the Service to build a competing product from its outputs.",
-            "API tokens let software you choose read your data. New tokens are read-only unless you choose holdings write. A holdings_write token allows current-holdings changes on every active subscription and can also subscribe or change plan using the account’s credit balance. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service."
+            "API tokens let software you choose read your data. New tokens are read-only unless you choose holdings write. A holdings-write token allows current-holdings changes on every active subscription and can also subscribe or change plan using the account’s credit balance. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service."
           ]
         },
         {
@@ -1605,7 +1605,7 @@
     "settingsTitle": "Token settings",
     "tokenRule": "You can have up to 5 active tokens. Tokens unused for 60 days expire automatically.",
     "permissionLabel": "Permission",
-    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require an active subscription; changes also require holdings write. A holdings_write token also allows subscribing or changing plan using the account’s credit balance.",
+    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require an active subscription; changes also require holdings write. A holdings-write token also allows subscribing or changing plan using the account’s credit balance.",
     "permissions": {
       "read_only": "Read-only",
       "holdings_write": "Holdings write"

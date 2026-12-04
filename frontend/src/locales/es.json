@@ -1318,7 +1318,7 @@
           "heading": "6. Uso aceptable",
           "body": [
             "Acepta no hacer uso indebido del Servicio, incluyendo intentar acceder a datos de otro usuario, interferir con su funcionamiento o construir un producto competidor a partir de sus resultados.",
-            "Los tokens de API permiten que el software que elija lea sus datos. Un token nuevo es de solo lectura salvo que elija escritura de posiciones. Un token holdings_write permite modificar las posiciones actuales con cualquier suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio."
+            "Los tokens de API permiten que el software que elija lea sus datos. Un token nuevo es de solo lectura salvo que elija escritura de posiciones. Un token de escritura de posiciones permite modificar las posiciones actuales con cualquier suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio."
           ]
         },
         {
@@ -1605,7 +1605,7 @@
     "settingsTitle": "Configuración de tokens",
     "tokenRule": "Puede tener hasta 5 tokens activos. Los no utilizados durante 60 días vencen automáticamente.",
     "permissionLabel": "Permiso",
-    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios requieren una suscripción activa; los cambios también requieren permiso de escritura de posiciones. Un token holdings_write también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta.",
+    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios requieren una suscripción activa; los cambios también requieren permiso de escritura de posiciones. Un token de escritura de posiciones también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta.",
     "permissions": {
       "read_only": "Solo lectura",
       "holdings_write": "Escritura de posiciones"
