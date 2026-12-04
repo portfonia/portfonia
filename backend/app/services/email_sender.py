@@ -1042,7 +1042,7 @@ _SUBSCRIPTION_NOTICE_COPY: dict[str, dict[str, str]] = {
         "low_balance_subject": "Portfonia - your credit balance will not cover the next renewal",
         "low_balance_body": "Your {plan} subscription is paid through {expires_on}. The next fee is {fee} credits and your balance is {balance} credits. Top up on your Profile page to keep your briefings coming: {profile_url}",
         "expired_subject": "Portfonia - your subscription has ended",
-        "expired_body": "Your {plan} subscription ended on {expires_on}. It could not be renewed because your balance of {balance} credits does not cover the fee of {fee} credits. Scheduled briefings have stopped. Top up on your Profile page and the subscription resumes on your next report day: {profile_url}",
+        "expired_body": "Your {plan} subscription ended on {expires_on}. It could not be renewed because your balance of {balance} credits does not cover the fee of {fee} credits. Scheduled briefings and subscription features have stopped. Top up on your Profile page and the subscription resumes on your next report day: {profile_url}",
     },
     "zh": {
         "jade": "\u6da6\u7389",
@@ -1052,7 +1052,7 @@ _SUBSCRIPTION_NOTICE_COPY: dict[str, dict[str, str]] = {
         "low_balance_subject": "Portfonia - 您的积分余额不足以支付下次续费",
         "low_balance_body": "您的{plan}订阅已付费至 {expires_on}。下次费用为 {fee} 积分，您的余额为 {balance} 积分。请在个人中心页面充值，以继续接收简报：{profile_url}",  # noqa: RUF001
         "expired_subject": "Portfonia - 您的订阅已到期",
-        "expired_body": "您的{plan}订阅已于 {expires_on} 到期。由于您的 {balance} 积分余额不足以支付 {fee} 积分费用，订阅未能续费。定时简报已停止。请在个人中心页面充值，订阅将在您的下一个报告日恢复：{profile_url}",  # noqa: RUF001
+        "expired_body": "\u60a8\u7684{plan}\u8ba2\u9605\u5df2\u4e8e {expires_on} \u5230\u671f。\u7531\u4e8e\u60a8\u7684 {balance} \u79ef\u5206\u4f59\u989d\u4e0d\u8db3\u4ee5\u652f\u4ed8 {fee} \u79ef\u5206\u8d39\u7528，\u8ba2\u9605\u672a\u80fd\u7eed\u8d39。\u5b9a\u65f6\u7b80\u62a5\u548c\u8ba2\u9605\u529f\u80fd\u5df2\u505c\u6b62\u3002\u8bf7\u5728\u4e2a\u4eba\u4e2d\u5fc3\u9875\u9762\u5145\u503c，\u8ba2\u9605\u5c06\u5728\u60a8\u7684\u4e0b\u4e00\u4e2a\u62a5\u544a\u65e5\u6062\u590d：{profile_url}",  # noqa: RUF001
     },
     "zh-Hant": {
         "jade": "\u6f64\u7389",
@@ -1062,7 +1062,7 @@ _SUBSCRIPTION_NOTICE_COPY: dict[str, dict[str, str]] = {
         "low_balance_subject": "Portfonia - 您的點數餘額不足以支付下次續費",
         "low_balance_body": "您的{plan}訂閱已付費至 {expires_on}。下次費用為 {fee} 點數，您的餘額為 {balance} 點數。請在個人中心頁面儲值，以繼續接收簡報：{profile_url}",  # noqa: RUF001
         "expired_subject": "Portfonia - 您的訂閱已到期",
-        "expired_body": "您的{plan}訂閱已於 {expires_on} 到期。由於您的 {balance} 點數餘額不足以支付 {fee} 點數費用，訂閱未能續費。定時簡報已停止。請在個人中心頁面儲值，訂閱將在您的下一個報告日恢復：{profile_url}",  # noqa: RUF001
+        "expired_body": "\u60a8\u7684{plan}\u8a02\u95b1\u5df2\u65bc {expires_on} \u5230\u671f。\u7531\u65bc\u60a8\u7684 {balance} \u9ede\u6578\u9918\u984d\u4e0d\u8db3\u4ee5\u652f\u4ed8 {fee} \u9ede\u6578\u8cbb\u7528，\u8a02\u95b1\u672a\u80fd\u7e8c\u8cbb。\u5b9a\u6642\u7c21\u5831\u548c\u8a02\u95b1\u529f\u80fd\u5df2\u505c\u6b62\u3002\u8acb\u5728\u500b\u4eba\u4e2d\u5fc3\u9801\u9762\u5132\u503c，\u8a02\u95b1\u5c07\u5728\u60a8\u7684\u4e0b\u4e00\u500b\u5831\u544a\u65e5\u6062\u5fa9：{profile_url}",  # noqa: RUF001
     },
 }
 

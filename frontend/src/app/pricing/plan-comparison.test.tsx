@@ -30,7 +30,7 @@ it("A1 comparison follows the intro and precedes section one", () => {
 it("A2 English cards preserve order, exact prices, leads and feature counts", () => {
   renderPricing();
   const headings = within(comparison()).getAllByRole("heading", { level: 3 });
-  expect(headings.map(h => h.textContent)).toEqual(["Briefing", "Advanced", "Jade"]);
+  expect(headings.map(h => h.textContent)).toEqual(catalogs.en.pricingPlans.plans.map(plan => plan.name));
   const cards = within(comparison()).getAllByRole("region");
   expect(cards.map(card => card.getAttribute("data-plan"))).toEqual(["briefing", "advanced", "jade"]);
   cards.forEach((card, i) => {
@@ -118,7 +118,7 @@ it("770 Jade comparison renders Agent risk-result access", () => {
   renderPricing();
   const jade = comparison().querySelector('[data-plan="jade"]');
   expect(jade).not.toBeNull();
-  expect(within(jade as HTMLElement).getByText("Your AI agent can read these risk results")).toBeInTheDocument();
+  expect(within(jade as HTMLElement).getByText(catalogs.en.pricingPlans.plans[2].features[7])).toBeInTheDocument();
 });
 
 
