@@ -36,7 +36,7 @@ it("A2 English cards preserve order, exact prices, leads and feature counts", ()
   cards.forEach((card, i) => {
     const plan = catalogs.en.pricingPlans.plans[i];
     expect(within(card).getAllByRole("listitem").map(li => li.textContent)).toEqual(plan.features.map(s => s.replace(/<\/?[a-z]+>/g, "")));
-    expect(within(card).getAllByRole("listitem")).toHaveLength([6, 3, 11][i]);
+    expect(within(card).getAllByRole("listitem")).toHaveLength([6, 3, 10][i]);
     expect(Array.from(card.querySelectorAll("p")).map(p => p.textContent)).toEqual([...plan.prices, ...(plan.lead ? [plan.lead] : [])]);
   });
 });
@@ -65,7 +65,7 @@ it("A5 comparison renders the credit footnote", () => {
   expect(within(comparison()).getByText(catalogs.en.pricingPlans.footnote)).toBeInTheDocument();
 });
 
-it.each(["en", "es", "zh-Hans", "zh-Hant"] as const)("A6 %s comparison contains no buttons and exactly seven Jade links", locale => {
+it.each(["en", "es", "zh-Hans", "zh-Hant"] as const)("A6 %s comparison contains no buttons and exactly seven guide links", locale => {
   renderPricing(locale);
   const formerBuyCreditsLabel = { en: "Buy credits", es: "Comprar cr\u00e9ditos", "zh-Hans": "\u8d2d\u4e70 credits", "zh-Hant": "\u8cfc\u8cb7 credits" }[locale];
   expect(screen.queryByRole("link", { name: formerBuyCreditsLabel })).not.toBeInTheDocument();
@@ -76,19 +76,21 @@ it.each(["en", "es", "zh-Hans", "zh-Hant"] as const)("A6 %s comparison contains 
   const advanced = block.querySelector('[data-plan="advanced"]');
   expect(advanced?.querySelectorAll("a")).toHaveLength(0);
   const jade = block.querySelector('[data-plan="jade"]');
-  for (const link of links) expect(jade).toContainElement(link);
+  const briefing = block.querySelector('[data-plan="briefing"]');
+  expect(briefing?.querySelectorAll("a")).toHaveLength(1);
+  expect(briefing).toContainElement(links[0]);
+  expect(jade?.querySelectorAll("a")).toHaveLength(6);
+  for (const link of links.slice(1)) expect(jade).toContainElement(link);
   expect(links.map(link => link.getAttribute("href"))).toEqual([
+    localizedPath("/agent/guide", locale),
     localizedPath("/guides/jade-replay", locale),
     localizedPath("/guides/jade-var", locale),
     localizedPath("/guides/jade-stress", locale),
     localizedPath("/guides/jade-style", locale),
     localizedPath("/guides/jade-tracking", locale),
     localizedPath("/guides/jade-what-if", locale),
-    localizedPath("/agent/guide", locale),
   ]);
-  const guidePhrase = {"en": "Programmatic holdings writes", "es": "Escritura program\u00e1tica de posiciones", "zh-Hans": "\u7a0b\u5e8f\u5316\u6301\u4ed3\u5199\u5165", "zh-Hant": "\u7a0b\u5f0f\u5316\u6301\u5009\u5beb\u5165"}[locale];
-  expect(links[6].textContent).toBe(guidePhrase);
-  expect(links[6].closest("li")?.textContent?.length).toBeGreaterThan(guidePhrase.length);
+
 });
 
 it("A7 cards stack below the three-column medium breakpoint", () => {
@@ -122,11 +124,11 @@ it("770 Jade comparison renders Agent risk-result access", () => {
 });
 
 
-it("877 Jade card lists programmatic holdings writes available on every active plan", () => {
+it("877 Basic card links to programmatic holdings management without a Jade duplicate", () => {
   renderPricing();
   const block = comparison();
-  const advanced = block.querySelector('[data-plan="advanced"]');
+  const briefing = block.querySelector('[data-plan="briefing"]');
   const jade = block.querySelector('[data-plan="jade"]');
-  expect(advanced).not.toHaveTextContent("Programmatic holdings writes");
-  expect(jade).toHaveTextContent("Programmatic holdings writes");
+  expect(briefing?.querySelector('a[href="/agent/guide"]')).not.toBeNull();
+  expect(jade?.querySelector('a[href="/agent/guide"]')).toBeNull();
 });

@@ -1270,7 +1270,7 @@
     "resellerNotice": "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.",
     "terms": {
       "title": "Terms of Service",
-      "lastUpdated": "Last updated: 2026-11-01",
+      "lastUpdated": "Last updated: 2026-12-04",
       "intro": "These Terms of Service govern your use of Portfonia. Please read them together with our Privacy Policy and Refund Policy.",
       "sections": [
         {
@@ -1318,7 +1318,7 @@
           "heading": "6. Acceptable Use",
           "body": [
             "You agree not to misuse the Service — including attempting to access another user's data, interfering with the Service's operation, or using the Service to build a competing product from its outputs.",
-            "API tokens let software you choose read your data. New tokens are read-only unless you choose holdings write. Every active subscription supports current-holdings management; changes require holdings-write permission. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service."
+            "API tokens let software you choose read your data. New tokens are read-only unless you choose holdings write. A holdings_write token allows current-holdings changes on every active subscription and can also subscribe or change plan using the account’s credit balance. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service."
           ]
         },
         {
@@ -1478,7 +1478,7 @@
         {
           "heading": "2. Included in every plan",
           "body": [
-            "Holdings upload from CSV, Excel, or Markdown, with row-level editing.",
+            "Holdings upload from CSV, Excel, Markdown, or plain text, with row-level editing.",
             "Portfolio overview: allocation, performance against benchmarks, and historical volatility and risk views.",
             "Briefings covering price anomalies, macro and company news mapped to your holdings, and a forward calendar of macro and earnings events, each causal claim with a confidence label. Technical position is available on the website.",
             "Briefings in English or Chinese."
@@ -1605,7 +1605,7 @@
     "settingsTitle": "Token settings",
     "tokenRule": "You can have up to 5 active tokens. Tokens unused for 60 days expire automatically.",
     "permissionLabel": "Permission",
-    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require an active subscription; changes also require holdings write.",
+    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require an active subscription; changes also require holdings write. A holdings_write token also allows subscribing or changing plan using the account’s credit balance.",
     "permissions": {
       "read_only": "Read-only",
       "holdings_write": "Holdings write"
@@ -1847,7 +1847,7 @@
       {
         "heading": "What a briefing covers",
         "body": [
-          "Upload positions from CSV, Excel or Markdown and edit individual rows. View portfolio allocation, performance against benchmarks, historical volatility and risk.",
+          "Upload positions from CSV, Excel, Markdown or plain text and edit individual rows. View portfolio allocation, performance against benchmarks, historical volatility and risk.",
           "Briefings cover price anomalies, macro and company news tied to your holdings, and a forward calendar of macro and earnings events. Each causal claim carries a confidence label. Technical position is available on the website."
         ]
       },
@@ -2250,10 +2250,10 @@
         "lead": "",
         "features": [
           "A personalized briefing email every Saturday, or every Monday, Wednesday and Friday",
-          "Holdings upload from CSV, Excel or Markdown, with row-level editing",
+          "Holdings upload from CSV, Excel, Markdown or plain text, with row-level editing",
           "Portfolio overview: allocation, performance against benchmarks, volatility and risk views",
           "Report history on the web, with Markdown or PDF download",
-          "Your AI agent can read report history, daily snapshots and macro headlines, and manage current holdings with a holdings-write token",
+          "Your AI agent can read report history, daily snapshots and macro headlines, and <guide>manage current holdings with a holdings-write token</guide>",
           "Up to 30 saved holding rows, including cash and watched rows"
         ]
       },
@@ -2285,7 +2285,6 @@
           "<whatif>Holdings rebalancing what-if</whatif>: compare holdings with up to two edited versions and rebalancing rules over past prices",
           "Your AI agent can read five risk tools: holdings replay, tail risk, historical stress scenarios, style exposure and tracking.",
           "Give your AI agent fuller intelligence: headline summaries and included article text for holdings and macro themes",
-          "<guide>Programmatic holdings writes</guide>, as on every active plan: create a write-permission token so your AI agent can read and write standardized holdings, and update the instrument, quantity, cost, account and related details for one holding or the complete book. Every request is audit-logged.",
           "Up to 100 saved holding rows while Jade is active, including cash and watched rows"
         ]
       }

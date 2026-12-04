@@ -1270,7 +1270,7 @@
     "resellerNotice": "Nuestro proceso de pedidos se realiza mediante nuestro revendedor en línea Paddle.com. Paddle.com es el comerciante registrado (Merchant of Record) para todos nuestros pedidos. Paddle atiende todas las consultas de servicio al cliente y gestiona las devoluciones.",
     "terms": {
       "title": "Términos de servicio",
-      "lastUpdated": "Última actualización: 2026-11-01",
+      "lastUpdated": "Última actualización: 2026-12-04",
       "intro": "Estos Términos de servicio rigen su uso de Portfonia. Léalos junto con nuestra Política de privacidad y Política de reembolsos.",
       "sections": [
         {
@@ -1318,7 +1318,7 @@
           "heading": "6. Uso aceptable",
           "body": [
             "Acepta no hacer uso indebido del Servicio, incluyendo intentar acceder a datos de otro usuario, interferir con su funcionamiento o construir un producto competidor a partir de sus resultados.",
-            "Los tokens de API permiten que el software que elija lea sus datos. Un token nuevo es de solo lectura salvo que elija escritura de posiciones. Cualquier suscripción activa permite gestionar posiciones actuales; los cambios requieren permiso de escritura. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio."
+            "Los tokens de API permiten que el software que elija lea sus datos. Un token nuevo es de solo lectura salvo que elija escritura de posiciones. Un token holdings_write permite modificar las posiciones actuales con cualquier suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio."
           ]
         },
         {
@@ -1478,7 +1478,7 @@
         {
           "heading": "2. Incluido en todos los planes",
           "body": [
-            "Carga de posiciones desde CSV, Excel o Markdown, con edición por fila.",
+            "Carga de posiciones desde CSV, Excel, Markdown o texto sin formato, con edición por fila.",
             "Resumen de cartera: distribución, rendimiento frente a índices y vistas de volatilidad y riesgo históricos.",
             "Resúmenes de anomalías de precios, noticias macro y empresariales relacionadas con sus posiciones y calendario próximo de eventos macro y resultados, con una etiqueta de confianza en cada afirmación causal. La situación técnica está disponible en el sitio web.",
             "Resúmenes en inglés o chino."
@@ -1605,7 +1605,7 @@
     "settingsTitle": "Configuración de tokens",
     "tokenRule": "Puede tener hasta 5 tokens activos. Los no utilizados durante 60 días vencen automáticamente.",
     "permissionLabel": "Permiso",
-    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios requieren una suscripción activa; los cambios también requieren permiso de escritura de posiciones.",
+    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios requieren una suscripción activa; los cambios también requieren permiso de escritura de posiciones. Un token holdings_write también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta.",
     "permissions": {
       "read_only": "Solo lectura",
       "holdings_write": "Escritura de posiciones"
@@ -1847,7 +1847,7 @@
       {
         "heading": "Qué cubre un resumen",
         "body": [
-          "Suba posiciones desde CSV, Excel o Markdown y edite filas individuales. Consulte distribución de cartera, rendimiento frente a índices, volatilidad y riesgo históricos.",
+          "Suba posiciones desde CSV, Excel, Markdown o texto sin formato y edite filas individuales. Consulte distribución de cartera, rendimiento frente a índices, volatilidad y riesgo históricos.",
           "Los resúmenes cubren anomalías de precios, noticias macro y empresariales relacionadas con sus posiciones y calendario de eventos macro y resultados. Cada afirmación causal tiene una etiqueta de confianza. La situación técnica está disponible en el sitio web."
         ]
       },
@@ -2250,10 +2250,10 @@
         "lead": "",
         "features": [
           "Un resumen personalizado por correo cada sábado, o cada lunes, miércoles y viernes",
-          "Carga de posiciones desde CSV, Excel o Markdown, con edición por fila",
+          "Carga de posiciones desde CSV, Excel, Markdown o texto sin formato, con edición por fila",
           "Resumen de cartera: distribución, rendimiento frente a índices, volatilidad y riesgo",
           "Historial de informes en la web, con descarga Markdown o PDF",
-          "Su agente de IA puede leer el historial de informes, instantáneas diarias y titulares macroeconómicos, y gestionar posiciones actuales con un token de escritura de posiciones",
+          "Su agente de IA puede leer el historial de informes, instantáneas diarias y titulares macroeconómicos, y <guide>gestionar posiciones actuales con un token de escritura de posiciones</guide>",
           "Hasta 30 posiciones guardadas, incluidas efectivo y posiciones en observación"
         ]
       },
@@ -2285,7 +2285,6 @@
           "<whatif>Simulación de rebalanceo de posiciones</whatif>: compare posiciones con hasta dos versiones editadas y reglas de rebalanceo sobre precios históricos",
           "Su agente de IA puede leer cinco herramientas de riesgo: simulación histórica de posiciones, riesgo de cola, escenarios de estrés histórico, exposición por estilo y seguimiento.",
           "Dé a su agente de IA información más detallada: resúmenes de titulares y texto de artículos incluidos sobre sus posiciones y las temáticas macroeconómicas",
-          "<guide>Escritura programática de posiciones</guide>, como en cualquier plan activo: cree un token con permiso de escritura para que su agente de IA pueda leer y escribir posiciones estandarizadas, y actualizar el instrumento, la cantidad, el costo, la cuenta y los detalles relacionados de una posición o de toda la cartera. Cada solicitud queda registrada en el registro de auditoría.",
           "Hasta 100 posiciones guardadas mientras Jade está activo, incluidas efectivo y posiciones en observación"
         ]
       }
