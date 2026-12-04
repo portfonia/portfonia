@@ -14,11 +14,12 @@ vi.mock("@/lib/api", () => ({
 
 const locales: Locale[] = ["en", "es", "zh-Hans", "zh-Hant"];
 const tools = [
-  ["replay", "replay"],
-  ["tailRisk", "var"],
-  ["stress", "stress"],
-  ["style", "style"],
-  ["tracking", "tracking"],
+  ["replay", "replay", "replay"],
+  ["tailRisk", "var", "var"],
+  ["stress", "stress", "stress"],
+  ["style", "style", "style"],
+  ["tracking", "tracking", "tracking"],
+  ["whatIf", "what-if", "whatIf"],
 ] as const;
 beforeEach(() => {
   Object.defineProperty(window, "localStorage", { configurable: true, value: { getItem: () => null, setItem: () => {} } });
@@ -43,16 +44,16 @@ it.each(locales)("745 A1 %s places Jade directly between product previews and bo
   expect(section.nextElementSibling?.id).toBe("boundary");
 });
 
-it.each(locales)("745 A2 %s lists five localized tool links and matching summaries in order", locale => {
+it.each(locales)("745 A2 %s lists six localized tool links and matching summaries in order", locale => {
   const { container } = renderHome(locale);
   const section = jadeSection(container);
   const cards = section.querySelectorAll("ul.grid > li");
-  expect(cards).toHaveLength(5);
+  expect(cards).toHaveLength(6);
   const links = Array.from(cards).flatMap(card => Array.from(card.querySelectorAll("a")));
   const prefix = locale === "en" ? "" : `/${locale}`;
   expect(links.map(link => link.getAttribute("href"))).toEqual(tools.map(([, route]) => `${prefix}/guides/jade-${route}`));
   expect(links.map(link => link.textContent)).toEqual(tools.map(([tool]) => catalogs[locale].jade[tool].title));
-  tools.forEach(([, summary], index) => {
+  tools.forEach(([,, summary], index) => {
     expect(cards[index]).toHaveTextContent(catalogs[locale].guides.index.summaries[summary]);
   });
 });

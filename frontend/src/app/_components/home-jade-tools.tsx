@@ -8,11 +8,12 @@ import { useLocale, useLocalizedHref } from "./locale-provider";
 
 const JADE_EXAMPLE = calculateExample();
 const TOOLS = [
-  ["replay", "replay"],
-  ["tailRisk", "var"],
-  ["stress", "stress"],
-  ["style", "style"],
-  ["tracking", "tracking"],
+  ["replay", "replay", "replay"],
+  ["tailRisk", "var", "var"],
+  ["stress", "stress", "stress"],
+  ["style", "style", "style"],
+  ["tracking", "tracking", "tracking"],
+  ["whatIf", "what-if", "whatIf"],
 ] as const;
 
 export function HomeJadeTools() {
@@ -73,10 +74,10 @@ export function HomeJadeTools() {
           </div>
         </div>
         <ul className="grid gap-4 sm:grid-cols-2">
-          {TOOLS.map(([tool, route]) => (
+          {TOOLS.map(([tool, route, summary]) => (
             <li key={tool} className="rounded-lg border border-border p-4">
               <Link href={href(`/guides/jade-${route}`)} className="font-semibold underline">{jade(`${tool}.title`)}</Link>
-              <p className="mt-2 text-sm leading-relaxed text-foreground/70">{guides(`index.summaries.${route}`)}</p>
+              <p className="mt-2 text-sm leading-relaxed text-foreground/70">{guides(`index.summaries.${summary}`)}</p>
             </li>
           ))}
         </ul>
