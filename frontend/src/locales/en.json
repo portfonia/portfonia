@@ -471,8 +471,8 @@
       "jade": "Jade"
     },
     "subscriptionDescription": {
-      "weekly": "A briefing on your portfolio every Saturday. Basic Agent access includes daily snapshots and macro headlines, plus current-holdings reading and management with a holdings-write token.",
-      "mwf": "A briefing on your portfolio every Monday, Wednesday and Friday. Basic Agent access includes daily snapshots and macro headlines, plus current-holdings reading and management with a holdings-write token.",
+      "weekly": "A briefing on your portfolio every Saturday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
+      "mwf": "A briefing on your portfolio every Monday, Wednesday and Friday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
       "daily": "A briefing on your portfolio every weekday, Monday to Friday. Advanced plan: adds holding-related headlines and technical position for your AI agent.",
       "jade": "Portfolio risk tools including holdings rebalancing what-if, everything in Advanced, a briefing schedule you choose, full intelligence, and Agent reads of the five risk tools."
     },

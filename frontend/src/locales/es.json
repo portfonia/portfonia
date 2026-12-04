@@ -471,8 +471,8 @@
       "jade": "Jade"
     },
     "subscriptionDescription": {
-      "weekly": "Un resumen de su cartera cada sábado. El acceso Basic para agentes incluye instantáneas diarias y titulares macroeconómicos, además de lectura y gestión de posiciones actuales con un token de escritura de posiciones.",
-      "mwf": "Un resumen de su cartera cada lunes, miércoles y viernes. El acceso Basic para agentes incluye instantáneas diarias y titulares macroeconómicos, además de lectura y gestión de posiciones actuales con un token de escritura de posiciones.",
+      "weekly": "Un resumen de su cartera cada sábado. El acceso Basic para agentes incluye instantáneas diarias, titulares macroeconómicos y lectura o gestión de posiciones actuales (los cambios requieren un token de escritura de posiciones).",
+      "mwf": "Un resumen de su cartera cada lunes, miércoles y viernes. El acceso Basic para agentes incluye instantáneas diarias, titulares macroeconómicos y lectura o gestión de posiciones actuales (los cambios requieren un token de escritura de posiciones).",
       "daily": "Un resumen de su cartera de lunes a viernes. Plan Advanced: agrega titulares de posiciones y situación técnica para su agente de IA.",
       "jade": "Herramientas de riesgo de cartera, incluida la simulación de rebalanceo de posiciones, todo Advanced, un calendario de resúmenes a su elección, información completa y lectura de las cinco herramientas de riesgo mediante el agente."
     },
