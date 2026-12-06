@@ -24,7 +24,7 @@ The single mechanism index is `CLAUDE.md`'s "Mechanism deep-dives" list (one lin
 - Never attempt `gh auth login`/stored OAuth for this project (retracted 2026-09-18: reported invalid mid-session despite the owner re-verifying it).
 - GitHub writes use `GITHUB_TOKEN` from this project's `.env.local`, verified as `portfonia` (`gh api user --jq .login`), via `gh api` (REST endpoints) only — never `gh issue`/`gh pr` or other high-level porcelain subcommands, which may call GitHub's GraphQL endpoint internally.
 - GitHub reviews use `GITHUB_REVIEWER_TOKEN` from this project's `.env.local`; verify the API login is `blacktomb42`. Never use the reviewer token for issue maintenance, pushes, or merges.
-- Obsidian operations use the configured MCP. Read the existing target, update in place within scope, and read back. Do not substitute UI automation or REST merely because a command tool fails; a different access method requires an explicit user instruction.
+- Obsidian operations follow the host's global access channel (on Mac: configured Obsidian MCP or Local REST API; on headless hosts such as OCI-NAS: Paperview repo checkout with `vault_io.py` and push). Read the existing target, update in place within scope, and read back. Do not substitute UI automation or direct Mac iCloud vault-file writes merely because a tool fails; any other access method requires an explicit user instruction.
 - Load tokens only for the required command; never print or persist their values. Authentication does not authorize a merge, deployment, or self-review.
 
 ## Language and Obsidian authorization (mandatory)
@@ -97,4 +97,4 @@ The #753/#754/#755 batch shipped and designed mechanisms the owner never selecte
 
 For documentation updates, maintain the relevant repository document; record per-issue history in that document and keep its `CLAUDE.md` index line to the subsystems it covers; update shared CLAUDE.md only when its rules are affected. Edit an existing Obsidian feature note only within the user's authorized scope. Do not automatically create companion notes or synchronize every documentation surface. Update governing sections in place when a rule changes; append incident evidence without leaving contradictory active rules. Detailed contracts and access conventions are in [Documentation governance](docs/playbooks/documentation-governance.md).
 
-Use the configured Obsidian MCP. Keep credentials out of repository files, notes, and memory. These issue/design rules are project-wide; do not silently promote them to all projects.
+Follow the host's global Obsidian access channel. Keep credentials out of repository files, notes, and memory. These issue/design rules are project-wide; do not silently promote them to all projects.

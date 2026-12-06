@@ -658,9 +658,10 @@ command and never expose its value. Authentication or a review does not
 replace the owner's explicit merge approval; the existing self-review
 restrictions still apply. See `docs/playbooks/git-and-review-incidents.md`
 for the current procedure and clearly superseded historical rules.
-Obsidian operations use the configured MCP, as specified in `AGENTS.md`
-and documentation governance — that default is unaffected by the GitHub
-REST-only change above.
+Obsidian operations follow the host's global access channel (configured MCP or
+Local REST API on Mac; Paperview repo checkout on headless hosts), as specified
+in `AGENTS.md` and documentation governance — that default is unaffected by the
+GitHub REST-only change above.
 
 ## Reviews must be full-context, not diff-only (MANDATORY, 2026-09-15)
 
