@@ -1,6 +1,8 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { catalogs } from "@/locales";
 import { AppShell } from "./app-shell";
 
 const { useLocale, useSession, usePathname, recordPageView } = vi.hoisted(() => ({
@@ -51,4 +53,35 @@ describe("AppShell", () => {
       expect(container.firstElementChild).toHaveAttribute("lang", locale);
     },
   );
+
+  it("renders the US 23/5 notice modal only for authenticated sessions (#902)", async () => {
+    useSession.mockReturnValue({ status: "guest" });
+    const { rerender } = render(
+      <NextIntlClientProvider locale="en" messages={catalogs.en}>
+        <AppShell>content</AppShell>
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+
+    useSession.mockReturnValue({ status: "checking", pendingReason: null });
+    rerender(
+      <NextIntlClientProvider locale="en" messages={catalogs.en}>
+        <AppShell>content</AppShell>
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+
+    useSession.mockReturnValue({
+      status: "authed",
+      email: "user@example.com",
+      advanced: false,
+      jade: false,
+    });
+    rerender(
+      <NextIntlClientProvider locale="en" messages={catalogs.en}>
+        <AppShell>content</AppShell>
+      </NextIntlClientProvider>,
+    );
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+  });
 });
