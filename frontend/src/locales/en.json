@@ -2731,5 +2731,24 @@
     "holdingCap": "Restoring these holdings would exceed your plan’s holding limit",
     "rollbackError": "Could not restore holdings",
     "rollback": "Rollback to before {time}"
+  },
+  "us23x5Notice": {
+    "title": "A Note to Portfonia Users: Our Stance on US 23-Hour Trading",
+    "greeting": "Dear Portfonia users,",
+    "opening": "At 9:00 PM ET on Sunday, December 6, 2026, Nasdaq and NYSE Arca officially launched 23/5 US equity trading—running continuously from Sunday 9:00 PM ET through Friday 8:00 PM ET, with a single one-hour daily maintenance pause from 8:00 PM to 9:00 PM ET Monday through Thursday. This is the most significant extension of US market trading hours in decades.",
+    "decision": "We have followed this structural change closely and reviewed its impact on Portfonia's pricing conventions, daily portfolio snapshots, and trading-day report schedule. Our decision is straightforward: for now, Portfonia is not changing the end-of-day benchmark, daily snapshot time, or report cadence you see.",
+    "bridge": "This is not an oversight or a delay, but a deliberate choice for three reasons:",
+    "section1Title": "1. The 4:00 PM ET closing auction remains the sole official pricing anchor",
+    "section1Body": "Extending trading to 23 hours does not move the official market close. Under exchange rules and market infrastructure standards, the official closing price for US-listed equities is still determined strictly by the primary listing exchange's 4:00 PM ET closing auction. Major indexes such as the S&P 500 and Nasdaq, mutual fund and ETF NAVs, derivatives settlements, and brokerage statements all remain anchored to 4:00 PM ET. By contrast, after-hours and overnight sessions have thinner liquidity and wider bid-ask spreads, making prices more vulnerable to single-order distortion. Switching end-of-day valuation to 8:00 PM ET or overnight prints would cause portfolio performance curves to diverge systematically from external benchmarks and distort attribution. For portfolio management, consistency and comparability matter far more than chasing a few extra hours of thin-liquidity quotes.",
+    "section2Title": "2. Longer trading hours do not mean higher signal density",
+    "section2Intro": "Portfonia is built for investors focused on asset allocation, risk structure, and long-term compounding—not short-term traders chasing overnight ticks.",
+    "section2Bullet1": "Trading-day reports remain scheduled at 5:00 PM ET: one hour after the official close provides clean 4:00 PM ET settlement prices while capturing the first wave of post-close earnings and material filings, aligned with post-close reading habits.",
+    "section2Bullet2": "Daily portfolio snapshots remain scheduled at 8:30 PM ET: under the 23/5 structure, 8:00 PM to 9:00 PM ET is the market's sole daily maintenance pause. Running at 8:30 PM ET sits cleanly between the end of the day's trading and the start of the next overnight session, consolidating multi-market closes and FX without overnight cross-day noise.",
+    "section3Title": "3. Steady on the surface, vigilant underneath",
+    "section3Body": "Keeping your experience steady does not mean standing still. In the early phase of 23/5 trading, upstream market data feeds may exhibit timing or field-boundary quirks around 4:00 PM ET settlement publication, extended-hours quotes, and cross-day session boundaries. Behind the scenes, we have stepped up monitoring and verification of our US price-capture pipeline to ensure every closing price written to your holdings history, valuation curve, and attribution comes strictly from the 4:00 PM ET official close and is never polluted by thin-liquidity overnight prints. If adjustments are needed, we will tune internal capture timing quietly without disrupting your workflow.",
+    "closing": "Matching engines can run nearly 24 hours a day, but investment discipline does not require 24-hour tension. Keeping a clear end-of-day mark helps preserve order amid market noise. If exchange settlement rules, index pricing anchors, or institutional conventions materially change in the future, we will re-evaluate promptly and communicate transparently.",
+    "signOff": "Thank you for your trust. — The Portfonia Team, December 6, 2026 (ET)",
+    "dontShowAgain": "Don't show this again",
+    "acknowledge": "Got it"
   }
 }

@@ -63,6 +63,7 @@ describe("locale catalogs stay structurally in sync (issue #209)", () => {
       "reports",
       "seo",
       "unsubscribe",
+      "us23x5Notice",
       "welcome",
     ].sort();
     for (const locale of LOCALE_VALUES) {

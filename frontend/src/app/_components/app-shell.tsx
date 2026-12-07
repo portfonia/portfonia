@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
+import { Us23x5NoticeDialog } from "@/components/us-23x5-notice-dialog";
 import { useSession } from "@/hooks/use-session";
 import { recordPageView } from "@/lib/api";
 
@@ -22,6 +23,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div lang={locale} className="min-h-screen bg-background font-sans text-foreground">
       {children}
+      {session.status === "authed" && session.email ? (
+        <Us23x5NoticeDialog email={session.email} />
+      ) : null}
     </div>
   );
 }
