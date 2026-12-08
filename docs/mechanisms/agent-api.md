@@ -8,7 +8,10 @@ validation. See the current-holdings contract below.
 The public `/agent` page explains the implemented endpoints and provides token
 settings after session verification. Get started links to it for guests and
 signed-in users. `/llms.txt` points to the English `/agent.md` API reference
-and the human guide; both static files are public without a session. The
+and the human guide; both static files are public without a session.
+`/llms-full.txt` (#912) is built once at build time from those two files plus
+the English About, Pricing, guides index and six guide texts in
+`src/lib/llms-full.ts`; it has no separate source to edit. The
 API base URL is `https://api.portfonia.com`; authentication is
 `Authorization: Bearer pfa_...`.
 
