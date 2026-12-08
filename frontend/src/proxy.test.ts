@@ -216,7 +216,7 @@ describe("proxy", () => {
 
 
 describe("issue #652 agent-readable documentation", () => {
-  it.each(["/llms.txt", "/agent.md"])("acceptance_08 serves %s without sign-in", async (path) => {
+  it.each(["/llms.txt", "/agent.md", "/llms-full.txt"])("acceptance_08 serves %s without sign-in", async (path) => {
     getUser.mockResolvedValue({ data: { user: null } });
     getSession.mockResolvedValue({ data: { session: null } });
     const res = await proxy(makeRequest(path));

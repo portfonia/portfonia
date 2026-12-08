@@ -7,6 +7,7 @@ import { LanguageLinks } from "@/app/_components/language-links";
 import { useLocale, useLocalizedHref } from "@/app/_components/locale-provider";
 import { ReplayChart, ReplayLegend } from "./replay-chart";
 import type { Example } from "../_lib/example";
+import { replayVarValues } from "../_lib/guide-values";
 import { PORTFOLIO_COLOR } from "@/app/portfolio/performance/_components/performance-colors";
 import type { Messages } from "@/locales";
 
@@ -24,10 +25,6 @@ export function GuideBody({ kind, example, figureOnly = false }: {
     style: "percent",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
-  });
-  const wholePercent = new Intl.NumberFormat(locale, {
-    style: "percent",
-    maximumFractionDigits: 0
   });
   const integer = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const amount = new Intl.NumberFormat(locale, {
@@ -50,55 +47,9 @@ export function GuideBody({ kind, example, figureOnly = false }: {
   const portfolioMetrics = example.portfolio.metrics;
   const spyMetrics = example.spy.metrics;
   const portfolioTail = example.portfolio.tail;
-  const values = {
-    exampleLabel: t("common.exampleLabel"),
-    spyStart: wholePercent.format(example.constants.spyStart),
-    aggStart: wholePercent.format(example.constants.aggStart),
-    start: formatDate(example.start),
-    end: formatDate(example.end),
-    cumulative: formatPercent(portfolioMetrics.cumulative),
-    spyCumulative: formatPercent(spyMetrics.cumulative),
-    annualized: formatPercent(portfolioMetrics.annualized),
-    spyAnnualized: formatPercent(spyMetrics.annualized),
-    volatility: formatPercent(portfolioMetrics.volatility),
-    spyVolatility: formatPercent(spyMetrics.volatility),
-    drawdown: formatPercent(portfolioMetrics.drawdown),
-    spyDrawdown: formatPercent(spyMetrics.drawdown),
-    peak: formatDate(portfolioMetrics.peakDate),
-    trough: formatDate(portfolioMetrics.troughDate),
-    worstDay: formatPercent(portfolioMetrics.worstDay),
-    spyWorstDay: formatPercent(spyMetrics.worstDay),
-    worstDate: formatDate(portfolioMetrics.worstDayDate),
-    worstMonth: formatPercent(portfolioMetrics.worstMonth),
-    spyWorstMonth: formatPercent(spyMetrics.worstMonth),
-    worstMonthLabel: month.format(new Date(`${portfolioMetrics.worstMonthLabel}-01T00:00:00Z`)),
-    endSpyWeight: formatPercent(example.endSpyWeight),
-    monthStart: formatDate(example.oneMonthStart),
-    monthCumulative: formatPercent(example.oneMonth.cumulative),
-    monthAnnualized: formatPercent(example.oneMonth.annualized),
-    dailyCount: formatInteger(portfolioTail.dailyCount),
-    dailyK95: formatInteger(portfolioTail.levels[0].daily.k),
-    dailyK99: formatInteger(portfolioTail.levels[1].daily.k),
-    monthCount: formatInteger(portfolioTail.monthCount),
-    independentMonths: formatInteger(portfolioTail.independentMonths),
-    dayVar: formatPercent(portfolioTail.levels[0].daily.var),
-    dayCvar: formatPercent(portfolioTail.levels[0].daily.cvar),
-    dayVar99: formatPercent(portfolioTail.levels[1].daily.var),
-    normal95: formatPercent(portfolioTail.levels[0].normalDaily.var),
-    normal99: formatPercent(portfolioTail.levels[1].normalDaily.var),
-    fatCount: formatInteger(portfolioTail.fatCount),
-    normalExpected: new Intl.NumberFormat(locale, {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1
-    }).format(portfolioTail.normalExpected),
-    worstLoss: formatPercent(-portfolioMetrics.worstDay),
-    referenceDay: formatPercent(example.reference[0].daily),
-  };
-  const portfolio = t("common.portfolio", values);
-  const all = {
-    ...values,
-    portfolio
-  };
+  const all = replayVarValues(example, locale, { exampleLabel: t("common.exampleLabel"), portfolio: (v) => t("common.portfolio", v) });
+  const values = all;
+  const portfolio = all.portfolio;
   const tableClass = "w-full table-fixed border-collapse text-xs sm:text-sm";
   const cellClass = "break-words border-b border-foreground/10 px-1 py-3 text-left align-top";
   const caption = t("common.window", all);

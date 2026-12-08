@@ -8,6 +8,7 @@ import { LanguageLinks } from "@/app/_components/language-links";
 import { useLocale, useLocalizedHref } from "@/app/_components/locale-provider";
 import { INTL_LOCALES, formatAxisDate, formatTickPct } from "@/app/portfolio/performance/_components/performance-format";
 import type { WhatIfExample } from "../_lib/example-what-if";
+import { whatIfValues } from "../_lib/guide-values";
 
 const ruleKeys = ["none", "monthly", "quarterly"] as const;
 const colors = { none: "var(--chart-1)", monthly: "var(--chart-3)", quarterly: "var(--chart-4)" };
@@ -26,24 +27,8 @@ export function WhatIfGuide({ example, figureOnly = false }: { example: WhatIfEx
   const { locale } = useLocale();
   const href = useLocalizedHref();
   const percent = new Intl.NumberFormat(INTL_LOCALES[locale], { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const wholePercent = new Intl.NumberFormat(INTL_LOCALES[locale], { style: "percent", maximumFractionDigits: 0 });
-  const integer = new Intl.NumberFormat(INTL_LOCALES[locale], { maximumFractionDigits: 0 });
   const date = new Intl.DateTimeFormat(INTL_LOCALES[locale], { dateStyle: "medium", timeZone: "UTC" });
-  const values: Record<string, string> = {
-    spyStart: wholePercent.format(example.constants.spyStart),
-    aggStart: wholePercent.format(example.constants.aggStart),
-    start: date.format(new Date(`${example.start}T00:00:00Z`)),
-    end: date.format(new Date(`${example.end}T00:00:00Z`)),
-    monthlyResets: integer.format(example.monthlyResets),
-    quarterlyResets: integer.format(example.quarterlyResets),
-    endSpyWeight: percent.format(example.endSpyWeight),
-    endAggWeight: percent.format(example.endAggWeight),
-    exampleLabel: common("exampleLabel"),
-  };
-  values.portfolio = common("portfolio", values);
-  for (const rule of ruleKeys) {
-    for (const [, metric] of metricRows) values[`${rule}_${metric}`] = percent.format(example[rule][metric]);
-  }
+  const values = whatIfValues(example, locale, { exampleLabel: common("exampleLabel"), portfolio: (v) => common("portfolio", v) });
   const spanDays = example.points.length < 2 ? 0 : (example.points[example.points.length - 1].time - example.points[0].time) / 86_400_000;
   const cell = "break-words border-b border-foreground/10 px-1 py-3 text-left align-top font-normal";
 

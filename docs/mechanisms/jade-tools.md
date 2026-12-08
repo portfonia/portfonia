@@ -603,7 +603,8 @@ subscription access, in English, Spanish, Simplified Chinese and Traditional
 Chinese. The locale prefixes, canonical URLs, fourteen language alternates,
 existing OG images and LanguageLinks use the shared SEO registry. All seven English
 guide/index URLs are listed in `frontend/public/llms.txt`; all 28 localized guide/index
-URLs are in the 60-entry sitemap.
+URLs are in the 60-entry sitemap. The guide placeholder value maps live in
+`guides/_lib/guide-values.ts` and feed both the pages and `/llms-full.txt` (#912).
 
 The fixed example starts at 60% SPY and 40% AGG, with unchanged quantities and
 no rebalancing, alongside SPY. Its 1255 paired adjusted-close rows cover

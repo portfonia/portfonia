@@ -9,6 +9,7 @@ import { useLocale, useLocalizedHref } from "@/app/_components/locale-provider";
 import { BENCHMARK_COLORS, PORTFOLIO_COLOR } from "@/app/portfolio/performance/_components/performance-colors";
 import { formatTickPct } from "@/app/portfolio/performance/_components/performance-format";
 import type { StressExample, StyleExample, TrackingExample } from "../_lib/example-batch2";
+import { batch2Values } from "../_lib/guide-values";
 
 const UNAVAILABLE = "\u2014";
 type CurveKey = "portfolio" | "spy" | "styleMix" | "balanced";
@@ -70,7 +71,7 @@ const tableClass = "w-full table-fixed border-collapse text-xs sm:text-sm";
 const cellClass = "min-w-0 break-words border-b border-foreground/10 px-1 py-3 text-left align-top";
 
 export function Batch2Body(props: Props & { figureOnly?: boolean }) {
-  const { kind, example, figureOnly = false } = props;
+  const { kind, figureOnly = false } = props;
   const t = useTranslations("guides");
   const stress = useTranslations("jade.stress");
   const style = useTranslations("jade.style");
@@ -79,49 +80,12 @@ export function Batch2Body(props: Props & { figureOnly?: boolean }) {
   const { locale } = useLocale();
   const href = useLocalizedHref();
   const percent = new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const whole = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
-  const oneDecimal = new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "always" });
-  const integer = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-  const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
   const dateString = (d: string) => date.format(new Date(`${d}T00:00:00Z`));
-  const portfolio = t("common.portfolio", { spyStart: whole.format(.6), aggStart: whole.format(.4) });
+  const values = batch2Values(props, locale, { exampleLabel: t("common.exampleLabel"), portfolio: (v) => t("common.portfolio", v) });
+  const portfolio = values.portfolio;
   const display = (value: string) => t("common.figureValue", { value });
-  const values: Record<string, string> = { portfolio, exampleLabel: t("common.exampleLabel") };
-  if (kind === "stress") {
-    Object.assign(values, {
-      start: dateString(example.start), end: dateString(example.end), peak: dateString(example.peak), trough: dateString(example.trough),
-      shock: percent.format(example.shock), spyShock: percent.format(example.spyShock), amount: money.format(example.amount),
-      drawdown: percent.format(example.portfolioMetrics.drawdown), spyDrawdown: percent.format(example.spyMetrics.drawdown),
-      endReturn: percent.format(example.points[example.points.length - 1].portfolio), spyEndReturn: percent.format(example.points[example.points.length - 1].spy),
-      equityContribution: number.format(example.contributions[0].value * 100), bondContribution: number.format(example.contributions[1].value * 100),
-      peakWeight: oneDecimal.format(example.peakSpyWeight),
-    });
-  } else if (kind === "style") {
-    Object.assign(values, {
-      start: dateString(example.start), end: dateString(example.end), samples: integer.format(example.sampleCount), levels: integer.format(example.points.length),
-      equityStyles: formatTickPct(example.portfolio.weights[0] + example.portfolio.weights[1]),
-      bondStyles: formatTickPct(example.portfolio.weights[7] + example.portfolio.weights[8]), bilWeight: formatTickPct(example.portfolio.displayWeights[12]),
-      zeroWeight: formatTickPct(example.spy.displayWeights[7]), r2: example.portfolio.rSquaredText, spyR2: example.spy.rSquaredText,
-      residualVol: formatTickPct(example.portfolio.residualVol), spyResidualVol: formatTickPct(example.spy.residualVol),
-      cumulative: percent.format(example.points[example.points.length - 1].portfolio), mixCumulative: percent.format(example.points[example.points.length - 1].styleMix),
-    });
-  } else {
-    const points = example.points;
-    Object.assign(values, {
-      start: dateString(points[0].date), end: dateString(points[points.length - 1].date), oneStart: dateString(example.oneYear.dates[0]),
-      balancedExcess: number.format(example.fiveYear.balanced.excessReturn * 100), spyExcess: number.format(example.fiveYear.spy.excessReturn * 100),
-      oneSamples: integer.format(example.oneYear.sampleCount), fiveSamples: integer.format(example.fiveYear.sampleCount), endWeight: oneDecimal.format(example.endSpyWeight),
-      oneBalancedTe: percent.format(example.oneYear.balanced.trackingError), fiveBalancedTe: percent.format(example.fiveYear.balanced.trackingError),
-      oneSpyTe: percent.format(example.oneYear.spy.trackingError), fiveSpyTe: percent.format(example.fiveYear.spy.trackingError),
-    });
-    for (const key of ["balanced", "spy"] as const) {
-      const low = points.reduce((a, b) => b[key] < a[key] ? b : a), high = points.reduce((a, b) => b[key] > a[key] ? b : a);
-      values[`${key}Min`] = number.format(low[key] * 100); values[`${key}Max`] = number.format(high[key] * 100);
-      values[`${key}MinDate`] = dateString(low.date); values[`${key}MaxDate`] = dateString(high.date);
-    }
-  }
 
   function curve() {
     const isStress = props.kind === "stress", isStyle = props.kind === "style";
