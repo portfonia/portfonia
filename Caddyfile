@@ -1,4 +1,36 @@
 portfonia.com {
+	# Public-site access log (issue #905): measures crawler and AI-referrer
+	# traffic. No IP address, no query string, and no header other than
+	# User-Agent and Referer (with its query string removed) is stored.
+	# Daily roll, 90-day retention; file options need a Caddy restart.
+	log_append ua {http.request.header.User-Agent}
+	log_append ref {http.request.header.Referer}
+	log {
+		output file /data/access/portfonia.com.log {
+			roll_interval 24h
+			roll_keep 120
+			roll_keep_for 2160h
+		}
+		format filter {
+			# Drop Caddy's fixed level/logger/msg metadata as well.
+			wrap json {
+				message_key ""
+				level_key ""
+				name_key ""
+			}
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>proto delete
+			request>tls delete
+			request>headers delete
+			resp_headers delete
+			user_id delete
+			bytes_read delete
+			request>uri regexp "\?.*$" ""
+			ref regexp "\?.*$" ""
+		}
+	}
 	reverse_proxy frontend:3000
 }
 
