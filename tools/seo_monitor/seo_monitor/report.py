@@ -167,7 +167,9 @@ def render_report(summary: dict[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def render_obsidian_entry(summary: dict[str, Any], run_dir: str) -> str:
+def render_obsidian_entry(summary: dict[str, Any], run_dir: str, report_md: str) -> str:
+    """Short summary plus the full report in a collapsed callout, so the note is
+    readable on any device; the host path stays for agents on the agent host."""
     f = summary["findings"]
     sources = summary["sources"]
     site = sources["site"].get("data", {})
@@ -203,5 +205,13 @@ def render_obsidian_entry(summary: dict[str, Any], run_dir: str) -> str:
         )
     for item in f["new"][:10]:
         lines.append(f"- New: `{item['rule_id']}` {item['scope']}")
-    lines += [f"- Full report: `{run_dir}/report.md`", ""]
+    lines += [f"- Run files on the agent host: `{run_dir}/report.md`", ""]
+    report_lines = report_md.splitlines()
+    if report_lines and report_lines[0].startswith("# "):
+        report_lines = report_lines[1:]  # the entry heading already names the run
+    while report_lines and not report_lines[0].strip():
+        report_lines = report_lines[1:]
+    lines.append("> [!note]- Full report")
+    lines += [f"> {line}" if line.strip() else ">" for line in report_lines]
+    lines.append("")
     return "\n".join(lines) + "\n"

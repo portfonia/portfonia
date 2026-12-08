@@ -74,7 +74,7 @@ def _summary(gsc: dict[str, Any]) -> dict[str, Any]:
 
 def test_failed_gsc_prints_no_indexed_count() -> None:
     failed_gsc = {"status": "failed", "error": "HTTP 403", "data": {"inspected": 0}}
-    entry = render_obsidian_entry(_summary(failed_gsc), "/runs/x")
+    entry = render_obsidian_entry(_summary(failed_gsc), "/runs/x", "")
     report = render_report(_summary(failed_gsc))
     assert "indexed" not in entry.lower()
     assert "verdict of PASS" not in report
@@ -83,4 +83,4 @@ def test_failed_gsc_prints_no_indexed_count() -> None:
 
 def test_ok_gsc_still_prints_indexed_count() -> None:
     ok_gsc = {"status": "ok", "data": {"inspected": 56, "indexed": 40, "performance": {}}}
-    assert "Google indexed (PASS): 40 / 56" in render_obsidian_entry(_summary(ok_gsc), "/r")
+    assert "Google indexed (PASS): 40 / 56" in render_obsidian_entry(_summary(ok_gsc), "/r", "")

@@ -68,8 +68,11 @@ resolved while its `gsc-*` finding persists.
   keeps the URL Inspection responses it collected. `<state_dir>/latest` points at the newest
   run. Directories `0755`, files `0644`, so other local accounts (the owner's
   agents) can read them; no secret is ever written there.
-- Obsidian: one entry appended per run to `Hermes/Portfonia/Op Report/SEO-Weekly-YY.md`
-  (a new file each calendar year), written atomically with a snapshot
+- Obsidian: one entry appended per run to `Hermes/Portfonia/Op Report/SEO-Weekly-YY.md`:
+  a short summary, the run directory path on the agent host, and the full
+  report in a collapsed `> [!note]- Full report` callout, so the note is
+  readable on any device; the run files themselves stay on the agent host.
+  A new note starts each calendar year. Each append is written atomically with a snapshot
   (kept under `<state_dir>/vault-snapshots/`, not pruned), read-back check and
   rollback, then committed and pushed.
 - Email: the Markdown report as plain text via the Resend API to the admin
