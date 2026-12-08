@@ -116,3 +116,26 @@ def test_sitemap_recovers_on_second_attempt(no_sleep: Sleep) -> None:
     routes = healthy_routes()
     routes[f"{SITE}/sitemap.xml"] = flaky
     assert site_of(make_client(routes), no_sleep).status == "ok"
+
+
+def test_robots_429_is_unavailable_not_unrestricted(no_sleep: Sleep) -> None:
+    routes = healthy_routes()
+    routes[f"{SITE}/robots.txt"] = httpx.Response(429)
+    site, robots = collect_site(make_client(routes), SITE, sleep=no_sleep)
+    assert robots.status == "failed" and "429" in (robots.error or "")
+    assert not any(rule == "url-robots-blocked" for rule, _ in site.evaluated)
+
+
+def test_persistent_sitemap_503_makes_exactly_three_requests() -> None:
+    calls = {"n": 0}
+    sleeps: list[float] = []
+
+    def down(_request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(503)
+
+    routes = healthy_routes()
+    routes[f"{SITE}/sitemap.xml"] = down
+    assert collect_site(make_client(routes), SITE, sleep=sleeps.append)[0].status == "failed"
+    assert calls["n"] == 3
+    assert len(sleeps) == 2  # backoff between the three attempts only

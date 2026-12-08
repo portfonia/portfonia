@@ -58,7 +58,8 @@ def _fetch_sitemaps(
         url, depth = queue.pop(0)
         if url in fetched:
             continue
-        response = request_with_retry(client, "GET", url, sleep=sleep)
+        # One request per attempt: the caller owns the 3-attempt budget.
+        response = client.get(url)
         if response.status_code != 200:
             raise SitemapError(f"{url} returned HTTP {response.status_code}")
         fetched.append(url)
@@ -90,15 +91,15 @@ def _fetch_sitemaps_with_attempts(
 def collect_robots(
     client: httpx.Client, site: str, *, sleep: Sleep = time.sleep
 ) -> tuple[SourceResult, RobotsRules | None]:
-    """Fetch robots.txt. Google treats 4xx as "no restrictions"; 5xx or a
-    transport error leaves the rules unknown, so the source fails."""
+    """Fetch robots.txt. Google treats 4xx other than 429 as "no restrictions";
+    429, 5xx or a transport error leaves the rules unknown, so the source fails."""
     try:
         response = request_with_retry(client, "GET", f"{site}/robots.txt", sleep=sleep)
     except httpx.HTTPError as exc:
         return failed("robots", exc), None
     if response.status_code == 200:
         rules = parse_robots(response.text)
-    elif 400 <= response.status_code < 500:
+    elif 400 <= response.status_code < 500 and response.status_code != 429:
         rules = RobotsRules()
     else:
         return failed("robots", f"robots.txt returned HTTP {response.status_code}"), None

@@ -44,3 +44,30 @@ def test_grouped_user_agents_share_rules_and_empty_disallow_allows() -> None:
     assert not rules.allowed("a", "https://x.test/z")
     assert not rules.allowed("b", "https://x.test/z")
     assert rules.allowed("c", "https://x.test/z")
+
+
+def test_equivalent_googlebot_group_names() -> None:
+    for name in ("Googlebot/1.2", "Googlebot*", "googlebot"):
+        rules = parse_robots(f"User-agent: *\nAllow: /\n\nUser-agent: {name}\nDisallow: /private\n")
+        assert not rules.allowed("Googlebot", "https://x.test/private"), name
+    # A shorter, different token must not capture Googlebot.
+    rules = parse_robots("User-agent: google\nDisallow: /\n")
+    assert rules.allowed("Googlebot", "https://x.test/a")
+
+
+def test_percent_encoding_is_normalized() -> None:
+    rules = parse_robots("User-agent: *\nDisallow: /\u30c4\nDisallow: /private\nDisallow: /a%2Fb\n")
+    assert not rules.allowed("Googlebot", "https://x.test/%E3%83%84")
+    assert not rules.allowed("Googlebot", "https://x.test/%e3%83%84")
+    assert not rules.allowed("Googlebot", "https://x.test/%70rivate")
+    # An encoded reserved "/" stays distinct from a literal one.
+    assert rules.allowed("Googlebot", "https://x.test/a/b")
+    assert not rules.allowed("Googlebot", "https://x.test/a%2fb")
+
+
+def test_ignored_directive_does_not_split_a_group() -> None:
+    rules = parse_robots(
+        "User-agent: Googlebot\nCrawl-delay: 5\nUser-agent: otherbot\nDisallow: /\n"
+    )
+    assert not rules.allowed("Googlebot", "https://x.test/anything")
+    assert not rules.allowed("otherbot", "https://x.test/anything")
