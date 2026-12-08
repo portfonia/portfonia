@@ -717,7 +717,10 @@ driven by the clip animation's own eased progress; it is removed when the
 transition finishes. Equal palettes, reduced motion, a missing View Transition
 API or Canvas 2D context apply the selection immediately. A selection during a
 sweep skips it and applies at once; a stale update callback is ignored. The
-pre-paint script and the OS listener never animate.
+pre-paint script and the OS listener never animate. Browsers hit-test pointer
+input to the root element while a view transition runs, so a click or tap
+during the 825 ms sweep is not delivered to the button; keyboard activation
+is (accepted by the owner, #911).
 
 Both themes use CSS tokens for page surfaces, series, gauges and asset colors.
 The home page embeds `/og/{locale}/light` in light mode and `/og/{locale}` in
