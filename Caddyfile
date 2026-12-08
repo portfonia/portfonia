@@ -12,6 +12,12 @@ portfonia.com {
 			roll_keep_for 2160h
 		}
 		format filter {
+			# Drop Caddy's fixed level/logger/msg metadata as well.
+			wrap json {
+				message_key ""
+				level_key ""
+				name_key ""
+			}
 			request>remote_ip delete
 			request>remote_port delete
 			request>client_ip delete
@@ -20,6 +26,7 @@ portfonia.com {
 			request>headers delete
 			resp_headers delete
 			user_id delete
+			bytes_read delete
 			request>uri regexp "\?.*$" ""
 			ref regexp "\?.*$" ""
 		}

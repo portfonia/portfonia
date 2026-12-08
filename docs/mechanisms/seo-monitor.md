@@ -9,7 +9,8 @@ of the backend or frontend builds).
 
 | Source | Needs | What it collects |
 |---|---|---|
-| `site` (required) | nothing | `robots.txt`, the sitemap (index recursion up to 3 levels), every sitemap URL fetched without following redirects (redirect chain of up to 5 hops recorded), HTML head metadata, the apex redirects for `http://` and `www`, crawler user-agent access to `/` and `/pricing`, `/llms.txt` and `/agent.md` |
+| `site` (required) | nothing | the sitemap (fetch and parse retried up to 3 times; index recursion up to 3 levels), every sitemap URL fetched without following redirects (redirect chain of up to 5 hops recorded), HTML head metadata, the apex redirects for `http://` and `www`, crawler user-agent access to `/` and `/pricing`, `/llms.txt` and `/agent.md` |
+| `robots` | nothing | `robots.txt` with Google's order of precedence (most specific user-agent group; longest matching path wins, `Allow` wins a tie; `*` and `$`). A 4xx means no restrictions; a 5xx or transport error fails this source (PARTIAL) and leaves `url-robots-blocked` unverified. Its `Sitemap:` lines name the sitemaps, else `/sitemap.xml` |
 | `gsc` | service account | URL Inspection for every sitemap URL (raw JSON kept); Search Analytics by date, query and page (`dataState: final`): last 7 and 28 days against the preceding windows, top 20 queries and pages, brand queries; the Sitemaps list |
 | `bing` | API key | `GetQueryStats`, `GetPageStats`, `GetCrawlStats` (read methods only) |
 | `access_log` | gate verb | last 7 days of the filtered Caddy access log: requests and status mix per crawler family, top paths per AI crawler, non-crawler page views grouped by referrer (ChatGPT, Perplexity, Claude, Gemini, Copilot, Bing, Google, DuckDuckGo, GitHub, Other) |
@@ -25,7 +26,7 @@ Each finding is a stable `(rule_id, scope)` pair; the scope is a URL, a
 
 | Rule | Fires when |
 |---|---|
-| `sitemap-unavailable` | robots/sitemap fetch or XML parse fails after 3 attempts (run is FAILED) |
+| `sitemap-unavailable` | the sitemap fetch or XML parse fails 3 times (run is FAILED) |
 | `url-status-not-200` | a sitemap URL's first response is not 200 (redirects included) or the request fails |
 | `url-robots-blocked` | robots.txt disallows the URL for Googlebot |
 | `url-noindex` | meta robots/googlebot or `X-Robots-Tag` contains `noindex`/`none` |
@@ -33,7 +34,7 @@ Each finding is a stable `(rule_id, scope)` pair; the scope is a URL, a
 | `url-hreflang-mismatch` | the page's hreflang alternates differ from the sitemap's for that URL |
 | `url-lang-mismatch` | `<html lang>` differs from the locale implied by the path prefix |
 | `url-title-missing`, `url-description-missing` | empty or absent |
-| `duplicate-title`, `duplicate-description` | the same value on two URLs of one locale |
+| `duplicate-title`, `duplicate-description` | the same value on two URLs of one locale; when any page of a locale was not fetched, that locale's pages do not count as checked |
 | `url-jsonld-invalid` | a JSON-LD block is not valid JSON |
 | `host-redirect` | `http://`, `https://www.` or `http://www.` does not reach the apex with a 301/308 first hop and a 200 |
 | `bot-blocked` | a crawler user agent does not get 200 |
@@ -53,7 +54,8 @@ resolved while its `gsc-*` finding persists.
 ## Run status and exit codes
 
 `FAILED` (exit 2) when the site source fails (sitemap unavailable);
-`PARTIAL` (exit 1) when any other source is unconfigured or failed;
+`PARTIAL` (exit 1) when any other source (`robots`, `gsc`, `bing`,
+`access_log`) is unconfigured or failed;
 `COMPLETE` (exit 0) otherwise. The systemd unit treats exit 1 as success.
 
 ## Outputs
@@ -62,12 +64,14 @@ resolved while its `gsc-*` finding persists.
   with state and first-seen date), `source_results`. No pruning.
 - `<state_dir>/runs/<date>-<run_id>/`: `summary.json`, `findings.json`,
   `pages.json`, `gsc_raw.json`, `access_summary.json` (each with
-  `schema_version`), and `report.md`. `<state_dir>/latest` points at the newest
+  `schema_version`), and `report.md`. A failed Search Console source still
+  keeps the URL Inspection responses it collected. `<state_dir>/latest` points at the newest
   run. Directories `0755`, files `0644`, so other local accounts (the owner's
   agents) can read them; no secret is ever written there.
 - Obsidian: one entry appended per run to `Hermes/Portfonia/Op Report/SEO-Weekly-YY.md`
-  (a new file each calendar year), written atomically with a snapshot,
-  read-back check and rollback, then committed and pushed.
+  (a new file each calendar year), written atomically with a snapshot
+  (kept under `<state_dir>/vault-snapshots/`, not pruned), read-back check and
+  rollback, then committed and pushed.
 - Email: the Markdown report as plain text via the Resend API to the admin
   inbox.
 
@@ -75,10 +79,13 @@ Each publish step is independent; its result is recorded in `summary.json`.
 
 ## Public-site access log
 
-`Caddyfile` logs only the `portfonia.com` site. The filter keeps time,
-method, host, URI path (query removed), status, size, duration, User-Agent and
-Referer (query removed); remote/client IP, port, protocol, TLS details, every
-other request header and all response headers are deleted. Daily roll,
+`Caddyfile` logs only the `portfonia.com` site. Each record holds exactly
+`ts`, `request.method`, `request.host`, `request.uri` (query removed),
+`status`, `size`, `duration`, `ua` and `ref` (query removed). Remote/client IP,
+port, protocol, TLS details, `bytes_read`, every other request header, all
+response headers and Caddy's `level`/`logger`/`msg` metadata (empty keys on the
+wrapped JSON encoder) are removed; verified on `caddy:2.11.4-alpine`, the
+production version. Daily roll,
 `roll_keep_for 2160h` (90 days). The filter was verified against the real
 `caddy:2-alpine` image, including that filters apply to `log_append` fields.
 The Privacy Policy (section 2) states this in all four locales. File output

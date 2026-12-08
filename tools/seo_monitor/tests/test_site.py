@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import httpx
 from conftest import SITE, healthy_routes, make_client, page
 
+from seo_monitor.model import SourceResult
 from seo_monitor.net import trace
 from seo_monitor.parse import parse_html, parse_sitemap
 from seo_monitor.site import collect_site
@@ -13,12 +15,16 @@ Sleep = Callable[[float], None]
 HTML = {"content-type": "text/html"}
 
 
+def site_of(*args: Any, **kwargs: Any) -> SourceResult:
+    return collect_site(*args, **kwargs)[0]
+
+
 def rules(result: object) -> set[tuple[str, str]]:
     return {f.key for f in result.findings}  # type: ignore[attr-defined]
 
 
 def test_healthy_site_has_no_findings(no_sleep: Sleep) -> None:
-    result = collect_site(make_client(healthy_routes()), SITE, sleep=no_sleep)
+    result = site_of(make_client(healthy_routes()), SITE, sleep=no_sleep)
     assert result.status == "ok"
     assert rules(result) == set()
     assert result.data["sitemap_url_count"] == 2
@@ -42,7 +48,7 @@ def test_sitemap_index_is_followed(no_sleep: Sleep) -> None:
         f"<sitemap><loc>{SITE}/sm-1.xml</loc></sitemap></sitemapindex>",
     )
     routes[f"{SITE}/sm-1.xml"] = healthy_routes()[f"{SITE}/sitemap.xml"]
-    result = collect_site(make_client(routes), SITE, sleep=no_sleep)
+    result = site_of(make_client(routes), SITE, sleep=no_sleep)
     assert result.data["sitemaps"] == [f"{SITE}/sitemap.xml", f"{SITE}/sm-1.xml"]
     assert result.data["sitemap_url_count"] == 2
 
@@ -50,7 +56,7 @@ def test_sitemap_index_is_followed(no_sleep: Sleep) -> None:
 def test_unavailable_sitemap_fails_source(no_sleep: Sleep) -> None:
     routes = healthy_routes()
     routes[f"{SITE}/sitemap.xml"] = httpx.Response(503)
-    result = collect_site(make_client(routes), SITE, sleep=no_sleep)
+    result = site_of(make_client(routes), SITE, sleep=no_sleep)
     assert result.status == "failed"
     assert rules(result) == {("sitemap-unavailable", "site")}
 
@@ -58,7 +64,7 @@ def test_unavailable_sitemap_fails_source(no_sleep: Sleep) -> None:
 def test_invalid_sitemap_xml_fails_source(no_sleep: Sleep) -> None:
     routes = healthy_routes()
     routes[f"{SITE}/sitemap.xml"] = httpx.Response(200, text="<urlset><url>")
-    assert collect_site(make_client(routes), SITE, sleep=no_sleep).status == "failed"
+    assert site_of(make_client(routes), SITE, sleep=no_sleep).status == "failed"
 
 
 def test_each_url_rule_fires(no_sleep: Sleep) -> None:
@@ -79,7 +85,7 @@ def test_each_url_rule_fires(no_sleep: Sleep) -> None:
         ).replace(f'hreflang="es" href="{SITE}/es"', f'hreflang="es" href="{SITE}/other"'),
         headers=HTML,
     )
-    found = rules(collect_site(make_client(routes), SITE, sleep=no_sleep))
+    found = rules(site_of(make_client(routes), SITE, sleep=no_sleep))
     es = f"{SITE}/es"
     for rule in (
         "url-robots-blocked",
@@ -103,14 +109,14 @@ def test_x_robots_tag_noindex(no_sleep: Sleep) -> None:
         headers={**HTML, "x-robots-tag": "googlebot: noindex"},
     )
     assert ("url-noindex", f"{SITE}/es") in rules(
-        collect_site(make_client(routes), SITE, sleep=no_sleep)
+        site_of(make_client(routes), SITE, sleep=no_sleep)
     )
 
 
 def test_redirecting_sitemap_url_is_not_200(no_sleep: Sleep) -> None:
     routes = healthy_routes()
     routes[f"{SITE}/es"] = httpx.Response(301, headers={"location": f"{SITE}/"})
-    result = collect_site(make_client(routes), SITE, sleep=no_sleep)
+    result = site_of(make_client(routes), SITE, sleep=no_sleep)
     finding = next(f for f in result.findings if f.key == ("url-status-not-200", f"{SITE}/es"))
     assert finding.detail["status"] == 301
     assert finding.detail["final_url"] == f"{SITE}/"
@@ -123,7 +129,7 @@ def test_duplicate_titles_within_locale_only(no_sleep: Sleep) -> None:
     routes[f"{SITE}/es"] = httpx.Response(
         200, text=page(f"{SITE}/es", "es", title="Home"), headers=HTML
     )
-    found = rules(collect_site(make_client(routes), SITE, sleep=no_sleep))
+    found = rules(site_of(make_client(routes), SITE, sleep=no_sleep))
     # Same title, different locales: not a duplicate.
     assert not any(r == "duplicate-title" for r, _ in found)
 
@@ -139,7 +145,7 @@ def test_host_redirect_and_bot_and_agent_doc_rules(no_sleep: Sleep) -> None:
         return httpx.Response(200, text="pricing")
 
     routes[f"{SITE}/pricing"] = block_gptbot
-    found = rules(collect_site(make_client(routes), SITE, sleep=no_sleep))
+    found = rules(site_of(make_client(routes), SITE, sleep=no_sleep))
     assert ("host-redirect", "https://www.example.test/") in found
     assert ("host-redirect", "http://example.test/") not in found
     assert ("bot-blocked", f"{SITE}/pricing [GPTBot]") in found

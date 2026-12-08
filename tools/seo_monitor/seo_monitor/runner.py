@@ -45,7 +45,7 @@ def _finding_dict(f: Finding, comparison: Comparison) -> dict[str, Any]:
 
 
 def collect_all(cfg: Config, client: httpx.Client, now: datetime) -> dict[str, SourceResult]:
-    site = collect_site(client, cfg.site)
+    site, robots = collect_site(client, cfg.site)
     urls = [p["url"] for p in site.data.get("pages", [])]
 
     if cfg.gsc is None:
@@ -79,7 +79,7 @@ def collect_all(cfg: Config, client: httpx.Client, now: datetime) -> dict[str, S
         access = collect_access_log(
             cfg.access_log, urlsplit(cfg.site).hostname or "", now.timestamp()
         )
-    return {"site": site, "gsc": gsc, "bing": bing, "access_log": access}
+    return {"site": site, "robots": robots, "gsc": gsc, "bing": bing, "access_log": access}
 
 
 def execute(

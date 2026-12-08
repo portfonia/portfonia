@@ -49,13 +49,19 @@ def _perf_lines(perf: dict[str, Any]) -> list[str]:
     return [*lines, ""]
 
 
+def _cell(value: object, limit: int = 120) -> str:
+    """One Markdown table cell: no pipes or newlines, bounded length."""
+    text = " ".join(str(value).split()).replace("|", "/")
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
 def _top_table(rows: list[dict[str, Any]], label: str, position_key: str) -> list[str]:
     if not rows:
         return [f"No {label.lower()} rows.", ""]
     lines = [f"| {label} | Clicks | Impressions | Position |", "|---|---|---|---|"]
     for r in rows:
         lines.append(
-            f"| {r['key']} | {r.get('clicks')} | {r.get('impressions')} | "
+            f"| {_cell(r['key'])} | {r.get('clicks')} | {r.get('impressions')} | "
             f"{float(r.get(position_key) or 0):.1f} |"
         )
     return [*lines, ""]

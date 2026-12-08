@@ -99,7 +99,7 @@ Create a personal API token, and the agent you already use can work with your Po
   - validation before anything is written;
   - idempotent creation;
   - optimistic versions;
-  - field-level change history and rollback.
+  - field-level change history. Rolling back to an earlier version is done on the web.
 - **Handle the account**: check the balance and plans, and subscribe or change plan from credits. Writes need a holdings-write token.
 - Every request is audited. You receive data-access and modification notices, and you can revoke a token at any time.
 

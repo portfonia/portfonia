@@ -6,16 +6,17 @@ import time
 from collections import defaultdict
 from typing import Any
 from urllib.parse import urlsplit
-from urllib.robotparser import RobotFileParser
 
 import httpx
 
 from seo_monitor.model import SITE_SCOPE, SourceResult, failed
 from seo_monitor.net import Sleep, Traced, request_with_retry, trace
 from seo_monitor.parse import SitemapError, parse_html, parse_sitemap, robots_noindex
+from seo_monitor.robots import RobotsRules, parse_robots
 
 LOCALE_PREFIXES = ("es", "zh-Hans", "zh-Hant")
 MAX_SITEMAP_DEPTH = 3
+SITEMAP_ATTEMPTS = 3
 BOT_USER_AGENTS = {
     "Googlebot": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
     "bingbot": "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
@@ -72,17 +73,54 @@ def _fetch_sitemaps(
     return urls, fetched
 
 
+def _fetch_sitemaps_with_attempts(
+    client: httpx.Client, root_url: str, sleep: Sleep
+) -> tuple[dict[str, dict[str, str]], list[str]]:
+    """Fetch and parse, retrying the whole sitemap read up to SITEMAP_ATTEMPTS times."""
+    for attempt in range(SITEMAP_ATTEMPTS):
+        try:
+            return _fetch_sitemaps(client, root_url, sleep)
+        except (httpx.HTTPError, SitemapError):
+            if attempt == SITEMAP_ATTEMPTS - 1:
+                raise
+            sleep(2**attempt)
+    raise AssertionError("unreachable")
+
+
+def collect_robots(
+    client: httpx.Client, site: str, *, sleep: Sleep = time.sleep
+) -> tuple[SourceResult, RobotsRules | None]:
+    """Fetch robots.txt. Google treats 4xx as "no restrictions"; 5xx or a
+    transport error leaves the rules unknown, so the source fails."""
+    try:
+        response = request_with_retry(client, "GET", f"{site}/robots.txt", sleep=sleep)
+    except httpx.HTTPError as exc:
+        return failed("robots", exc), None
+    if response.status_code == 200:
+        rules = parse_robots(response.text)
+    elif 400 <= response.status_code < 500:
+        rules = RobotsRules()
+    else:
+        return failed("robots", f"robots.txt returned HTTP {response.status_code}"), None
+    return SourceResult(
+        name="robots",
+        status="ok",
+        data={"status": response.status_code, "sitemaps": rules.sitemaps},
+    ), rules
+
+
 def _check_url(
     result: SourceResult,
     url: str,
     alternates: dict[str, str],
     traced: Traced,
-    robots: RobotFileParser,
+    robots: RobotsRules | None,
 ) -> dict[str, Any]:
     status = traced.first_status
-    result.check(
-        "url-robots-blocked", url, not robots.can_fetch("Googlebot", url), agent="Googlebot"
-    )
+    if robots is not None:  # unavailable robots.txt: the check stays unverified
+        result.check(
+            "url-robots-blocked", url, not robots.allowed("Googlebot", url), agent="Googlebot"
+        )
     record: dict[str, Any] = {
         "url": url,
         "status": status,
@@ -139,6 +177,9 @@ def _check_url(
 
 
 def _check_duplicates(result: SourceResult, pages: list[dict[str, Any]]) -> None:
+    # A locale with any page not fetched cannot prove a duplicate is gone, so its
+    # pages are only evaluated when the locale's whole page set was read.
+    incomplete = {expected_locale(p["url"]) for p in pages if "title" not in p}
     for field, rule in (("title", "duplicate-title"), ("description", "duplicate-description")):
         groups: dict[tuple[str, str], list[str]] = defaultdict(list)
         for page in pages:
@@ -147,7 +188,8 @@ def _check_duplicates(result: SourceResult, pages: list[dict[str, Any]]) -> None
             value = page.get(field)
             if value:
                 groups[(expected_locale(page["url"]), value)].append(page["url"])
-            result.evaluated.add((rule, page["url"]))
+            if expected_locale(page["url"]) not in incomplete:
+                result.evaluated.add((rule, page["url"]))
         for (_, value), urls in groups.items():
             if len(urls) > 1:
                 for url in urls:
@@ -204,29 +246,25 @@ def _check_agent_docs(result: SourceResult, client: httpx.Client, site: str, sle
         result.check("agent-doc-unavailable", site + path, bad, **detail)
 
 
-def collect_site(client: httpx.Client, site: str, *, sleep: Sleep = time.sleep) -> SourceResult:
+def collect_site(
+    client: httpx.Client, site: str, *, sleep: Sleep = time.sleep
+) -> tuple[SourceResult, SourceResult]:
+    """Return the ``site`` and ``robots`` source results."""
+    robots_result, robots = collect_robots(client, site, sleep=sleep)
+    sitemap_urls = (robots.sitemaps if robots else []) or [f"{site}/sitemap.xml"]
     result = SourceResult(name="site", status="ok")
-    robots = RobotFileParser()
     try:
-        robots_response = request_with_retry(client, "GET", f"{site}/robots.txt", sleep=sleep)
-        robots_text = robots_response.text if robots_response.status_code == 200 else ""
-        robots.parse(robots_text.splitlines())
-        sitemap_urls = [
-            line.split(":", 1)[1].strip()
-            for line in robots_text.splitlines()
-            if line.lower().startswith("sitemap:")
-        ] or [f"{site}/sitemap.xml"]
         urls: dict[str, dict[str, str]] = {}
         fetched: list[str] = []
         for sitemap_url in sitemap_urls:
-            found, done = _fetch_sitemaps(client, sitemap_url, sleep)
+            found, done = _fetch_sitemaps_with_attempts(client, sitemap_url, sleep)
             for loc, alternates in found.items():
                 urls.setdefault(loc, alternates)
             fetched.extend(done)
     except (httpx.HTTPError, SitemapError) as exc:
         out = failed("site", exc)
         out.check("sitemap-unavailable", SITE_SCOPE, True, error=out.error)
-        return out
+        return out, robots_result
     result.check("sitemap-unavailable", SITE_SCOPE, False)
 
     pages = []
@@ -237,10 +275,9 @@ def collect_site(client: httpx.Client, site: str, *, sleep: Sleep = time.sleep) 
     _check_bots(result, client, site, sleep)
     _check_agent_docs(result, client, site, sleep)
     result.data = {
-        "robots_status": robots_response.status_code,
         "sitemaps": fetched,
         "sitemap_url_count": len(urls),
         "fetched_ok": sum(1 for p in pages if p.get("status") == 200),
         "pages": pages,
     }
-    return result
+    return result, robots_result

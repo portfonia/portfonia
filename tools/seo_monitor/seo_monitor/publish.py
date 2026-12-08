@@ -17,7 +17,6 @@ from seo_monitor.config import EmailConfig, ObsidianConfig, read_secret
 from seo_monitor.net import request_with_retry
 
 RESEND_URL = "https://api.resend.com/emails"
-SNAPSHOT_DAYS = 30
 
 Git = Callable[[list[str], Path], None]
 
@@ -52,12 +51,6 @@ def default_git(args: list[str], cwd: Path) -> None:
         raise RuntimeError(f"git {args[0]} failed: {completed.stderr.strip()[:200]}")
 
 
-def _prune_snapshots(snap_dir: Path, now: float) -> None:
-    for item in snap_dir.glob("*.bak.*"):
-        if now - item.stat().st_mtime > SNAPSHOT_DAYS * 86400:
-            item.unlink()
-
-
 def append_obsidian(
     cfg: ObsidianConfig,
     year_2d: str,
@@ -65,7 +58,6 @@ def append_obsidian(
     snapshot_dir: Path,
     *,
     git: Git = default_git,
-    now: float | None = None,
 ) -> str:
     """Append ``entry`` to the year's note; returns the note's vault-relative path.
 
@@ -90,8 +82,7 @@ def append_obsidian(
         snapshot_dir.mkdir(parents=True, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S")
         snapshot = snapshot_dir / f"{note.name}.bak.{stamp}"
-        shutil.copy2(note, snapshot)
-        _prune_snapshots(snapshot_dir, now if now is not None else time.time())
+        shutil.copyfile(note, snapshot)  # fresh mtime: the snapshot's own age
     _atomic_write(note, new_text, mode=note.stat().st_mode & 0o777 if existed else 0o644)
     if note.read_text(encoding="utf-8") != new_text:
         if snapshot is not None:

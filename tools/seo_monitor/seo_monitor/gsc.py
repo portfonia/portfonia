@@ -130,8 +130,8 @@ def collect_gsc(
     except Exception as exc:  # auth library raises several unrelated types
         return failed("gsc", exc)
     site_path = WEBMASTERS + quote(prop, safe="")
+    inspections: dict[str, Any] = {}
     try:
-        inspections: dict[str, Any] = {}
         for url in urls:
             body = _call(
                 client,
@@ -200,6 +200,8 @@ def collect_gsc(
         out = failed("gsc", exc)
         out.evaluated = result.evaluated
         out.findings = result.findings
+        # Keep the raw responses already collected (Contract: raw JSON is stored).
+        out.data = {"inspected": len(inspections), "raw_inspections": inspections}
         return out
     result.data = {
         "inspected": len(inspections),
