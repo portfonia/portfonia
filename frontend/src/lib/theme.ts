@@ -10,10 +10,14 @@ export function readThemePreference(): ThemePreference {
   }
 }
 
-export function applyThemePreference(preference: ThemePreference): void {
+export function resolvesToDark(preference: ThemePreference): boolean {
   const isLight = preference === "light" ||
     (preference === "system" && matchMedia("(prefers-color-scheme: light)").matches);
-  document.documentElement.classList.toggle("dark", !isLight);
+  return !isLight;
+}
+
+export function applyThemePreference(preference: ThemePreference): void {
+  document.documentElement.classList.toggle("dark", resolvesToDark(preference));
 }
 
 export const THEME_INIT_SCRIPT = `try {

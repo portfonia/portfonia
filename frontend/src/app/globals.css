@@ -200,6 +200,31 @@
   --asset-default: #9e9e9e;
 }
 
+/* #911: theme-change sweep. The new root snapshot is clipped by script
+   (lib/theme-sweep.ts); the decorative canvas is its own group above it. */
+.theme-sweep-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  view-transition-name: theme-sweep;
+}
+:root.theme-sweep::view-transition {
+  pointer-events: none;
+}
+:root.theme-sweep::view-transition-group(root),
+:root.theme-sweep::view-transition-group(theme-sweep),
+:root.theme-sweep::view-transition-old(root),
+:root.theme-sweep::view-transition-new(root),
+:root.theme-sweep::view-transition-new(theme-sweep) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root.theme-sweep::view-transition-group(theme-sweep) {
+  z-index: 1;
+}
+
 @layer base {
   /* #824: Windows CJK system fonts have no 500 face, so medium falls back to regular. */
   html:lang(zh) {
