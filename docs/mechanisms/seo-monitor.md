@@ -13,7 +13,7 @@ of the backend or frontend builds).
 | `robots` | nothing | `robots.txt` with Google's order of precedence (group chosen by user-agent product token, else `*`; longest matching path wins, `Allow` wins a tie; `*` and `$`; rules and URLs compared after percent-encoding normalization; ignored directives do not split a group). A 4xx other than 429 means no restrictions; a 429, 5xx or transport error fails this source (PARTIAL) and leaves `url-robots-blocked` unverified. Its `Sitemap:` lines name the sitemaps, else `/sitemap.xml` |
 | `gsc` | service account | URL Inspection for every sitemap URL (raw JSON kept); Search Analytics by date, query and page (`dataState: final`): last 7 and 28 days against the preceding windows, top 20 queries and pages, brand queries; the Sitemaps list |
 | `bing` | API key | `GetQueryStats`, `GetPageStats`, `GetCrawlStats` (read methods only) |
-| `access_log` | gate verb | last 7 days of the filtered Caddy access log: requests and status mix per crawler family, top paths per AI crawler, non-crawler page views grouped by referrer (ChatGPT, Perplexity, Claude, Gemini, Copilot, Bing, Google, DuckDuckGo, GitHub, Other) |
+| `access_log` | gate verb | last 7 days of the filtered Caddy access log, excluding the monitor's own requests (every one carries `PortfoniaSEOMonitor` in its user agent, including the crawler-UA probes): requests and status mix per crawler family, top paths per AI crawler, non-crawler page views grouped by referrer (ChatGPT, Perplexity, Claude, Gemini, Copilot, Bing, Google, DuckDuckGo, GitHub, Other) |
 
 The Search Console indexed count uses sitemap URLs inspected as its
 denominator; it is not the property-wide indexed total, which the API does not

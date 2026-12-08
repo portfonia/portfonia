@@ -1,17 +1,16 @@
 <div align="center">
 
-<a href="https://portfonia.com"><img src="https://portfonia.com/og/en" alt="Portfonia: your holdings across brokers and markets, turned into a structured briefing" width="720"></a>
-
 # Portfonia
 
 **Market news, macro events and price moves, mapped onto the holdings you actually own.**
 
-[![Website](https://img.shields.io/badge/website-portfonia.com-dcaa4a?style=flat-square)](https://portfonia.com)
-[![Release](https://img.shields.io/github/v/release/portfonia/portfonia?style=flat-square&color=dcaa4a&label=release)](https://github.com/portfonia/portfonia/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-0f766e?style=flat-square)](LICENSE)
-![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-frontend-111111?style=flat-square&logo=nextdotjs&logoColor=white)
+<!-- Badges are static SVGs in docs/assets/badges: GitHub's image proxy often times out on shields.io. -->
+[![Website](docs/assets/badges/website.svg)](https://portfonia.com)
+[![Releases](docs/assets/badges/releases.svg)](https://github.com/portfonia/portfonia/releases)
+[![License: MIT](docs/assets/badges/license.svg)](LICENSE)
+![Python 3.12](docs/assets/badges/python.svg)
+![FastAPI](docs/assets/badges/fastapi.svg)
+![Next.js](docs/assets/badges/nextjs.svg)
 
 [Website](https://portfonia.com) ·
 [Pricing](https://portfonia.com/pricing) ·

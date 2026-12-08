@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from seo_monitor.access_log import MONITOR_MARKER
 from seo_monitor.model import SITE_SCOPE, SourceResult, failed
 from seo_monitor.net import Sleep, Traced, request_with_retry, retry_after, trace
 from seo_monitor.parse import SitemapError, parse_html, parse_sitemap, robots_noindex
@@ -237,7 +238,11 @@ def _check_bots(result: SourceResult, client: httpx.Client, site: str, sleep: Sl
             scope = f"{site}{path} [{bot}]"
             try:
                 status: int | None = request_with_retry(
-                    client, "GET", site + path, headers={"user-agent": ua}, sleep=sleep
+                    client,
+                    "GET",
+                    site + path,
+                    headers={"user-agent": f"{ua} {MONITOR_MARKER}/1.0"},
+                    sleep=sleep,
                 ).status_code
                 error = None
             except httpx.HTTPError as exc:
