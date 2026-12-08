@@ -710,7 +710,7 @@ Explicit choices remove that listener.
 When a selection changes the displayed palette, `lib/theme-sweep.ts` applies it
 inside `document.startViewTransition`: the new root snapshot is revealed by an
 1750 ms ease-out `clip-path: circle()` from the viewport's bottom-left, ending
-past the diagonal by the widest band (120 px). A temporary, aria-hidden,
+past the drawn grid's diagonal by the widest band (120 px). A temporary, aria-hidden,
 pointer-transparent canvas (view-transition group `theme-sweep`, scoped rules
 under `:root.theme-sweep` in `globals.css`) draws 16 px ASCII glyphs on filled,
 outlined 22 px tiles in a 24 px grid, confined to a 48-120 px band on the

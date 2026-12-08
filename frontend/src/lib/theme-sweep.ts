@@ -12,7 +12,7 @@ const CELL_PX = 24;
 const SQUARE_PX = 22;
 const REACH_BASE_PX = 48;
 const REACH_SPAN_PX = 72;
-// The clip ends past the diagonal by the widest band, so the whole band exits.
+// The clip ends past the grid diagonal by the widest band, so the whole band exits.
 const EXIT_PAD_PX = REACH_BASE_PX + REACH_SPAN_PX;
 const GLYPHS = "[]{}<>()/\\|=+*#%&$@!?:;~^0123456789ABCDEFXYZabcdefxyz";
 const SWEEP_CLASS = "theme-sweep";
@@ -114,7 +114,9 @@ export function sweepThemeChange(toDark: boolean, apply: () => void): void {
     if (active !== sweep) return;
     const w = innerWidth;
     const h = innerHeight;
-    const radius = Math.hypot(w, h) + EXIT_PAD_PX;
+    // The drawn grid extent (not the viewport) bounds every cell-center
+    // distance, so ending this far out leaves no band cell on the last frame.
+    const radius = Math.hypot(Math.ceil(w / CELL_PX) * CELL_PX, Math.ceil(h / CELL_PX) * CELL_PX) + EXIT_PAD_PX;
     const reveal = root.animate(
       { clipPath: ["circle(0px at 0% 100%)", `circle(${radius}px at 0% 100%)`] },
       { duration: DURATION_MS, easing: "ease-out", fill: "both", pseudoElement: "::view-transition-new(root)" },
