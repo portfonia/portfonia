@@ -270,6 +270,13 @@ Caddy publishes host ports 80/443 on `CADDY_BIND_IP` (issue #821; unset means
 so another host address can serve 80/443 independently. Changing it requires
 recreating only Caddy: `docker compose up -d caddy`.
 
+Changes to a `log` block's `output file` options (issue #905's public-site
+access log) take effect only after a Caddy restart, not a reload:
+`docker compose restart caddy` (a sub-second interruption of 80/443). After
+the restart, request one public page and confirm a record appears with
+`docker exec portfonia-caddy tail -n 1 /data/access/portfonia.com.log` and
+contains no `remote_ip`, `client_ip`, `headers` or query string.
+
 ### Env-only sync to production (no code change involved)
 
 **An explicit request to push `.env` changes (secret rotation, config value

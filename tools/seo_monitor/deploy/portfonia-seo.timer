@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Portfonia SEO monitor every Monday morning (ET)
+
+[Timer]
+OnCalendar=Mon *-*-* 09:20:00 America/New_York
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

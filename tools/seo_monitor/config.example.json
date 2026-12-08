@@ -1,0 +1,29 @@
+{
+  "site": "https://portfonia.com",
+  "state_dir": "/var/lib/portfonia-seo",
+  "brand_terms": ["portfonia"],
+  "timeout_seconds": 20,
+  "gsc": {
+    "property": "sc-domain:portfonia.com",
+    "credentials_file": "~/.config/portfonia-seo/gsc-service-account.json"
+  },
+  "bing": {
+    "site_url": "https://portfonia.com/",
+    "api_key_file": "~/.config/portfonia-seo/bing.key"
+  },
+  "access_log": {
+    "ssh_target": "<gate-user>@<production-host>",
+    "ssh_key": "~/.ssh/<restricted-gate-key>",
+    "ssh_options": []
+  },
+  "email": {
+    "api_key_file": "~/.config/portfonia-seo/resend.key",
+    "from": "<verified sender, e.g. Portfonia <noreply@...>>",
+    "to": "<admin inbox>"
+  },
+  "obsidian": {
+    "vault_dir": "<path to the vault git checkout>",
+    "note_dir": "Hermes/Portfonia/Op Report",
+    "note_prefix": "SEO-Weekly-"
+  }
+}

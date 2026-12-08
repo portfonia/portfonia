@@ -1,0 +1,16 @@
+# systemd user unit (issue #905). Install into ~/.config/systemd/user/ on the
+# headless agent host; the account needs lingering enabled. The unit runs the
+# monitor from the main checkout at ~/Portfonia with its locked dependencies.
+[Unit]
+Description=Portfonia weekly SEO and AI-discovery monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Portfonia/tools/seo_monitor
+ExecStart=%h/.local/bin/uv run --frozen -q python -m seo_monitor run --config %h/.config/portfonia-seo/config.json
+# Exit 1 means PARTIAL (some optional source missing); it is not a unit failure.
+SuccessExitStatus=1
+TimeoutStartSec=30min
+Nice=10
