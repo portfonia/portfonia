@@ -1759,47 +1759,47 @@
     "pages": {
       "guideWhatIf": {
         "title": "Holdings rebalancing what-if: reading the comparison",
-        "description": "A historical calculation of current holdings and up to two user-edited versions, with separate rebalancing rules."
+        "description": "A historical calculation comparing current holdings with up to two user-edited versions, each with its own rebalancing rules, over past prices."
       },
       "home": {
         "title": "Portfonia — Daily briefings on your multi-broker holdings",
-        "description": "Consolidate holdings across brokers and US, Hong Kong, China A-share and other markets, and get a daily briefing on the news and macro developments tied to each position."
+        "description": "Consolidate holdings across brokers and US, Hong Kong, China A-share and other markets, and get a daily briefing on the news and macro events tied to each one."
       },
       "about": {
         "title": "About Portfonia",
-        "description": "Portfonia is a software tool that watches news, macro and company developments and maps them onto the holdings you enter, across brokers and markets. Information only, not investment advice."
+        "description": "Portfonia is a software tool that maps news, macro and company developments onto the holdings you enter across brokers and markets. Not investment advice."
       },
       "pricing": {
         "title": "Pricing — Portfonia",
-        "description": "Weekly, Mon/Wed/Fri, or weekday daily briefings, and Jade portfolio risk tools, paid with prepaid credits from US$10. Unused purchased credits are refundable within 120 days."
+        "description": "Weekly, Mon/Wed/Fri or weekday briefings and Jade risk tools, paid with prepaid credits from US$10. Unused purchased credits are refundable within 120 days."
       },
       "privacy": {
         "title": "Privacy Policy — Portfonia",
-        "description": "How Portfonia collects, encrypts, uses and deletes your account and holdings data."
+        "description": "How Portfonia collects, encrypts, uses and deletes your account and holdings data, what is shared with AI model providers, and the choices you have."
       },
       "terms": {
         "title": "Terms of Service — Portfonia",
-        "description": "The terms for using Portfonia, an information service for your holdings. It does not provide investment advice."
+        "description": "The terms for using Portfonia, a software tool that relates market events to the holdings you enter. It is not an investment adviser and gives no advice."
       },
       "refund": {
         "title": "Refund Policy — Portfonia",
-        "description": "How refunds work for Portfonia's prepaid service credits."
+        "description": "Unused credits you purchased can be refunded within 120 days. Complimentary, promotional and referral credits are not refundable. How to request one."
       },
       "guideReplay": {
         "title": "Holdings replay guide — Portfonia",
-        "description": "How holdings replay measures return, volatility and drawdown, with a fixed example and public method explanations."
+        "description": "How holdings replay measures return, volatility and maximum drawdown of today's holdings over past prices, with a fixed example and public method notes."
       },
       "guideVar": {
         "title": "Tail risk (VaR / CVaR) guide — Portfonia",
-        "description": "How historical VaR, CVaR, monthly windows and the questionnaire reference work, with a fixed example."
+        "description": "How historical VaR and CVaR are calculated from overlapping monthly windows, with the questionnaire reference line and a fixed worked example."
       },
       "guides": {
         "title": "Jade method guides",
-        "description": "Public explanations of the six Jade portfolio tools, with fixed examples and transparent calculations."
+        "description": "Public explanations of the six Jade portfolio tools: holdings replay, tail risk, stress scenarios, style exposure, tracking and what-if, with fixed examples."
       },
       "guideStress": {
         "title": "Historical stress scenarios: reading the paths and contributions",
-        "description": "Follow a past market shock and see how each asset class contributed to the example's peak-to-trough return."
+        "description": "Follow a past market shock along its path and see how each asset class contributed to the example portfolio's peak-to-trough return."
       },
       "guideStyle": {
         "title": "Style exposure: resemblance in returns",
@@ -1811,7 +1811,7 @@
       },
       "agentGuide": {
         "title": "Automate your holdings updates with your own agent",
-        "description": "A complete guide for subscribers on every plan automating current-holdings updates through their own AI agent."
+        "description": "A complete guide for subscribers on every plan to automating current-holdings updates through their own AI agent, from tokens to change history."
       }
     },
     "ogImageAlt": "Portfonia: holdings ingestion and market and macro tracking, summarized into the sections of a sample briefing",

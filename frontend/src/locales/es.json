@@ -1763,39 +1763,39 @@
       },
       "home": {
         "title": "Portfonia — Resúmenes diarios de sus posiciones en varios corredores",
-        "description": "Consolide posiciones de distintos corredores y mercados de EE. UU., Hong Kong, acciones A de China y otros, y reciba un resumen diario de noticias y novedades macro relacionadas con cada posición."
+        "description": "Consolide posiciones de distintos corredores y mercados (EE. UU., Hong Kong, acciones A de China y otros) y reciba un resumen diario de noticias relacionadas."
       },
       "about": {
         "title": "Acerca de Portfonia",
-        "description": "Portfonia sigue noticias, macroeconomía y novedades empresariales y las relaciona con sus posiciones de distintos corredores y mercados. Solo información, no asesoría de inversión."
+        "description": "Portfonia relaciona noticias, macroeconomía y novedades empresariales con sus posiciones de distintos corredores y mercados. Solo información, no asesoría."
       },
       "pricing": {
         "title": "Precios — Portfonia",
-        "description": "Resúmenes semanales, Lun/Mié/Vie o diarios de lunes a viernes y herramientas de riesgo Jade, con créditos prepagados desde US$10. Créditos comprados sin usar reembolsables en 120 días."
+        "description": "Resúmenes semanales, Lun/Mié/Vie o diarios y herramientas Jade, con créditos prepagados desde US$10. Créditos comprados sin usar reembolsables en 120 días."
       },
       "privacy": {
         "title": "Política de privacidad — Portfonia",
-        "description": "Cómo Portfonia recopila, cifra, usa y elimina sus datos de cuenta y posiciones."
+        "description": "Cómo Portfonia recopila, cifra, usa y elimina sus datos de cuenta y posiciones, qué se comparte con proveedores de modelos de IA y qué opciones tiene."
       },
       "terms": {
         "title": "Términos de servicio — Portfonia",
-        "description": "Condiciones de uso de Portfonia, un servicio de información para sus posiciones. No ofrece asesoría de inversión."
+        "description": "Condiciones de uso de Portfonia, una herramienta de software que relaciona eventos de mercado con sus posiciones. No es un asesor de inversiones ni da consejos."
       },
       "refund": {
         "title": "Política de reembolsos — Portfonia",
-        "description": "Cómo funcionan los reembolsos de créditos de servicio prepagados de Portfonia."
+        "description": "Los créditos comprados sin usar se reembolsan dentro de 120 días. Los créditos gratuitos, promocionales y de referidos no son reembolsables. Cómo solicitarlo."
       },
       "guideReplay": {
         "title": "Guía de simulación histórica de posiciones — Portfonia",
-        "description": "Cómo la simulación histórica mide rendimiento, volatilidad y caída máxima, con un ejemplo fijo y explicaciones públicas."
+        "description": "Cómo la simulación histórica mide rendimiento, volatilidad y caída máxima de sus posiciones actuales con precios pasados, con un ejemplo fijo."
       },
       "guideVar": {
         "title": "Guía de riesgo de cola (VaR / CVaR) — Portfonia",
-        "description": "Cómo funcionan VaR, CVaR, ventanas mensuales y la referencia del cuestionario, con un ejemplo fijo."
+        "description": "Cómo se calculan VaR y CVaR históricos con ventanas mensuales superpuestas, junto con la referencia del cuestionario y un ejemplo fijo resuelto."
       },
       "guides": {
         "title": "Guías de los métodos de Jade",
-        "description": "Explicaciones públicas de las seis herramientas de cartera de Jade, con ejemplos fijos y cálculos transparentes."
+        "description": "Explicaciones públicas de las seis herramientas de cartera de Jade: simulación histórica, riesgo de cola, tensión, estilo, seguimiento y escenarios hipotéticos."
       },
       "guideStress": {
         "title": "Escenarios de tensión históricos: trayectorias y contribuciones",

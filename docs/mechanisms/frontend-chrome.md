@@ -551,6 +551,13 @@ Organization and
 SoftwareApplication JSON-LD, with `<` escaped as literal `\u003c`, without
 prices, ratings or reviews.
 
+Issue #909: every `seo.pages.<page>.description` stays within 120-160
+characters in `en`/`es` and 60-80 characters in `zh-Hans`/`zh-Hant`
+(`locales/seo-descriptions.test.ts`), using only facts already on the page.
+The IndexNow key is the 32-hex `.txt` file in `frontend/public/`;
+`scripts/indexnow_submit.py` submits changed URLs after a deploy (procedure in
+`docs/deployment.md`).
+
 `/og/en`, `/og/es`, `/og/zh-Hans` and `/og/zh-Hant` are static 1200x630 PNG route outputs.
 Issue #706 shows holdings ingestion and market/macro tracking inputs, a gold
 brace, and sample briefing sections with confidence labels from existing
