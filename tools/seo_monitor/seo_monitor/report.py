@@ -88,7 +88,7 @@ def render_report(summary: dict[str, Any]) -> str:
         f"Sitemap URLs: {site.get('sitemap_url_count', 'n/a')}; fetched with HTTP 200: "
         f"{site.get('fetched_ok', 'n/a')}.",
     ]
-    gsc = sources["gsc"].get("data", {})
+    gsc = sources["gsc"].get("data", {}) if sources["gsc"]["status"] == "ok" else {}
     if gsc:
         lines.append(
             f"Search Console: {gsc.get('indexed')} of {gsc.get('inspected')} sitemap URLs "
@@ -171,7 +171,7 @@ def render_obsidian_entry(summary: dict[str, Any], run_dir: str) -> str:
     f = summary["findings"]
     sources = summary["sources"]
     site = sources["site"].get("data", {})
-    gsc = sources["gsc"].get("data", {})
+    gsc = sources["gsc"].get("data", {}) if sources["gsc"]["status"] == "ok" else {}
     access = sources["access_log"].get("data", {})
     perf = gsc.get("performance", {}) if gsc else {}
     lines = [

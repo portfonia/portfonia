@@ -19,6 +19,9 @@ from seo_monitor.config import AccessLogConfig
 from seo_monitor.model import SourceResult, failed
 
 WINDOW_SECONDS = 7 * 86400
+# Every request the monitor itself sends carries this token (its default user
+# agent and its crawler-UA probes); such records are not counted as traffic.
+MONITOR_MARKER = "PortfoniaSEOMonitor"
 TOP_PATHS = 10
 # Order matters: the first matching token names the family.
 CRAWLERS = (
@@ -123,8 +126,10 @@ def summarize(records: Iterable[dict[str, Any]], own_host: str) -> dict[str, Any
     referrals: Counter[str] = Counter()
     page_views = total = 0
     for record in records:
-        total += 1
         ua = str(record.get("ua", ""))
+        if MONITOR_MARKER in ua:
+            continue
+        total += 1
         family = crawler_family(ua)
         path = str(record.get("request", {}).get("uri", ""))
         if family:
