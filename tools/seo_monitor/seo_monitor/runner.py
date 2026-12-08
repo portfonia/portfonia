@@ -188,7 +188,7 @@ def _publish(
             rel = append_obsidian(
                 cfg.obsidian,
                 started.strftime("%y"),
-                render_obsidian_entry(summary, str(run_dir)),
+                render_obsidian_entry(summary, str(run_dir), report_md),
                 cfg.state_dir / "vault-snapshots",
             )
             results["obsidian"] = {"status": "ok", "note": rel}
