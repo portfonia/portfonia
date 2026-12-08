@@ -6,10 +6,14 @@ import { flushSync } from "react-dom";
 // decorative Canvas (its own view-transition group, styled in globals.css)
 // draws the band from the same animation clock as the clip.
 
-const DURATION_MS = 825;
-const EXIT_PAD_PX = 72;
-const CELL_PX = 16;
-const SQUARE_PX = 14;
+// #915: owner-tuned values for a readable band.
+const DURATION_MS = 1750;
+const CELL_PX = 24;
+const SQUARE_PX = 22;
+const REACH_BASE_PX = 48;
+const REACH_SPAN_PX = 72;
+// The clip ends past the diagonal by the widest band, so the whole band exits.
+const EXIT_PAD_PX = REACH_BASE_PX + REACH_SPAN_PX;
 const GLYPHS = "[]{}<>()/\\|=+*#%&$@!?:;~^0123456789ABCDEFXYZabcdefxyz";
 const SWEEP_CLASS = "theme-sweep";
 const NEUTRAL = { onDark: "#eef3f1", onLight: "#0b1a20" };
@@ -34,7 +38,7 @@ function seed(i: number, j: number): number {
 
 function drawBand(ctx: CanvasRenderingContext2D, w: number, h: number, r: number, fromDark: boolean, toDark: boolean): void {
   ctx.clearRect(0, 0, w, h);
-  ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+  ctx.font = "600 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const cols = Math.ceil(w / CELL_PX);
@@ -46,15 +50,21 @@ function drawBand(ctx: CanvasRenderingContext2D, w: number, h: number, r: number
       const y = j * CELL_PX + CELL_PX / 2;
       const d = Math.hypot(x, h - y);
       const s = seed(i, j);
-      const reach = 26 + 44 * s;
+      const reach = REACH_BASE_PX + REACH_SPAN_PX * s;
       const gap = Math.abs(d - r);
       if (gap >= reach) continue;
       const alpha = (1 - gap / reach) ** 1.6;
       const onDark = d < r ? toDark : fromDark;
       const palette = seed(j + 7919, i) < 0.22 ? WARM : NEUTRAL;
-      ctx.fillStyle = onDark ? palette.onDark : palette.onLight;
-      ctx.globalAlpha = alpha * 0.16;
-      ctx.fillRect(x - SQUARE_PX / 2, y - SQUARE_PX / 2, SQUARE_PX, SQUARE_PX);
+      const color = onDark ? palette.onDark : palette.onLight;
+      const left = x - SQUARE_PX / 2;
+      const top = y - SQUARE_PX / 2;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.fillRect(left, top, SQUARE_PX, SQUARE_PX);
+      ctx.globalAlpha = alpha * 0.35;
+      ctx.strokeRect(left + 0.5, top + 0.5, SQUARE_PX - 1, SQUARE_PX - 1);
       ctx.globalAlpha = alpha;
       ctx.fillText(GLYPHS[(Math.floor(s * GLYPHS.length) + step) % GLYPHS.length], x, y + 0.5);
     }
@@ -107,7 +117,7 @@ export function sweepThemeChange(toDark: boolean, apply: () => void): void {
     const radius = Math.hypot(w, h) + EXIT_PAD_PX;
     const reveal = root.animate(
       { clipPath: ["circle(0px at 0% 100%)", `circle(${radius}px at 0% 100%)`] },
-      { duration: DURATION_MS, easing: "ease-in-out", fill: "both", pseudoElement: "::view-transition-new(root)" },
+      { duration: DURATION_MS, easing: "ease-out", fill: "both", pseudoElement: "::view-transition-new(root)" },
     );
     const dpr = window.devicePixelRatio || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

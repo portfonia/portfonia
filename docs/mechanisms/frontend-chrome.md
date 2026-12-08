@@ -709,17 +709,19 @@ Explicit choices remove that listener.
 
 When a selection changes the displayed palette, `lib/theme-sweep.ts` applies it
 inside `document.startViewTransition`: the new root snapshot is revealed by an
-825 ms ease-in-out `clip-path: circle()` from the viewport's bottom-left, ending
-72 px past the diagonal. A temporary, aria-hidden, pointer-transparent canvas
-(view-transition group `theme-sweep`, scoped rules under `:root.theme-sweep` in
-`globals.css`) draws a 16 px grid of ASCII tiles confined to the moving arc,
-driven by the clip animation's own eased progress; it is removed when the
+1750 ms ease-out `clip-path: circle()` from the viewport's bottom-left, ending
+past the diagonal by the widest band (120 px). A temporary, aria-hidden,
+pointer-transparent canvas (view-transition group `theme-sweep`, scoped rules
+under `:root.theme-sweep` in `globals.css`) draws 16 px ASCII glyphs on filled,
+outlined 22 px tiles in a 24 px grid, confined to a 48-120 px band on the
+moving arc (values tuned by the owner, #915) and driven by the clip
+animation's own eased progress; it is removed when the
 transition finishes. Equal palettes, reduced motion, a missing View Transition
 API or Canvas 2D context apply the selection immediately. A selection during a
 sweep skips it and applies at once; a stale update callback is ignored. The
 pre-paint script and the OS listener never animate. Browsers hit-test pointer
 input to the root element while a view transition runs, so a click or tap
-during the 825 ms sweep is not delivered to the button; keyboard activation
+during the 1750 ms sweep is not delivered to the button; keyboard activation
 is (accepted by the owner, #911).
 
 Both themes use CSS tokens for page surfaces, series, gauges and asset colors.
