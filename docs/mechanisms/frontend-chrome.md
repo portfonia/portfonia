@@ -698,13 +698,26 @@ storage and the `(prefers-color-scheme: light)` media query before first paint.
 On any script error, or with JavaScript disabled, the server-rendered dark
 class remains. No server theme lookup, cookie or provider is involved.
 
-`SiteHeader` calls `useThemePreference` once. The desktop `ThemeSwitcher` sits
-between `LocaleSwitcher` and `GetStartedMenu`, hidden below `sm`. On phones,
-`ThemeMenuItems` appears in `GetStartedMenu` after Jade for guests and after
-the authenticated entries for signed-in users. The three checkbox rows select
-Dark, Light or Follow system. Selecting a theme applies it immediately even
-if storage cannot be written; Follow system removes the key and listens for
-OS preference changes. Explicit choices remove that listener.
+`SiteHeader` calls `useThemePreference` once. Since #911, `ThemeSwitcher` is a
+single icon button (no popup) immediately left of `LocaleSwitcher` at every
+breakpoint; `GetStartedMenu` has no theme rows. The button shows Monitor, Moon
+or Sun for the current preference, carries the localized theme label and
+option as its accessible name, and each activation cycles Follow system → Dark
+→ Light → Follow system. A selection applies even if storage cannot be
+written; Follow system removes the key and listens for OS preference changes.
+Explicit choices remove that listener.
+
+When a selection changes the displayed palette, `lib/theme-sweep.ts` applies it
+inside `document.startViewTransition`: the new root snapshot is revealed by an
+825 ms ease-in-out `clip-path: circle()` from the viewport's bottom-left, ending
+72 px past the diagonal. A temporary, aria-hidden, pointer-transparent canvas
+(view-transition group `theme-sweep`, scoped rules under `:root.theme-sweep` in
+`globals.css`) draws a 16 px grid of ASCII tiles confined to the moving arc,
+driven by the clip animation's own eased progress; it is removed when the
+transition finishes. Equal palettes, reduced motion, a missing View Transition
+API or Canvas 2D context apply the selection immediately. A selection during a
+sweep skips it and applies at once; a stale update callback is ignored. The
+pre-paint script and the OS listener never animate.
 
 Both themes use CSS tokens for page surfaces, series, gauges and asset colors.
 The home page embeds `/og/{locale}/light` in light mode and `/og/{locale}` in

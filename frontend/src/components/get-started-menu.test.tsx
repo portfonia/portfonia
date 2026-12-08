@@ -131,21 +131,14 @@ describe("GetStartedMenu", () => {
     vi.unstubAllGlobals();
   });
 
-  it("856 A4 inserts mobile theme items for guests and signed-in users only when supplied", async () => {
+  it("911 R3 Get Started has no theme rows for guests or signed-in users", async () => {
     for (const authed of [false, true]) {
-      for (const supplied of [true, false]) {
-        __resetSessionSignalsForTests();
-        getUser.mockResolvedValue({ data: { user: authed ? { email: "themes@example.com" } : null } });
-        render(<LocaleProvider routeLocale={null}><GetStartedMenu {...(supplied ? { themeItems: <span data-testid="theme-items" /> } : {})} /></LocaleProvider>);
-        await openMenu(userEvent.setup());
-        const items = screen.queryByTestId("theme-items");
-        expect(Boolean(items)).toBe(supplied);
-        if (supplied) {
-          expect(items?.parentElement).toHaveClass("sm:hidden");
-          expect(items?.previousElementSibling).toHaveAttribute("role", "separator");
-        }
-        cleanup();
-      }
+      __resetSessionSignalsForTests();
+      getUser.mockResolvedValue({ data: { user: authed ? { email: "themes@example.com" } : null } });
+      render(<LocaleProvider routeLocale={null}><GetStartedMenu /></LocaleProvider>);
+      await openMenu(userEvent.setup());
+      expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
+      cleanup();
     }
   });
 

@@ -9,7 +9,7 @@ import { useLocalizedHref } from "@/app/_components/locale-provider";
 import { GetStartedMenu } from "@/components/get-started-menu";
 import { JadeBi } from "@/components/icons/jade-bi";
 import { useThemePreference } from "@/hooks/use-theme-preference";
-import { ThemeSwitcher, ThemeMenuItems } from "@/components/theme-switcher";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 
 export function SiteHeader() {
@@ -32,9 +32,9 @@ export function SiteHeader() {
           {tCommon("brandName")}
         </Link>
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-          <LocaleSwitcher />
           <ThemeSwitcher preference={preference} onSelect={setPreference} />
-          <GetStartedMenu themeItems={<ThemeMenuItems preference={preference} onSelect={setPreference} />} />
+          <LocaleSwitcher />
+          <GetStartedMenu />
         </div>
       </nav>
     </header>

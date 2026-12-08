@@ -160,4 +160,13 @@ describe("SiteHeader", () => {
     expect(link.querySelector("img")).toHaveAttribute("src", JADE_BI_DATA_URI);
     expect(link).toHaveAccessibleName(catalogs.en.common.brandName);
   });
+
+  it("911 R3 places the Follow system theme button immediately left of the language dropdown", () => {
+    usePathname.mockReturnValue("/");
+    renderHeader();
+    const { theme, themeSystem } = catalogs.en.menu;
+    const button = screen.getByRole("button", { name: `${theme}: ${themeSystem}` });
+    expect(button.nextElementSibling).toBe(screen.getByRole("button", { name: /language/i }));
+    expect(button).not.toHaveClass("hidden");
+  });
 });
