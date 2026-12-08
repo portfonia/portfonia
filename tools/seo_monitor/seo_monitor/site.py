@@ -10,13 +10,21 @@ from urllib.parse import urlsplit
 import httpx
 
 from seo_monitor.model import SITE_SCOPE, SourceResult, failed
-from seo_monitor.net import Sleep, Traced, request_with_retry, trace
+from seo_monitor.net import Sleep, Traced, request_with_retry, retry_after, trace
 from seo_monitor.parse import SitemapError, parse_html, parse_sitemap, robots_noindex
 from seo_monitor.robots import RobotsRules, parse_robots
 
 LOCALE_PREFIXES = ("es", "zh-Hans", "zh-Hant")
 MAX_SITEMAP_DEPTH = 3
 SITEMAP_ATTEMPTS = 3
+
+
+class _SitemapHttpError(SitemapError):
+    def __init__(self, message: str, retry_after_seconds: float | None) -> None:
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
+
+
 BOT_USER_AGENTS = {
     "Googlebot": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
     "bingbot": "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
@@ -61,7 +69,9 @@ def _fetch_sitemaps(
         # One request per attempt: the caller owns the 3-attempt budget.
         response = client.get(url)
         if response.status_code != 200:
-            raise SitemapError(f"{url} returned HTTP {response.status_code}")
+            raise _SitemapHttpError(
+                f"{url} returned HTTP {response.status_code}", retry_after(response)
+            )
         fetched.append(url)
         doc = parse_sitemap(response.text)
         for loc, alternates in doc.urls.items():
@@ -81,10 +91,12 @@ def _fetch_sitemaps_with_attempts(
     for attempt in range(SITEMAP_ATTEMPTS):
         try:
             return _fetch_sitemaps(client, root_url, sleep)
-        except (httpx.HTTPError, SitemapError):
+        except (httpx.HTTPError, SitemapError) as exc:
             if attempt == SITEMAP_ATTEMPTS - 1:
                 raise
-            sleep(2**attempt)
+            # Honor a bounded Retry-After from the server, else exponential backoff.
+            delay = exc.retry_after_seconds if isinstance(exc, _SitemapHttpError) else None
+            sleep(delay or 2**attempt)
     raise AssertionError("unreachable")
 
 

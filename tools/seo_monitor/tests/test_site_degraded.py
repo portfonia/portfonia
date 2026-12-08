@@ -139,3 +139,20 @@ def test_persistent_sitemap_503_makes_exactly_three_requests() -> None:
     assert collect_site(make_client(routes), SITE, sleep=sleeps.append)[0].status == "failed"
     assert calls["n"] == 3
     assert len(sleeps) == 2  # backoff between the three attempts only
+
+
+def test_sitemap_retry_honors_retry_after() -> None:
+    calls = {"n": 0}
+    sleeps: list[float] = []
+
+    def maintenance(_request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] < 3:
+            return httpx.Response(503, headers={"retry-after": "30"})
+        return httpx.Response(200, text=SITEMAP)
+
+    routes = healthy_routes()
+    routes[f"{SITE}/sitemap.xml"] = maintenance
+    site, _ = collect_site(make_client(routes), SITE, sleep=sleeps.append)
+    assert site.status == "ok"
+    assert sleeps[:2] == [30.0, 30.0]

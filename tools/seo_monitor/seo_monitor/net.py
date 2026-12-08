@@ -18,7 +18,7 @@ MAX_RETRY_AFTER = 30.0
 Sleep = Callable[[float], None]
 
 
-def _retry_after(response: httpx.Response) -> float | None:
+def retry_after(response: httpx.Response) -> float | None:
     value = response.headers.get("retry-after")
     if value is None:
         return None
@@ -49,7 +49,7 @@ def request_with_retry(
         ):
             return response
         if attempt < MAX_ATTEMPTS - 1:
-            delay = (_retry_after(response) if response is not None else None) or (
+            delay = (retry_after(response) if response is not None else None) or (
                 2**attempt + random.uniform(0, 0.5)
             )
             sleep(delay)
