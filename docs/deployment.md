@@ -277,6 +277,24 @@ the restart, request one public page and confirm a record appears with
 `docker exec portfonia-caddy tail -n 1 /data/access/portfonia.com.log` and
 contains no `remote_ip`, `client_ip`, `headers` or query string.
 
+### IndexNow submission after public-page changes
+
+Issue #909. After a deploy that changes public pages or their metadata
+(anything in the sitemap), notify IndexNow so Bing and other participating
+engines re-crawl promptly. Run from a repository checkout, after `/health`
+passes:
+
+```bash
+python3 scripts/indexnow_submit.py https://portfonia.com/pricing https://portfonia.com/es/pricing
+python3 scripts/indexnow_submit.py --all            # sitemap-wide changes, or when unsure
+python3 scripts/indexnow_submit.py --all --dry-run  # print the payload only
+```
+
+The key is the 32-hex `.txt` file in `frontend/public/` (served at the site
+root); the script refuses URLs outside `https://portfonia.com` (exit 2) and
+exits 1 unless IndexNow answers 200/202. Deploys that touch no public page
+skip this step.
+
 ### Env-only sync to production (no code change involved)
 
 **An explicit request to push `.env` changes (secret rotation, config value
