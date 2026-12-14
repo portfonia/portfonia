@@ -1,0 +1,30 @@
+# Dedicated P1 machine only. Apply after installation, before restoring data.
+table inet pfdr {
+    chain inbound {
+        type filter hook input priority -10; policy drop;
+        iifname "lo" accept
+        ip protocol icmp icmp type destination-unreachable icmp code 4 ct state related accept
+        tcp dport 22 accept
+        udp dport 51820 accept
+        iifname "wg-dr" ip saddr 10.77.88.2 ip daddr {10.77.88.1, 10.77.88.3} tcp dport 443 accept
+        iifname "wg-dr" ip saddr 10.77.88.2 ip daddr 10.77.88.1 tcp dport 8080 accept
+        iifname "pfdr0" ip saddr 172.29.81.4 ip daddr 10.77.88.3 tcp dport 443 accept
+        iifname "pfdr0" ip saddr 172.29.81.3 ip daddr 172.29.81.1 tcp dport 443 accept
+        iifname "pfdr0" ip saddr 172.29.81.4 tcp sport 3000 ct state established accept
+    }
+    chain outbound {
+        type filter hook output priority -10; policy drop;
+        oifname "lo" accept
+        tcp sport 22 ct state established accept
+        udp sport 51820 ct state established accept
+        oifname "wg-dr" ip daddr 10.77.88.2 tcp sport {443, 8080} ct state established accept
+        oifname "pfdr0" ip daddr 172.29.81.4 tcp dport 3000 accept
+        oifname "pfdr0" tcp sport 443 ct state established accept
+    }
+    chain transit {
+        type filter hook forward priority -10; policy drop;
+        ip daddr 169.254.169.254 drop
+        iifname "pfdr0" oifname "pfdr0" accept
+        iifname "br-*" oifname "br-*" accept
+    }
+}

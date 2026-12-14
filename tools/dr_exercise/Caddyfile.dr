@@ -1,0 +1,67 @@
+{
+	admin off
+	auto_https off
+	log default {
+		level ERROR
+		output discard
+	}
+}
+https://10.77.88.1 {
+	bind 10.77.88.1
+	tls /tls/edge.crt /tls/edge.key
+	reverse_proxy 172.29.81.4:3000
+}
+https://10.77.88.3 {
+	bind 10.77.88.3
+	tls /tls/edge.crt /tls/edge.key
+	header {
+		Cache-Control "no-store"
+		Access-Control-Allow-Origin "https://10.77.88.1"
+		Access-Control-Allow-Methods "GET, POST, OPTIONS"
+		Access-Control-Allow-Headers "apikey, authorization, content-type, x-client-info, x-supabase-api-version"
+	}
+	@preflight {
+		method OPTIONS
+		header Origin https://10.77.88.1
+		path /auth/v1/token /auth/v1/user /auth/v1/logout
+	}
+	@login {
+		method POST
+		path /auth/v1/token /auth/v1/logout
+	}
+	@current {
+		method GET
+		path /auth/v1/user
+	}
+	handle @preflight {
+		respond 204
+	}
+	handle @login {
+		reverse_proxy 127.0.0.1:18765
+	}
+	handle @current {
+		reverse_proxy 127.0.0.1:18765
+	}
+	handle {
+		respond 403
+	}
+}
+https://issuer.dr.test {
+	bind 172.29.81.1
+	tls /tls/issuer.crt /tls/issuer.key
+	@keys {
+		remote_ip 172.29.81.3
+		method GET
+		path /auth/v1/.well-known/jwks.json
+	}
+	handle @keys {
+		header Cache-Control "no-store"
+		reverse_proxy 127.0.0.1:18765 {
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	handle {
+		respond 403
+	}
+}
