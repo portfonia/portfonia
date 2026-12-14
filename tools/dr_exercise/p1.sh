@@ -26,21 +26,15 @@ join)
     # blocked-derp lists relay region IDs hosted on the Portfonia production VM
     # and blocked-relay their IPv4 addresses, both from the controller.
     [[ ! -f deadline && ! -f CLOSED && ! -e ts.ip && -s ts.key && -s blocked-derp && -s blocked-relay ]]
+    # A reboot must not bring the joined node back without relay.nft.
+    systemctl disable tailscaled
     nft -f relay.nft
     nft add element inet pfdr_relay blocked "{ $(paste -sd, blocked-relay) }"
     tailscale up --auth-key="file:$PWD/ts.key" --hostname="$run" \
         --accept-dns=false --accept-routes=false --ssh=false
     rm -f ts.key
     # Every blocked region must be fully covered, checked region by region.
-    if ! tailscale debug derp-map | python3 -c '
-import json, sys
-derp = json.load(sys.stdin)["Regions"]
-blocked = {line.strip() for line in open("blocked-relay") if line.strip()}
-for region in (line.strip() for line in open("blocked-derp") if line.strip()):
-    nodes = {n["IPv4"] for n in derp[region]["Nodes"] if n.get("IPv4")}
-    if not nodes or not nodes <= blocked:
-        sys.exit("relay region not fully blocked: " + region)
-'; then tailscale logout || true; exit 1; fi
+    if ! python3 tsnet.py relays; then tailscale logout || true; exit 1; fi
     addr=$(tailscale ip -4)
     [[ $addr =~ ^100\.([6-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+$ ]]
     printf '%s\n' "$addr" >ts.ip
@@ -89,8 +83,8 @@ seal)
     iptables -I INPUT 1 -i pfdr0 -p tcp -m multiport --dports 443,8443 -j ACCEPT
     iptables -I INPUT 1 -i pfdr0 -p tcp --sport 3000 -m conntrack --ctstate ESTABLISHED -j ACCEPT
     iptables -S INPUT
-    # A reboot must not rejoin the tailnet or reopen phone access.
-    systemctl disable tailscaled
+    # Disabled at join; a reboot must not rejoin the tailnet or reopen access.
+    if systemctl is-enabled --quiet tailscaled; then exit 1; fi
     tailscale status --self --peers=false
     sealed
     ;;
@@ -168,21 +162,7 @@ PY
 path)
     # Run while Safari is loading pages so the phone peer is active.
     [[ -e opened && ! -e CLOSED && -s phone.ip ]]
-    tailscale status --json | python3 -c '
-import json, subprocess, sys
-phone = open("phone.ip").read().strip()
-peers = [p for p in json.load(sys.stdin)["Peer"].values() if phone in p.get("TailscaleIPs", [])]
-if len(peers) != 1 or not peers[0].get("Active"):
-    sys.exit("phone peer not active; load a page and retry")
-derp = json.loads(subprocess.check_output(["tailscale", "debug", "derp-map"]))["Regions"]
-codes = {v["RegionCode"]: k for k, v in derp.items()}
-blocked = {line.strip() for line in open("blocked-derp") if line.strip()}
-cur, relay = peers[0].get("CurAddr") or "", peers[0].get("Relay") or ""
-region = codes.get(relay, "")
-if not cur and region in blocked:
-    sys.exit("phone traffic uses a blocked relay")
-print("phone path:", "direct" if cur else "relay region " + region)
-'
+    python3 tsnet.py path
     ;;
 close)
     touch CLOSED
@@ -194,8 +174,10 @@ close)
     # node disappears from the tailnet on logout or after it goes offline.
     if nft list set inet pfdr phone >/dev/null 2>&1; then nft flush set inet pfdr phone || rc=1; fi
     # Leave the tailnet; the ephemeral node then disappears. Already out is fine.
-    if tailscale status --json 2>/dev/null | grep -q '"BackendState": *"Running"'; then
-        timeout 20 tailscale logout || rc=1
+    if state=$(timeout 10 tailscale status --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["BackendState"])'); then
+        [[ $state == NeedsLogin || $state == Stopped || $state == NoState ]] || timeout 20 tailscale logout || rc=1
+    else
+        rc=1  # Status unknown: do not assume the node is gone.
     fi
     if systemctl is-active --quiet pfdr-auth; then
         timeout 15 systemctl stop pfdr-auth || rc=1

@@ -11,6 +11,7 @@ from unittest.mock import patch
 import jwt
 
 from control import GATES, advance, costs, report
+from tsnet import path_verdict, relay_gap
 from identity import ISSUER, handle, sessions
 from prepare import prepare
 from retrieve import BASE, META, check_staging, freshness, retrieve, safe, verify
@@ -30,6 +31,39 @@ class Exercise(unittest.TestCase):
         result = report(history, 7500)
         self.assertIsNone(result["synthetic_recovery_s"])
         self.assertEqual(result["overrun_s"], 50)
+
+    def test_relay_coverage(self) -> None:
+        derp = {
+            "900": {"RegionCode": "prod", "Nodes": [{"IPv4": "192.0.2.1"}]},
+            "901": {"RegionCode": "ok", "Nodes": [{"IPv4": "192.0.2.2"}]},
+        }
+        self.assertIsNone(relay_gap(derp, {"900"}, {"192.0.2.1"}))
+        self.assertEqual(relay_gap(derp, {"900"}, set()), "900")
+        self.assertEqual(relay_gap(derp, {"902"}, {"192.0.2.1"}), "902")
+        # A node without an explicit IPv4 is resolved by DNS: cannot be pinned.
+        derp["900"]["Nodes"].append({"HostName": "relay.invalid"})
+        self.assertEqual(relay_gap(derp, {"900"}, {"192.0.2.1"}), "900")
+
+    def test_path_verdict(self) -> None:
+        derp = {
+            "900": {"RegionCode": "prod"},
+            "901": {"RegionCode": "ok"},
+        }
+        ok = dict(Active=True, CurAddr="", Relay="ok", PeerRelay="")
+        self.assertEqual(path_verdict(ok, derp, {"900"}), "relay region 901")
+        self.assertEqual(
+            path_verdict(dict(ok, CurAddr="198.51.100.1:41641"), derp, {"900"}),
+            "direct",
+        )
+        for bad in (
+            dict(ok, Active=False),
+            dict(ok, Relay="prod"),
+            dict(ok, Relay="unknown"),
+            dict(ok, Relay=""),
+            dict(ok, PeerRelay="100.64.0.9:7"),
+        ):
+            with self.assertRaises(ValueError):
+                path_verdict(bad, derp, {"900"})
 
     def test_readme_gates_match_ledger(self) -> None:
         import re
