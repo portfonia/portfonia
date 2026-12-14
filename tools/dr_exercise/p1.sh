@@ -23,10 +23,24 @@ case "${1:-}" in
 join)
     # One-use, pre-approved, ephemeral key delivered by the owner. Join before
     # build: the frontend bakes the guest's Tailscale address in at build time.
-    [[ ! -f deadline && ! -f CLOSED && ! -e ts.ip && -s ts.key ]]
+    # blocked-derp lists relay region IDs hosted on the Portfonia production VM
+    # and blocked-relay their IPv4 addresses, both from the controller.
+    [[ ! -f deadline && ! -f CLOSED && ! -e ts.ip && -s ts.key && -s blocked-derp && -s blocked-relay ]]
+    nft -f relay.nft
+    nft add element inet pfdr_relay blocked "{ $(paste -sd, blocked-relay) }"
     tailscale up --auth-key="file:$PWD/ts.key" --hostname="$run" \
         --accept-dns=false --accept-routes=false --ssh=false
     rm -f ts.key
+    # Every blocked region must be fully covered, checked region by region.
+    if ! tailscale debug derp-map | python3 -c '
+import json, sys
+derp = json.load(sys.stdin)["Regions"]
+blocked = {line.strip() for line in open("blocked-relay") if line.strip()}
+for region in (line.strip() for line in open("blocked-derp") if line.strip()):
+    nodes = {n["IPv4"] for n in derp[region]["Nodes"] if n.get("IPv4")}
+    if not nodes or not nodes <= blocked:
+        sys.exit("relay region not fully blocked: " + region)
+'; then tailscale logout || true; exit 1; fi
     addr=$(tailscale ip -4)
     [[ $addr =~ ^100\.([6-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+$ ]]
     printf '%s\n' "$addr" >ts.ip
@@ -53,7 +67,6 @@ seal)
     # Pass the NAS ledger's absolute close time, never a fresh window.
     [[ -s controller.deadline && $(<controller.deadline) == "$2" ]]
     systemd-analyze calendar "@$2"
-    [[ -f blocked-derp ]]
     python3 prepare.py "$run" "${2:?UTC cutoff epoch}" "$(ts_ip)"
     dc config --quiet
     [[ $(dc config --services | sort | xargs) == "backend caddy frontend postgres redis" ]]
@@ -64,18 +77,7 @@ seal)
     iptables-save >iptables.before
     nft -f guard.nft
     nft add element inet pfdr ts_self "{ $(ts_ip) }"
-    # Relays on the Portfonia production VM, by region ID from private controls.
-    relays=$(python3 - blocked-derp <<'PY'
-import json, subprocess, sys
-regions = {line.strip() for line in open(sys.argv[1]) if line.strip()}
-derp = json.loads(subprocess.check_output(["tailscale", "debug", "derp-map"]))
-ips = {n["IPv4"] for r, v in derp["Regions"].items() if r in regions for n in v["Nodes"] if n.get("IPv4")}
-assert len(ips) >= len(regions), "every blocked region must resolve"
-print(", ".join(sorted(ips)))
-PY
-)
-    [[ -z $(sed '/^[[:space:]]*$/d' blocked-derp) || -n $relays ]]
-    [[ -z $relays ]] || nft add element inet pfdr blocked_relay "{ $relays }"
+    nft list set inet pfdr_relay blocked | grep -q elements
     # Only tailscaled may reach the internet, and only the resolver may ask
     # the instance DNS. Containers stay on the forward chain's drop policy.
     nft add rule inet pfdr outbound socket cgroupv2 level 2 '"system.slice/tailscaled.service"' accept
@@ -159,11 +161,28 @@ PY
     [[ $(probe "http://$(ts_ip)/api/health") == 200 ]]
     [[ $(probe "http://$(ts_ip):8443/auth/v1/user") == 401 ]]
     [[ $(probe --cacert issuer.pem --resolve issuer.dr.test:443:172.29.81.1 https://issuer.dr.test/auth/v1/.well-known/jwks.json) == 403 ]]
-    # Path evidence for the record: direct or a relay outside blocked-derp.
-    tailscale status --json | python3 -c 'import json,sys; d=json.load(sys.stdin); p=[v for v in d["Peer"].values() if sys.argv[1] in v.get("TailscaleIPs",[])]; print("phone peer:", [(v.get("CurAddr") or "-", v.get("Relay") or "-") for v in p])' "$phone"
     sealed
     touch opened
     trap - ERR
+    ;;
+path)
+    # Run while Safari is loading pages so the phone peer is active.
+    [[ -e opened && ! -e CLOSED && -s phone.ip ]]
+    tailscale status --json | python3 -c '
+import json, subprocess, sys
+phone = open("phone.ip").read().strip()
+peers = [p for p in json.load(sys.stdin)["Peer"].values() if phone in p.get("TailscaleIPs", [])]
+if len(peers) != 1 or not peers[0].get("Active"):
+    sys.exit("phone peer not active; load a page and retry")
+derp = json.loads(subprocess.check_output(["tailscale", "debug", "derp-map"]))["Regions"]
+codes = {v["RegionCode"]: k for k, v in derp.items()}
+blocked = {line.strip() for line in open("blocked-derp") if line.strip()}
+cur, relay = peers[0].get("CurAddr") or "", peers[0].get("Relay") or ""
+region = codes.get(relay, "")
+if not cur and region in blocked:
+    sys.exit("phone traffic uses a blocked relay")
+print("phone path:", "direct" if cur else "relay region " + region)
+'
     ;;
 close)
     touch CLOSED
@@ -174,18 +193,26 @@ close)
     # Phone access first, then leave the tailnet. The key was ephemeral, so the
     # node disappears from the tailnet on logout or after it goes offline.
     if nft list set inet pfdr phone >/dev/null 2>&1; then nft flush set inet pfdr phone || rc=1; fi
-    timeout 20 tailscale logout || rc=1
-    for service in pfdr-auth; do
-        if systemctl is-active --quiet "$service"; then
-            timeout 15 systemctl stop "$service" || rc=1
-        fi
-    done
-    if [[ -f dr.env ]]; then
-        timeout 45 docker --context default compose --project-name "$run" --env-file dr.env -f compose.dr.yml down --volumes --timeout 10 || rc=1
+    # Leave the tailnet; the ephemeral node then disappears. Already out is fine.
+    if tailscale status --json 2>/dev/null | grep -q '"BackendState": *"Running"'; then
+        timeout 20 tailscale logout || rc=1
     fi
-    rm -f ts.key phone.password api.env dr.env source.dump source.dump.part subjects.json tls/*.key || rc=1
+    if systemctl is-active --quiet pfdr-auth; then
+        timeout 15 systemctl stop pfdr-auth || rc=1
+    fi
+    # Keep the Compose inputs until teardown succeeds so a retry can finish it.
+    keep=()
+    if [[ -f dr.env ]]; then
+        if ! timeout 45 docker --context default compose --project-name "$run" --env-file dr.env -f compose.dr.yml down --volumes --timeout 10; then
+            rc=1
+            keep=(dr.env api.env)
+        fi
+    fi
+    for f in ts.key phone.password api.env dr.env source.dump source.dump.part subjects.json tls/*.key; do
+        [[ " ${keep[*]} " == *" $f "* ]] || rm -f "$f" || rc=1
+    done
     # Egress remains blocked through instance termination.
     exit "$rc"
     ;;
-*) echo "join | build | seal EPOCH | restore | open | close"; exit 2 ;;
+*) echo "join | build | seal EPOCH | restore | open | path | close"; exit 2 ;;
 esac

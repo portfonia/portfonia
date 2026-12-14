@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 cd "$temp"
-python "$here/prepare.py" dr-20261214-01 "$(( $(date +%s) + 300 ))"
+python "$here/prepare.py" dr-20261214-01 "$(( $(date +%s) + 300 ))" 100.64.0.10
 set -a
 source api.env
 source dr.env

@@ -58,7 +58,16 @@ jwks() {
 nft -f "$kit/guard.nft"
 nft add element inet pfdr ts_self '{ 100.64.0.10 }'
 nft add element inet pfdr phone '{ 100.64.0.20 }'
-nft add element inet pfdr blocked_relay '{ 192.0.2.90 }'
-! nft list table inet pfdr | grep -Eq 'wg-dr|51820|8080'
+nft -f "$kit/relay.nft"
+nft add element inet pfdr_relay blocked '{ 192.0.2.90 }'
+rules=$(nft list ruleset)
+if grep -Eq 'wg-dr|51820|8080' <<<"$rules"; then exit 1; fi
+# Tailnet traffic is admitted only from the phone, including established flows.
+grep -q 'iifname "tailscale0" ip saddr != @phone drop' <<<"$rules"
+grep -q 'oifname "tailscale0" ip daddr != @phone drop' <<<"$rules"
+grep -q 'iifname != "tailscale0" tcp dport 22 accept' <<<"$rules"
+grep -q 'iifname "tailscale0" tcp dport 22 drop' <<<"$rules"
+if grep -q 'ct state established,related accept' <<<"$(nft list chain inet pfdr outbound)"; then exit 1; fi
+grep -q 'ip daddr @blocked drop' <<<"$rules"
 echo 'Isolated routing checks passed'
 PROBE

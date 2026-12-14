@@ -15,7 +15,7 @@ GATES = {
     "T1": "inventory-copied",
     "SEALED": "outbound-denied",
     "T2": "restore-matched",
-    "T3": "tls-healthy",
+    "T3": "http-healthy",
     "T4": "phone-both-pass",
     "CLOSED": "access-revoked",
     "T5": "zero-residue",

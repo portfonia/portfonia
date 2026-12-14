@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import jwt
 
-from control import advance, costs, report
+from control import GATES, advance, costs, report
 from identity import ISSUER, handle, sessions
 from prepare import prepare
 from retrieve import BASE, META, check_staging, freshness, retrieve, safe, verify
@@ -30,6 +30,15 @@ class Exercise(unittest.TestCase):
         result = report(history, 7500)
         self.assertIsNone(result["synthetic_recovery_s"])
         self.assertEqual(result["overrun_s"], 50)
+
+    def test_readme_gates_match_ledger(self) -> None:
+        import re
+
+        text = Path(__file__).with_name("README.md").read_text()
+        recorded = re.findall(r"Record ([A-Z0-9]+) / ([a-z-]+)", text)
+        self.assertIn(("T3", "http-healthy"), recorded)
+        for stage, gate in recorded:
+            self.assertEqual(GATES[stage], gate, stage)
 
     def test_approved_end_and_deadline(self) -> None:
         script = str(Path(__file__).with_name("control.py"))

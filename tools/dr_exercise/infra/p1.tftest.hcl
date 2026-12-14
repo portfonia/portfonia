@@ -18,6 +18,10 @@ run "bootstrap" {
     condition     = length(oci_core_security_list.dr.egress_security_rules) == 3
     error_message = "Expect temporary install access plus the Tailscale path."
   }
+  assert {
+    condition     = toset([for rule in oci_core_security_list.dr.egress_security_rules : rule.protocol == "6" ? tostring(rule.tcp_options[0].min) : rule.protocol]) == toset(["80", "443", "17"])
+    error_message = "Install adds only TCP 80 to TCP 443 and UDP."
+  }
 }
 
 run "sealed" {
@@ -39,6 +43,10 @@ run "sealed" {
   assert {
     condition     = length([for rule in oci_core_security_list.dr.ingress_security_rules : rule if rule.protocol == "17"]) == 0
     error_message = "No inbound UDP rule."
+  }
+  assert {
+    condition     = alltrue([for rule in oci_core_security_list.dr.ingress_security_rules : rule.protocol == "1" || (rule.protocol == "6" && rule.tcp_options[0].min == 22 && rule.tcp_options[0].max == 22)])
+    error_message = "The NAS may reach SSH only."
   }
   assert {
     condition     = oci_core_instance.dr.shape_config[0].ocpus == 1 && oci_core_instance.dr.shape_config[0].memory_in_gbs == 6 && tostring(oci_core_instance.dr.source_details[0].boot_volume_size_in_gbs) == "47" && oci_core_instance.dr.preserve_boot_volume == false
