@@ -2,6 +2,15 @@
 
 **P1 only.** No Drive token, real login or production data. Run from a clean checkout of the reviewed revision. A separate owner decision is required for provisioning, the phone ingress exception and each run. No application deployment or change to standing backup jobs. The private DR_Exercise control document governs timing, identity, stop conditions and custody. No Mac is required. Keep all state, configuration, logs, plans, certs and private keys out of Git and chat.
 
+## Which identity to use
+
+| Run | Identity and data | Acceptance |
+|---|---|---|
+| Synthetic P1 (this kit) | Two disposable fixtures generated on the isolated guest. No platform signup, real credentials, Drive access or production data. | Both local witnesses and the negative checks in RUN.md. |
+| Live L3-d (separate procedure) | The owner signs in to their existing account through the restored application using the original identity project. Do not create users or seed holdings. | Verify the existing mapping, decryption and pre-backup holdings, portfolio summary, available history and anonymous API denial. No cross-user test. |
+
+Never use the P1 ledger's phone-both-pass gate, seed command, mock identity or network policy for live recovery. Before live use, validate the restricted upstream and a session-local logout with the restored SDK. The current default sign-out can invalidate the owner's other sessions. Do not trigger it without specific approval. Do not record personal data or session material.
+
 ## Before requesting the two-hour window
 
 * Controller: Linux, Python 3.10+, SSH, OCI CLI, Terraform 1.12.2 and OCI provider 7.30.0. Use the existing authorized account profile on the NAS. Verify compartment, region, quota, billing, spare ARM capacity, available storage, no automatic backups or inherited production permissions, and a second way to reach the console from the phone. Reserve a new private run directory outside Git. Copy RUN.md there for evidence. Require a single writer.
@@ -70,4 +79,4 @@ This P1 kit cannot authorize production recovery. It tests a loopback upstream o
 
 ## Selective retrieval (separate gate)
 
-retrieve.py is for offline fixtures or separately authorized read-only staging. Run in the bounded private no-swap unit from the control document, with maintenance excluded. Supply RESTIC_REPOSITORY, RESTIC_PASSWORD_FILE and RCLONE_CONFIG through restricted paths. Export DR_SNAPSHOT_ROOT (absolute mirror path in the snapshot), DR_HOST, DR_TAG, DR_STAGE and DR_APP (relative to the mirror, including files/ and trailing slash) from the private inventory. Defaults select only the synthetic layout. Pin a full ID before T0, inspect host/tag/time and manifest, then use fresh targets for --metadata, --code-list FILE (reviewed relative paths) and --dump NAME, each with --limit-mib. Confirm SHA-256 after SSH transfer before promoting any partial copy. It never exports the production environment. No real data belongs in P1. Deployment, live provider access and production recovery require a separate decision.
+retrieve.py is for offline fixtures or separately authorized read-only staging. Run in the bounded private no-swap unit from the control document, with maintenance excluded. Supply RESTIC_REPOSITORY, RESTIC_PASSWORD_FILE and RCLONE_CONFIG through restricted paths. Export DR_SNAPSHOT_ROOT (absolute mirror path in the snapshot), DR_HOST, DR_TAG, DR_STAGE and DR_APP (relative to the mirror, including files/ and trailing slash) from the private inventory. Defaults select only the synthetic layout. During authorized preparation check a sample only. At live T1 pin the full ID of the latest eligible pre-T0 snapshot, inspect host/tag/time and manifest, then use fresh targets for --metadata, --code-list FILE (reviewed relative paths) and --dump NAME, each with --limit-mib. Confirm SHA-256 after SSH transfer before promoting any partial copy. It never exports the production environment. No real data belongs in P1. Deployment, live provider access and production recovery require a separate decision.

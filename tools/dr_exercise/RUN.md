@@ -2,6 +2,8 @@
 
 Copy to the private controller workspace outside source control. Record UTC in ISO 8601 and use one writer. Keep a protected offline copy of deadlines and the recovery inventory on the phone. Do not record credentials, user data, request bodies, state files or keys here.
 
+Use this form only with generated A/B fixtures and mock authentication. Never create platform accounts for this test. For live recovery, use the private control document and the owner’s existing account.
+
 ## Decision before T0
 
 - Run ID, reviewed revision, approvals, owner, operator, cleanup contact, approved start/end, cost ceiling and currency
@@ -21,7 +23,7 @@ Any missing decision blocks T0. Stop verification at the earlier of the approved
 | SEALED | No egress or metadata, SSH works, absolute timer active | | |
 | T2 | Empty target, PG16 restore, revisions match, two decrypted witnesses | | |
 | T3 | Peer endpoint, fingerprints, T3 reconnection, TLS and health | | |
-| T4 | A sees only A, B only B, no anonymous access, logout verified | | |
+| T4 | Fixture A sees only A, fixture B only B, no anonymous access, logout verified | | |
 | CLOSED | Automatic or manual cutoff, peer and trust removed, no listeners | | |
 | T5 | Verified zero residue independently, phone cleanup complete | | |
 
