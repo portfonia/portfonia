@@ -9,27 +9,36 @@ variables {
   image          = "fixture"
   ssh_public_key = "fixture"
   nas_ip         = "192.0.2.1"
-  phone_ip       = "192.0.2.2"
 }
 
 run "bootstrap" {
   command = apply
   variables { install = true }
   assert {
-    condition     = length(oci_core_security_list.dr.egress_security_rules) == 2
-    error_message = "Expect temporary install access."
+    condition     = length(oci_core_security_list.dr.egress_security_rules) == 3
+    error_message = "Expect temporary install access plus the Tailscale path."
   }
 }
 
 run "sealed" {
   command = apply
+  # Tailscale needs outbound HTTPS and UDP. The guest firewall limits both to
+  # tailscaled; the security list only removes plain HTTP after installation.
   assert {
-    condition     = length(oci_core_security_list.dr.egress_security_rules) == 0
-    error_message = "Default must deny egress."
+    condition     = toset([for rule in oci_core_security_list.dr.egress_security_rules : rule.protocol]) == toset(["6", "17"]) && length(oci_core_security_list.dr.egress_security_rules) == 2
+    error_message = "Sealed egress keeps only HTTPS and UDP for Tailscale."
   }
   assert {
-    condition     = toset([for rule in oci_core_security_list.dr.ingress_security_rules : rule.source if rule.protocol != "1"]) == toset(["192.0.2.1/32", "192.0.2.2/32"])
-    error_message = "Only two specific hosts may connect."
+    condition     = alltrue([for rule in oci_core_security_list.dr.egress_security_rules : rule.protocol != "6" || (rule.tcp_options[0].min == 443 && rule.tcp_options[0].max == 443)])
+    error_message = "No TCP egress other than 443 after installation."
+  }
+  assert {
+    condition     = toset([for rule in oci_core_security_list.dr.ingress_security_rules : rule.source if rule.protocol != "1"]) == toset(["192.0.2.1/32"])
+    error_message = "Only the NAS may connect from the internet. The phone arrives over Tailscale."
+  }
+  assert {
+    condition     = length([for rule in oci_core_security_list.dr.ingress_security_rules : rule if rule.protocol == "17"]) == 0
+    error_message = "No inbound UDP rule."
   }
   assert {
     condition     = oci_core_instance.dr.shape_config[0].ocpus == 1 && oci_core_instance.dr.shape_config[0].memory_in_gbs == 6 && tostring(oci_core_instance.dr.source_details[0].boot_volume_size_in_gbs) == "47" && oci_core_instance.dr.preserve_boot_volume == false
@@ -39,6 +48,6 @@ run "sealed" {
 
 run "reject_broad_source" {
   command = plan
-  variables { phone_ip = "0.0.0.0/0" }
-  expect_failures = [var.phone_ip]
+  variables { nas_ip = "0.0.0.0/0" }
+  expect_failures = [var.nas_ip]
 }

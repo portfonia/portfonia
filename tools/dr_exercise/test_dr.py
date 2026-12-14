@@ -139,7 +139,7 @@ class Exercise(unittest.TestCase):
             200,
         )
 
-    def test_tls_and_compose(self) -> None:
+    def test_internal_issuer_only_and_compose(self) -> None:
         import os
         import time
 
@@ -147,29 +147,31 @@ class Exercise(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             os.chdir(d)
             try:
-                prepare("dr-20261214-01", int(time.time()) + 300)
-                for kind, root, flag, name in [
-                    ("edge", "phone", "-verify_ip", "10.77.88.1"),
-                    ("issuer", "issuer", "-verify_hostname", "issuer.dr.test"),
-                ]:
-                    chain = f"tls/{kind}.crt"
-                    args = [
-                        "openssl",
-                        "verify",
-                        "-CAfile",
-                        root + ".pem",
-                        "-untrusted",
-                        chain,
-                        flag,
-                    ]
-                    subprocess.run([*args, name, chain], check=True)
-                    wrong = "10.77.88.9" if kind == "edge" else "wrong.invalid"
-                    self.assertNotEqual(
-                        subprocess.run(
-                            [*args, wrong, chain], capture_output=True
-                        ).returncode,
-                        0,
-                    )
+                with self.assertRaises(ValueError):
+                    prepare("dr-20261214-01", int(time.time()) + 300, "192.0.2.10")
+                prepare("dr-20261214-01", int(time.time()) + 300, "100.64.0.10")
+                # The phone never receives a certificate. Only the backend's
+                # internal issuer hop uses TLS, and its key never leaves the guest.
+                self.assertFalse(Path("phone.cer").exists())
+                self.assertFalse(Path("phone.pem").exists())
+                self.assertEqual(
+                    sorted(os.listdir("tls")), ["issuer.crt", "issuer.key"]
+                )
+                args = ["openssl", "verify", "-CAfile", "issuer.pem"]
+                args += ["-untrusted", "tls/issuer.crt", "-verify_hostname"]
+                subprocess.run([*args, "issuer.dr.test", "tls/issuer.crt"], check=True)
+                self.assertNotEqual(
+                    subprocess.run(
+                        [*args, "wrong.invalid", "tls/issuer.crt"], capture_output=True
+                    ).returncode,
+                    0,
+                )
+                settings = dict(
+                    line.split("=", 1) for line in Path("api.env").read_text().split()
+                )
+                self.assertEqual(settings["APP_BASE_URL"], "http://100.64.0.10")
+                self.assertEqual(settings["FRONTEND_URL"], "http://100.64.0.10")
+                self.assertIn("DR_TS_IP=100.64.0.10\n", Path("dr.env").read_text())
                 Path("compose.dr.yml").write_bytes(
                     (original / "compose.dr.yml").read_bytes()
                 )
@@ -189,6 +191,22 @@ class Exercise(unittest.TestCase):
                 self.assertEqual(
                     set(names.split()),
                     {"postgres", "redis", "backend", "frontend", "caddy"},
+                )
+                config = json.loads(
+                    subprocess.check_output(
+                        ["docker", "compose", "--env-file", "dr.env"]
+                        + ["-f", "compose.dr.yml", "config", "--format", "json"],
+                        text=True,
+                    )
+                )["services"]
+                web = config["frontend"]["environment"]
+                self.assertEqual(
+                    web["NEXT_PUBLIC_SUPABASE_URL"], "http://100.64.0.10:8443"
+                )
+                self.assertNotIn("NODE_EXTRA_CA_CERTS", web)
+                self.assertNotIn("volumes", config["frontend"])
+                self.assertEqual(
+                    config["caddy"]["environment"]["DR_TS_IP"], "100.64.0.10"
                 )
             finally:
                 os.chdir(original)

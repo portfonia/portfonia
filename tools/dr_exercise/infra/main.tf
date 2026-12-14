@@ -29,13 +29,6 @@ variable "nas_ip" {
     error_message = "One NAS IPv4 address required."
   }
 }
-variable "phone_ip" {
-  type = string
-  validation {
-    condition     = can(cidrnetmask(format("%s/32", var.phone_ip)))
-    error_message = "One phone UDP source IPv4 required."
-  }
-}
 variable "install" {
   type    = bool
   default = false
@@ -79,14 +72,6 @@ resource "oci_core_security_list" "dr" {
       max = 22
     }
   }
-  ingress_security_rules {
-    protocol = "17"
-    source   = format("%s/32", var.phone_ip)
-    udp_options {
-      min = 51820
-      max = 51820
-    }
-  }
   # IPv4 path MTU feedback only. No echo or additional transport services.
   ingress_security_rules {
     protocol = "1"
@@ -96,8 +81,11 @@ resource "oci_core_security_list" "dr" {
       code = 4
     }
   }
+  # Tailscale reaches its coordination server and relays over HTTPS and its
+  # peers over UDP. The guest firewall limits both to tailscaled. Plain HTTP
+  # exists only while installing packages.
   dynamic "egress_security_rules" {
-    for_each = var.install ? [80, 443] : []
+    for_each = var.install ? [80, 443] : [443]
     content {
       protocol    = "6"
       destination = "0.0.0.0/0"
@@ -106,6 +94,10 @@ resource "oci_core_security_list" "dr" {
         max = egress_security_rules.value
       }
     }
+  }
+  egress_security_rules {
+    protocol    = "17"
+    destination = "0.0.0.0/0"
   }
 }
 resource "oci_core_subnet" "dr" {

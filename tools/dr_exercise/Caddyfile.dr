@@ -6,23 +6,23 @@
 		output discard
 	}
 }
-https://10.77.88.1 {
-	bind 10.77.88.1
-	tls /tls/edge.crt /tls/edge.key
+# Phone entry over Tailscale only. WireGuard already encrypts this hop, so the
+# phone needs no certificate. Never bind these sites to another address.
+http://{$DR_TS_IP} {
+	bind {$DR_TS_IP}
 	reverse_proxy 172.29.81.4:3000
 }
-https://10.77.88.3 {
-	bind 10.77.88.3
-	tls /tls/edge.crt /tls/edge.key
+http://{$DR_TS_IP}:8443 {
+	bind {$DR_TS_IP}
 	header {
 		Cache-Control "no-store"
-		Access-Control-Allow-Origin "https://10.77.88.1"
+		Access-Control-Allow-Origin "http://{$DR_TS_IP}"
 		Access-Control-Allow-Methods "GET, POST, OPTIONS"
 		Access-Control-Allow-Headers "apikey, authorization, content-type, x-client-info, x-supabase-api-version"
 	}
 	@preflight {
 		method OPTIONS
-		header Origin https://10.77.88.1
+		header Origin http://{$DR_TS_IP}
 		path /auth/v1/token /auth/v1/user /auth/v1/logout
 	}
 	@login {
@@ -46,6 +46,7 @@ https://10.77.88.3 {
 		respond 403
 	}
 }
+# Backend-only key fetch. This certificate never leaves the guest.
 https://issuer.dr.test {
 	bind 172.29.81.1
 	tls /tls/issuer.crt /tls/issuer.key

@@ -17,32 +17,31 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
 
+# Tailscale CGNAT range. The guest address comes from `tailscale ip -4`.
+TAILNET = ip_network("100.64.0.0/10")
+
+
 def put(name: str, data: bytes, mode: int = 0o600) -> None:
     with Path(name).open("xb") as f:
         f.write(data)
     os.chmod(name, mode)
 
 
-def certs(name: str, deadline: int) -> None:
+def issuer_cert(deadline: int) -> None:
+    """Backend-only TLS for the synthetic issuer hop. Never sent to the phone.
+
+    The API settings require an https SUPABASE_URL, so the loopback identity
+    fixture needs a certificate inside the guest. The phone and browser use
+    plain HTTP over Tailscale and trust nothing new.
+    """
     start = datetime.fromtimestamp(time.time() - 30, timezone.utc)
     end = datetime.fromtimestamp(deadline, timezone.utc)
-    label = "phone" if name == "edge" else "issuer"
-    names: list[x509.GeneralName]
-    constraints: list[x509.GeneralName]
-    if label == "phone":
-        names = [x509.IPAddress(ip_address(ip)) for ip in ("10.77.88.1", "10.77.88.3")]
-        constraints = [
-            x509.IPAddress(ip_network(ip)) for ip in ("10.77.88.1/32", "10.77.88.3/32")
-        ]
-    else:
-        names = [x509.DNSName("issuer.dr.test")]
-        constraints = [x509.DNSName("issuer.dr.test")]
     chain = []
     parent = None
     signer = None
     for depth in (2, 1, 0):
         key = ec.generate_private_key(ec.SECP256R1())
-        cn = f"DR {label} {depth} {secrets.token_hex(4)}"
+        cn = f"DR issuer {depth} {secrets.token_hex(4)}"
         subject = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, cn)])
         builder = (
             x509.CertificateBuilder()
@@ -73,24 +72,22 @@ def certs(name: str, deadline: int) -> None:
         )
         if depth == 1:
             builder = builder.add_extension(
-                x509.NameConstraints(constraints, None), True
+                x509.NameConstraints([x509.DNSName("issuer.dr.test")], None), True
             )
         if depth == 0:
             builder = builder.add_extension(
-                x509.SubjectAlternativeName(names), False
+                x509.SubjectAlternativeName([x509.DNSName("issuer.dr.test")]), False
             ).add_extension(
                 x509.ExtendedKeyUsage([x509.oid.ExtendedKeyUsageOID.SERVER_AUTH]), False
             )
         certificate = builder.sign(signer or key, hashes.SHA256())
         chain.append(certificate.public_bytes(serialization.Encoding.PEM))
-        if depth == 2 and label == "phone":
-            put("phone.cer", certificate.public_bytes(serialization.Encoding.DER))
         parent, signer = subject, key
-    put(label + ".pem", chain[0], 0o644)
-    put("tls/" + name + ".crt", chain[2] + chain[1])
-    # Only leaf keys are serialized.
+    put("issuer.pem", chain[0], 0o644)
+    put("tls/issuer.crt", chain[2] + chain[1])
+    # Only the leaf key is serialized.
     put(
-        "tls/" + name + ".key",
+        "tls/issuer.key",
         key.private_bytes(
             serialization.Encoding.PEM,
             serialization.PrivateFormat.PKCS8,
@@ -99,18 +96,21 @@ def certs(name: str, deadline: int) -> None:
     )
 
 
-def prepare(run: str, deadline: int) -> None:
+def prepare(run: str, deadline: int, ts_ip: str) -> None:
     if (
         not re.fullmatch("dr-[0-9]{8}-[0-9]{2}", run)
         or not time.time() < deadline <= time.time() + 6000
+        or ip_address(ts_ip) not in TAILNET
     ):
-        raise ValueError("Invalid run or cutoff")
+        raise ValueError("Invalid run, cutoff or Tailscale address")
     os.umask(0o077)
     Path("tls").mkdir(mode=0o700)
-    certs("edge", deadline)
-    certs("issuer", deadline)
+    issuer_cert(deadline)
     put("deadline", str(deadline).encode())
-    put("dr.env", f"DR_RUN={run}\nDB_PASSWORD={secrets.token_hex(24)}\n".encode())
+    put(
+        "dr.env",
+        f"DR_RUN={run}\nDR_TS_IP={ts_ip}\nDB_PASSWORD={secrets.token_hex(24)}\n".encode(),
+    )
     put("phone.password", secrets.token_urlsafe(16).encode())
     put(
         "subjects.json",
@@ -119,8 +119,8 @@ def prepare(run: str, deadline: int) -> None:
     settings = {
         "APP_ENV": "p1",
         "APP_SECRET_KEY": secrets.token_hex(32),
-        "APP_BASE_URL": "https://10.77.88.1",
-        "FRONTEND_URL": "https://10.77.88.1",
+        "APP_BASE_URL": f"http://{ts_ip}",
+        "FRONTEND_URL": f"http://{ts_ip}",
         "OPENROUTER_API_KEY": "disabled",
         "TAVILY_API_KEY": "disabled",
         "RESEND_API_KEY": "disabled",
@@ -139,4 +139,4 @@ def prepare(run: str, deadline: int) -> None:
 
 
 if __name__ == "__main__":
-    prepare(sys.argv[1], int(sys.argv[2]))
+    prepare(sys.argv[1], int(sys.argv[2]), sys.argv[3])

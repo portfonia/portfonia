@@ -18,9 +18,22 @@ sealed() {
 }
 api_job() { dc run --rm -T --no-deps --pull never backend "$@"; }
 sql() { dc exec -T postgres psql -XAt -v ON_ERROR_STOP=1 -U drill -d drill -c "$1"; }
+ts_ip() { [[ -s ts.ip ]] && cat ts.ip; }
 case "${1:-}" in
+join)
+    # One-use, pre-approved, ephemeral key delivered by the owner. Join before
+    # build: the frontend bakes the guest's Tailscale address in at build time.
+    [[ ! -f deadline && ! -f CLOSED && ! -e ts.ip && -s ts.key ]]
+    tailscale up --auth-key="file:$PWD/ts.key" --hostname="$run" \
+        --accept-dns=false --accept-routes=false --ssh=false
+    rm -f ts.key
+    addr=$(tailscale ip -4)
+    [[ $addr =~ ^100\.([6-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+$ ]]
+    printf '%s\n' "$addr" >ts.ip
+    tailscale status --self --peers=false
+    ;;
 build)
-    [[ ! -f deadline && ! -f CLOSED ]]
+    [[ ! -f deadline && ! -f CLOSED && -s ts.ip ]]
     # Only an audited git archive of this revision, no local overrides.
     [[ ! -e source/.env.local && ! -e source/frontend/.env.local ]]
     chmod 0644 fixture.py
@@ -31,7 +44,7 @@ build)
     sed '/^RUN bun run build$/i ENV NEXT_TELEMETRY_DISABLED=1' source/frontend/Dockerfile >Dockerfile.p1
     grep -qx 'ENV NEXT_TELEMETRY_DISABLED=1' Dockerfile.p1
     docker --context default build -f Dockerfile.p1 -t "$run-web" --build-arg BACKEND_URL=http://backend:8000 \
-        --build-arg NEXT_PUBLIC_SUPABASE_URL=https://10.77.88.3 \
+        --build-arg NEXT_PUBLIC_SUPABASE_URL="http://$(ts_ip):8443" \
         --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=synthetic source/frontend
     docker --context default image inspect --format '{{.Architecture}} {{.Id}}' \
         postgres:16-alpine redis:7-alpine caddy:2-alpine "$run-api" "$run-web"
@@ -40,7 +53,8 @@ seal)
     # Pass the NAS ledger's absolute close time, never a fresh window.
     [[ -s controller.deadline && $(<controller.deadline) == "$2" ]]
     systemd-analyze calendar "@$2"
-    python3 prepare.py "$run" "${2:?UTC cutoff epoch}"
+    [[ -f blocked-derp ]]
+    python3 prepare.py "$run" "${2:?UTC cutoff epoch}" "$(ts_ip)"
     dc config --quiet
     [[ $(dc config --services | sort | xargs) == "backend caddy frontend postgres redis" ]]
     cutoff
@@ -49,12 +63,33 @@ seal)
     systemctl is-active --quiet pfdr-expire.timer
     iptables-save >iptables.before
     nft -f guard.nft
+    nft add element inet pfdr ts_self "{ $(ts_ip) }"
+    # Relays on the Portfonia production VM, by region ID from private controls.
+    relays=$(python3 - blocked-derp <<'PY'
+import json, subprocess, sys
+regions = {line.strip() for line in open(sys.argv[1]) if line.strip()}
+derp = json.loads(subprocess.check_output(["tailscale", "debug", "derp-map"]))
+ips = {n["IPv4"] for r, v in derp["Regions"].items() if r in regions for n in v["Nodes"] if n.get("IPv4")}
+assert len(ips) >= len(regions), "every blocked region must resolve"
+print(", ".join(sorted(ips)))
+PY
+)
+    [[ -z $(sed '/^[[:space:]]*$/d' blocked-derp) || -n $relays ]]
+    [[ -z $relays ]] || nft add element inet pfdr blocked_relay "{ $relays }"
+    # Only tailscaled may reach the internet, and only the resolver may ask
+    # the instance DNS. Containers stay on the forward chain's drop policy.
+    nft add rule inet pfdr outbound socket cgroupv2 level 2 '"system.slice/tailscaled.service"' accept
+    nft add rule inet pfdr outbound socket cgroupv2 level 2 '"system.slice/systemd-resolved.service"' \
+        ip daddr 169.254.169.254 meta l4proto '{ tcp, udp }' th dport 53 accept
     # Allow traffic surviving the earlier nft hook before image INPUT rejects.
-    iptables -I INPUT 1 -p udp --dport 51820 -j ACCEPT
-    iptables -I INPUT 1 -i wg-dr -s 10.77.88.2 -p tcp -m multiport --dports 443,8080 -j ACCEPT
-    iptables -I INPUT 1 -i pfdr0 -p tcp --dport 443 -j ACCEPT
+    iptables -I INPUT 1 -p udp --dport 41641 -j ACCEPT
+    iptables -I INPUT 1 -i tailscale0 -p tcp -m multiport --dports 80,8443 -j ACCEPT
+    iptables -I INPUT 1 -i pfdr0 -p tcp -m multiport --dports 443,8443 -j ACCEPT
     iptables -I INPUT 1 -i pfdr0 -p tcp --sport 3000 -m conntrack --ctstate ESTABLISHED -j ACCEPT
     iptables -S INPUT
+    # A reboot must not rejoin the tailnet or reopen phone access.
+    systemctl disable tailscaled
+    tailscale status --self --peers=false
     sealed
     ;;
 restore)
@@ -83,24 +118,14 @@ restore)
     ;;
 open)
     sealed
-    [[ -e restored && ! -e opened && -s phone.pub ]]
+    [[ -e restored && ! -e opened && -s phone.ip ]]
+    phone=$(<phone.ip)
+    [[ $phone =~ ^100\.([6-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+$ && $phone != "$(ts_ip)" ]]
     # A failed or expired open must tear down even if the timer already fired.
     trap 'bash /opt/pfdr/p1.sh close' ERR
-    # One ephemeral peer. No forwarding, gateway, system DNS or default route.
-    wg genkey >wg.key
-    ip link add wg-dr type wireguard
-    ip address add 10.77.88.1/32 dev wg-dr
-    ip address add 10.77.88.3/32 dev wg-dr
-    wg set wg-dr private-key wg.key listen-port 51820 peer "$(cat phone.pub)" allowed-ips 10.77.88.2/32
+    # Admit only the phone's Tailscale address. No certificate, no other peer.
+    nft add element inet pfdr phone "{ $phone }"
     sealed
-    ip link set wg-dr up
-    ip route add 10.77.88.2/32 dev wg-dr
-    wg show wg-dr public-key
-    sha256sum phone.cer
-    mkdir -m 700 public-cert
-    cp phone.cer public-cert/
-    systemd-run --unit=pfdr-cert --property=RuntimeMaxSec=300 --working-directory="$PWD/public-cert" \
-        /usr/bin/python3 -m http.server 8080 --bind 10.77.88.1
     dc up -d --no-build --pull never --no-deps backend
     for i in {1..60}; do
         if dc exec -T backend python -c 'import urllib.request;urllib.request.urlopen("http://127.0.0.1:8000/health",timeout=2)' 2>/dev/null; then break; fi
@@ -127,13 +152,15 @@ else:
 PY
     probe() { curl --noproxy '*' --max-time 4 -s -o /dev/null -w '%{http_code}' "$@"; }
     for i in {1..30}; do
-        if [[ $(probe --cacert phone.pem https://10.77.88.1/api/health) == 200 &&
-              $(probe --cacert phone.pem https://10.77.88.3/auth/v1/user) == 401 ]]; then break; fi
+        if [[ $(probe "http://$(ts_ip)/api/health") == 200 &&
+              $(probe "http://$(ts_ip):8443/auth/v1/user") == 401 ]]; then break; fi
         sleep 1
     done
-    [[ $(probe --cacert phone.pem https://10.77.88.1/api/health) == 200 ]]
-    [[ $(probe --cacert phone.pem https://10.77.88.3/auth/v1/user) == 401 ]]
+    [[ $(probe "http://$(ts_ip)/api/health") == 200 ]]
+    [[ $(probe "http://$(ts_ip):8443/auth/v1/user") == 401 ]]
     [[ $(probe --cacert issuer.pem --resolve issuer.dr.test:443:172.29.81.1 https://issuer.dr.test/auth/v1/.well-known/jwks.json) == 403 ]]
+    # Path evidence for the record: direct or a relay outside blocked-derp.
+    tailscale status --json | python3 -c 'import json,sys; d=json.load(sys.stdin); p=[v for v in d["Peer"].values() if sys.argv[1] in v.get("TailscaleIPs",[])]; print("phone peer:", [(v.get("CurAddr") or "-", v.get("Relay") or "-") for v in p])' "$phone"
     sealed
     touch opened
     trap - ERR
@@ -144,8 +171,11 @@ close)
     exec 9>/run/pfdr-cleanup.lock
     flock 9
     rc=0
-    if ip link show wg-dr >/dev/null 2>&1; then ip link del wg-dr || rc=1; fi
-    for service in pfdr-cert pfdr-auth; do
+    # Phone access first, then leave the tailnet. The key was ephemeral, so the
+    # node disappears from the tailnet on logout or after it goes offline.
+    if nft list set inet pfdr phone >/dev/null 2>&1; then nft flush set inet pfdr phone || rc=1; fi
+    timeout 20 tailscale logout || rc=1
+    for service in pfdr-auth; do
         if systemctl is-active --quiet "$service"; then
             timeout 15 systemctl stop "$service" || rc=1
         fi
@@ -153,9 +183,9 @@ close)
     if [[ -f dr.env ]]; then
         timeout 45 docker --context default compose --project-name "$run" --env-file dr.env -f compose.dr.yml down --volumes --timeout 10 || rc=1
     fi
-    rm -f wg.key phone.password api.env dr.env source.dump source.dump.part subjects.json tls/*.key || rc=1
+    rm -f ts.key phone.password api.env dr.env source.dump source.dump.part subjects.json tls/*.key || rc=1
     # Egress remains blocked through instance termination.
     exit "$rc"
     ;;
-*) echo "build | seal EPOCH | restore | open | close"; exit 2 ;;
+*) echo "join | build | seal EPOCH | restore | open | close"; exit 2 ;;
 esac
