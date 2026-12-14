@@ -13,7 +13,7 @@ services:
       EXA_API_KEY: disabled
       RESEND_API_KEY: disabled
       RESEND_ALL_ACCESS_API_KEY: disabled
-      PADDLE_API_KEY: disabled
+      PADDLE_API_KEY: ""  # Settings validates the prefix; empty disables Paddle.
       PADDLE_WEBHOOK_SECRET: disabled
       GITHUB_TOKEN: disabled
       SUPABASE_SERVICE_ROLE_KEY: disabled

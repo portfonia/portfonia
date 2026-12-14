@@ -17,7 +17,6 @@ PLACEHOLDERS = (
     "EXA_API_KEY",
     "RESEND_API_KEY",
     "RESEND_ALL_ACCESS_API_KEY",
-    "PADDLE_API_KEY",
     "PADDLE_WEBHOOK_SECRET",
     "GITHUB_TOKEN",
     "SUPABASE_SERVICE_ROLE_KEY",
@@ -65,6 +64,8 @@ class Drill(unittest.TestCase):
         self.assertEqual(env["FRONTEND_URL"], f"http://{TS_IP}")
         for key in PLACEHOLDERS:
             self.assertEqual(env[key], "disabled", key)
+        # Settings checks the Paddle key prefix; empty disables the client.
+        self.assertEqual(env["PADDLE_API_KEY"], "")
 
 
 if __name__ == "__main__":
