@@ -1,0 +1,27 @@
+# Drill overrides on top of the restored repository docker-compose.yml.
+# drill.sh starts only postgres, redis, backend and frontend; migrate,
+# celery-worker, celery-beat and caddy are never started.
+services:
+  backend:
+    environment:
+      APP_BASE_URL: http://${DRILL_TS_IP:?}
+      FRONTEND_URL: http://${DRILL_TS_IP:?}
+      # No paid calls, mail, payments or admin writes to the identity project.
+      OPENROUTER_API_KEY: disabled
+      TAVILY_API_KEY: disabled
+      PARALLEL_API_KEY: disabled
+      EXA_API_KEY: disabled
+      RESEND_API_KEY: disabled
+      RESEND_ALL_ACCESS_API_KEY: disabled
+      PADDLE_API_KEY: disabled
+      PADDLE_WEBHOOK_SECRET: disabled
+      GITHUB_TOKEN: disabled
+      SUPABASE_SERVICE_ROLE_KEY: disabled
+  frontend:
+    build:
+      args:
+        # The production auth proxy lived on the lost VM.
+        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL:?}
+    # Reachable only on the guest's Tailscale address.
+    ports:
+      - "${DRILL_TS_IP:?}:80:3000"

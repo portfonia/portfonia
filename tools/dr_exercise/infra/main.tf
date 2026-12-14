@@ -29,10 +29,6 @@ variable "nas_ip" {
     error_message = "One NAS IPv4 address required."
   }
 }
-variable "install" {
-  type    = bool
-  default = false
-}
 locals {
   tags = { DRExerciseId = var.run }
 }
@@ -81,22 +77,8 @@ resource "oci_core_security_list" "dr" {
       code = 4
     }
   }
-  # Tailscale reaches its coordination server and relays over HTTPS and its
-  # peers over UDP. The guest firewall limits both to tailscaled. Plain HTTP
-  # exists only while installing packages.
-  dynamic "egress_security_rules" {
-    for_each = var.install ? [80, 443] : [443]
-    content {
-      protocol    = "6"
-      destination = "0.0.0.0/0"
-      tcp_options {
-        min = egress_security_rules.value
-        max = egress_security_rules.value
-      }
-    }
-  }
   egress_security_rules {
-    protocol    = "17"
+    protocol    = "all"
     destination = "0.0.0.0/0"
   }
 }
@@ -144,6 +126,5 @@ output "inventory" {
     gateway  = oci_core_internet_gateway.dr.id
     route    = oci_core_route_table.dr.id
     rules    = oci_core_security_list.dr.id
-    install  = var.install
   }
 }
