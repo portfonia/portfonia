@@ -30,11 +30,11 @@ help:  ## Show this help
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z][a-zA-Z0-9_-]*:.*##/ {printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # =====================================================================
-# Infrastructure (postgres + redis via Colima)
+# Infrastructure (postgres + redis via Docker; Colima when installed)
 # =====================================================================
-infra-up:  ## Start postgres + redis (auto-starts Colima if needed)
-	@colima status >/dev/null 2>&1 || colima start
-	@$(COMPOSE) up -d postgres redis
+infra-up:  ## Start postgres + redis (auto-starts Colima when installed)
+	@if command -v colima >/dev/null 2>&1; then colima status >/dev/null 2>&1 || colima start; fi
+	@$(COMPOSE) up -d --wait postgres redis
 	@echo "[OK] infra ready (postgres:5432, redis:6379)"
 
 infra-down:  ## Stop postgres + redis (data preserved in ./.data)
@@ -56,7 +56,7 @@ backend:  ## Run FastAPI dev server with hot reload
 	@cd backend && ../$(UVICORN) app.main:app --reload --host 127.0.0.1 --port 8000
 
 frontend:  ## Run Next.js dev server
-	@cd frontend && npm run dev
+	@cd frontend && bun run dev
 
 worker:  ## Run Celery worker
 	@cd backend && ../$(CELERY) -A app.tasks worker --loglevel=info
@@ -101,9 +101,8 @@ test: test-backend test-frontend  ## Run backend + frontend test suites
 test-backend:  ## Run backend pytest
 	@cd backend && ../$(PYTEST) -q
 
-test-frontend:  ## Run frontend tests (none yet — typecheck stands in as the gate)
-	@cd frontend && if npm run | grep -q '^  test$$'; then npm test --silent; \
-		else echo "[i] no frontend test script yet — running typecheck as the gate"; npm run typecheck; fi
+test-frontend:  ## Run frontend tests (vitest)
+	@cd frontend && bun run test
 
 # =====================================================================
 # Lint / format / typecheck (CLAUDE.md gate order)
@@ -111,16 +110,16 @@ test-frontend:  ## Run frontend tests (none yet — typecheck stands in as the g
 lint:  ## Lint backend + frontend (non-mutating)
 	@cd backend && ../$(RUFF) format --check .
 	@cd backend && ../$(RUFF) check .
-	@cd frontend && npm run lint
+	@cd frontend && bun run lint
 
 lint-fix:  ## Auto-fix lint and format issues
 	@cd backend && ../$(RUFF) format .
 	@cd backend && ../$(RUFF) check --fix .
-	@cd frontend && npm run lint -- --fix
+	@cd frontend && bun run lint:fix
 
 typecheck:  ## Type check backend (mypy --strict) + frontend (tsc)
 	@cd backend && ../$(MYPY) .
-	@cd frontend && npm run typecheck
+	@cd frontend && bun run typecheck
 
 # =====================================================================
 # Logs / shell

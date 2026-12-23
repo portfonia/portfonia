@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement or new feature
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not include real holdings, API tokens, or personal data in this issue."
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: Describe the problem or gap you are trying to solve.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: The behaviour you want
+      description: Describe the behaviour you would like to see.
+    validations:
+      required: true
