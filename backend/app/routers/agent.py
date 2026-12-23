@@ -338,7 +338,7 @@ def intel(
 def holdings_access(
     principal: AgentPrincipal = Depends(agent_principal), _limits: None = Depends(agent_limits)
 ) -> None:
-    del principal, _limits
+    """Current holdings require a valid token and the request limits, with no subscription."""
 
 
 def holdings_write_access(

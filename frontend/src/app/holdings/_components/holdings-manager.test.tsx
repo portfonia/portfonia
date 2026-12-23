@@ -114,10 +114,11 @@ describe("HoldingsManager", () => {
     "%s mode: renders the agent card with /agent and /agent/guide links before the upload card (#920)",
     (mode) => {
       renderManager(mode);
-      const heading = screen.getByText("Let your AI agent manage your holdings");
-      const createLink = screen.getByRole("link", { name: "Create a token" });
-      const guideLink = screen.getByRole("link", { name: "How it works" });
-      const uploadHeading = screen.getByText("Import from file");
+      const heading = screen.getByText(catalogs.en.holdings.agentCardTitle);
+      const createLink = screen.getByRole("link", { name: catalogs.en.holdings.agentCardCreate });
+      const guideLink = screen.getByRole("link", { name: catalogs.en.holdings.agentCardGuide });
+      const uploadHeading = screen.getByText(catalogs.en.holdings.uploadHeading);
+      expect(screen.getByText(catalogs.en.holdings.agentCardBody)).toBeInTheDocument();
       expect(createLink).toHaveAttribute("href", "/agent");
       expect(guideLink).toHaveAttribute("href", "/agent/guide");
       expect(
