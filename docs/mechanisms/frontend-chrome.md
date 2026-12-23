@@ -744,3 +744,4 @@ All Recharts charts follow this convention (existing charts brought into line by
 Origin: #831's technical chart shipped with Recharts defaults because this convention was not written down. Reviews check new or changed charts against this section.
 
 - #877 (2026-11-12): The homepage footer adds the localized "For AI agents" link to `/llms.txt`. The public Agent guide describes holdings management on every active plan and Basic/Advanced/Jade caps of 30/50/100; Agent copy describes all-plan subscription and holdings management.
+- #926 (2026-12-23): Add localized pointers linking to `/llms.txt` under the homepage hero buttons (`home.hero.agentLead`/`agentLink`) and under the signup heading block (`auth.signupAgentLead`/`signupAgentLink`); the footer link stays.

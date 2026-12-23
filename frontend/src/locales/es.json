@@ -74,7 +74,9 @@
     "signupWithoutInvite": "Registrarse sin el enlace de invitación",
     "signupCaptchaRequired": "Complete la verificación.",
     "signupHint": "¿No tiene una cuenta? ",
-    "signupLink": "Registrarse"
+    "signupLink": "Registrarse",
+    "signupAgentLead": "¿Se registra mediante un agente de IA?",
+    "signupAgentLink": "Instrucciones para agentes de IA"
   },
   "holdings": {
     "pageTitle": "Posiciones",
@@ -788,7 +790,9 @@
       "sub": "Portfonia es una herramienta de software que sigue noticias, eventos macroeconómicos y novedades de empresas, y los vincula con las posiciones que usted registra.",
       "security": "Sus posiciones y todos los informes elaborados a partir de ellas están cifrados en nuestra base de datos. Cada llamada de IA envía solo lo que necesita ese informe.",
       "ctaPrimary": "Comenzar",
-      "ctaSecondary": "Ver cómo funciona"
+      "ctaSecondary": "Ver cómo funciona",
+      "agentLead": "¿Usa un agente de IA? Puede crear su cuenta y mantener sus posiciones actualizadas.",
+      "agentLink": "Instrucciones para agentes de IA"
     },
     "how": {
       "heading": "Cómo funciona",

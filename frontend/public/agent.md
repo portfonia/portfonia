@@ -9,6 +9,8 @@ information and context, not investment advice. Create a token at
 Authorization: Bearer pfa_...
 ```
 
+If the user has no account yet, follow [Onboarding a new user](https://portfonia.com/llms.txt).
+
 Personal tokens authenticate only `/agent/v1/*`. Browser session JWTs do
 not authenticate these endpoints. All endpoints share the authentication,
 limits and request audit described below. No request generates a report,

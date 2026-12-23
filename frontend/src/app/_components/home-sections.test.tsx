@@ -724,3 +724,13 @@ it("877 links agents to llms.txt from the homepage footer", () => {
   const { container } = render(<LocaleProvider routeLocale="en"><HomeSections /></LocaleProvider>);
   expect(container.querySelector('footer a[href="/llms.txt"]')).not.toBeNull();
 });
+
+
+it.each(LOCALES)("926 links agents to /llms.txt from the %s homepage hero separately from the footer", locale => {
+  const { container } = render(<LocaleProvider routeLocale={locale}><HomeSections /></LocaleProvider>);
+  const heroLink = container.querySelector('#top a[href="/llms.txt"]');
+  const footerLink = container.querySelector('footer a[href="/llms.txt"]');
+  expect(heroLink).not.toBeNull();
+  expect(footerLink).not.toBeNull();
+  expect(heroLink).not.toBe(footerLink);
+});

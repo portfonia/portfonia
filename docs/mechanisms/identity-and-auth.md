@@ -1305,3 +1305,5 @@ window at the next request. The cap now uses the earliest numeric timestamp
 in the token's `amr` claim and rejects tokens without a usable authentication
 time. Missing Redis records cannot restart this clock. The 15-minute idle
 check and frontend behavior are unchanged.
+
+- #926 (2026-12-23): The signup Altcha widget sets `auto="onload"` so it completes without a click and refreshes on expiry; server-side Altcha verification, expiry and signup rate limits are unchanged.

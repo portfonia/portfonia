@@ -74,7 +74,9 @@
     "signupWithoutInvite": "Sign up without the invitation link",
     "signupCaptchaRequired": "Please complete the verification.",
     "signupHint": "Don't have an account? ",
-    "signupLink": "Sign up"
+    "signupLink": "Sign up",
+    "signupAgentLead": "Signing up through an AI agent?",
+    "signupAgentLink": "Instructions for AI agents"
   },
   "holdings": {
     "pageTitle": "Holdings",
@@ -788,7 +790,9 @@
       "sub": "Portfonia is a software tool that keeps tracking news, macro events and company developments, mapping them to the holdings you enter.",
       "security": "Your holdings, and every report built from them, are encrypted in our database. Each AI call carries only what that report needs.",
       "ctaPrimary": "Get started",
-      "ctaSecondary": "See how it works"
+      "ctaSecondary": "See how it works",
+      "agentLead": "Using an AI agent? It can create your account and keep your holdings up to date.",
+      "agentLink": "Instructions for AI agents"
     },
     "how": {
       "heading": "How it works",

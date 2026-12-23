@@ -74,7 +74,9 @@
     "signupWithoutInvite": "不使用邀请链接注册",
     "signupCaptchaRequired": "请完成验证。",
     "signupHint": "还没有账户？",
-    "signupLink": "注册"
+    "signupLink": "注册",
+    "signupAgentLead": "通过 AI 智能体注册？",
+    "signupAgentLink": "AI 智能体操作说明"
   },
   "holdings": {
     "pageTitle": "持仓",
@@ -788,7 +790,9 @@
       "sub": "Portfonia 是一款软件工具，持续追踪新闻、宏观事件与公司动态，并将这些信息映射到你录入的持仓。",
       "security": "你的持仓，以及据此生成的每份报告，均在我们的数据库中加密存储。每次 AI 调用只发送该份报告所需的数据。",
       "ctaPrimary": "开始使用",
-      "ctaSecondary": "了解工作原理"
+      "ctaSecondary": "了解工作原理",
+      "agentLead": "正在使用 AI 智能体？它可以为您创建账户并保持持仓更新。",
+      "agentLink": "AI 智能体操作说明"
     },
     "how": {
       "heading": "工作原理",

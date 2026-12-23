@@ -83,6 +83,12 @@ export function HomeSections() {
               {t.hero.ctaSecondary} →
             </a>
           </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            {t.hero.agentLead}{" "}
+            <Link href="/llms.txt" className="underline underline-offset-2 hover:text-foreground/70">
+              {t.hero.agentLink}
+            </Link>
+          </p>
         </div>
       </section>
 
