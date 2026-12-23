@@ -361,11 +361,19 @@ def _redirect_host(uri: str) -> str:
 def _pending_request(
     session: Session, request_id: UUID, *, for_update: bool = False
 ) -> tuple[OAuthRequest, OAuthClient]:
-    now = _now_utc()
     stmt = select(OAuthRequest).where(OAuthRequest.id == request_id)
     if for_update:
+        # Lock the client before the request, like the daily cleanup, whose
+        # client delete cascades into requests. The reverse order can deadlock.
+        session.scalar(
+            select(OAuthClient)
+            .join(OAuthRequest, OAuthRequest.client_id == OAuthClient.client_id)
+            .where(OAuthRequest.id == request_id)
+            .with_for_update(of=OAuthClient)
+        )
         stmt = stmt.with_for_update()
     oauth_req = session.scalar(stmt)
+    now = _now_utc()
     if (
         oauth_req is None
         or oauth_req.expires_at.astimezone(UTC) <= now
@@ -373,10 +381,7 @@ def _pending_request(
         or oauth_req.code_hash is not None
     ):
         raise HTTPException(404, "request_not_found")
-    client_stmt = select(OAuthClient).where(OAuthClient.client_id == oauth_req.client_id)
-    if for_update:
-        client_stmt = client_stmt.with_for_update()
-    client = session.scalar(client_stmt)
+    client = session.get(OAuthClient, oauth_req.client_id)
     if client is None:
         raise HTTPException(404, "request_not_found")
     return oauth_req, client

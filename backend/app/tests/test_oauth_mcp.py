@@ -580,17 +580,19 @@ def _mcp_call(
     method: str,
     params: dict[str, object] | None = None,
     req_id: int = 1,
+    user_agent: bytes = b"test-agent",
 ) -> dict[str, object]:
     payload: dict[str, object] = {"jsonrpc": "2.0", "id": req_id, "method": method}
     if params is not None:
         payload["params"] = params
     resp = client.post(
         "/mcp",
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/json, text/event-stream",
-            "Host": "localhost",
-        },
+        headers=[
+            (b"Authorization", f"Bearer {token}".encode()),
+            (b"Accept", b"application/json, text/event-stream"),
+            (b"Host", b"localhost"),
+            (b"User-Agent", user_agent),
+        ],
         json=payload,
     )
     assert resp.status_code == 200, f"{resp.status_code}: {resp.text}"
@@ -807,6 +809,7 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
                         "holding": {"name": "Alpha", "currency": "USD", "pricing_mode": "manual"},
                     },
                 },
+                user_agent=b"Agent \xe9",
             )
             assert add1["result"].get("isError") is not True  # type: ignore[attr-defined]
             d1 = json.loads(add1["result"]["content"][0]["text"])  # type: ignore[index]
@@ -816,6 +819,8 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
             assert h1 is not None and h1.user_id == TEST_USER_ID and h1.name == "Alpha"
             a_add1 = _new_audit(before)
             assert a_add1.status_code == 201 and a_add1.endpoint == "/agent/v1/holdings"
+            # TestClient sends the header as UTF-8; the audit row holds those bytes unchanged.
+            assert a_add1.user_agent == b"Agent \xc3\xa9".decode("latin-1")
 
             # Add second holding so we can remove the first (cannot remove last)
             add2 = _mcp_call(

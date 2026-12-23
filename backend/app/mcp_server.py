@@ -143,7 +143,8 @@ async def _call_agent(
             f"/agent/v1{path}",
             params=params,
             json=json_body,
-            headers=headers,
+            # Starlette decodes header bytes as latin-1; encode them back unchanged.
+            headers=httpx.Headers(headers, encoding="latin-1"),
         )
     if resp.status_code >= 400:
         raise ToolError(_format_error(resp))
