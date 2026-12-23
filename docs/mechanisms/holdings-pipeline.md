@@ -574,7 +574,7 @@ not the rule, for a typical export. Export `Content-Disposition`
 filename is `holdings-YYYYMMDD-HHMMSSZ.md` (UTC); the frontend reads
 that header rather than hardcoding `holdings.md`.
 
-**Frontend split:** `/holdings` is upload + parse preview + read-only
+**Frontend split:** `/holdings` renders an AI-agent card (links to `/agent` and `/agent/guide`) directly above the upload card in both onboarding and normal modes (#920). `/holdings` is upload + parse preview + read-only
 current list (not clickable, no drag, no add, no delete). Append/replace
 intent is chosen before file selection (issue #319 item 10, see below);
 the file preview area then shows one save action reflecting that choice,

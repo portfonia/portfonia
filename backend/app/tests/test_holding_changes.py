@@ -363,7 +363,7 @@ def test_17_entitlement(
     user.subscription_status = "expired"
     db_session.commit()
     result = app_client.get(AGENT + "/changes", params=params(), headers=headers)
-    assert result.status_code == 403 and result.json()["detail"]["code"] == "subscription_required"
+    assert result.status_code == 200
 
 
 def test_18_shared_notice(
@@ -415,6 +415,7 @@ def test_19_token(
     assert user is not None
     for advanced, permission, headers in [
         (False, "read_only", {"Authorization": "Bearer " + token["token"]}),
+        (False, "holdings_write", writer),
         (True, "read_only", {"Authorization": "Bearer " + token["token"]}),
         (True, "holdings_write", writer),
     ]:
@@ -427,8 +428,8 @@ def test_19_token(
             "reports": True,
             "snapshots": advanced,
             "intel": advanced,
-            "holdings_read": advanced,
-            "holdings_write": advanced and permission == "holdings_write",
+            "holdings_read": True,
+            "holdings_write": permission == "holdings_write",
             "jade": advanced,
         }
         assert body["permission"] == permission and len(body["prefix"]) == 12

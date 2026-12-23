@@ -110,6 +110,22 @@ describe("HoldingsManager", () => {
     downloadHoldingsTemplate.mockResolvedValue(new Blob(["x"]));
   });
 
+  it.each(["normal", "onboarding"] as const)(
+    "%s mode: renders the agent card with /agent and /agent/guide links before the upload card (#920)",
+    (mode) => {
+      renderManager(mode);
+      const heading = screen.getByText("Let your AI agent manage your holdings");
+      const createLink = screen.getByRole("link", { name: "Create a token" });
+      const guideLink = screen.getByRole("link", { name: "How it works" });
+      const uploadHeading = screen.getByText("Import from file");
+      expect(createLink).toHaveAttribute("href", "/agent");
+      expect(guideLink).toHaveAttribute("href", "/agent/guide");
+      expect(
+        heading.compareDocumentPosition(uploadHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
+
   it("normal mode (default): shows Current holdings and Download template, Append stays on the page", async () => {
     const user = userEvent.setup();
     renderManager();

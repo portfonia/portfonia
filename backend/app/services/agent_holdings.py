@@ -19,7 +19,6 @@ from app.schemas.holdings import VALID_CURRENCIES, validate_cash_wmf
 from app.services import agent_idempotency, holdings_write
 from app.services.holding_change_alerts import enqueue_change_alert
 from app.services.holding_ordering import sorted_holdings
-from app.services.subscription import is_subscribed
 from app.services.ticker_leverage import load_leverage_entries
 
 logger = logging.getLogger(__name__)
@@ -52,11 +51,6 @@ META_FIELDS = (
 
 def error(status: int, code: str, message: str, **extra: object) -> HTTPException:
     return HTTPException(status, {"code": code, "message": message, **extra})
-
-
-def entitlement(user: User) -> None:
-    if not is_subscribed(user):
-        raise error(403, "subscription_required", "An active subscription is required.")
 
 
 def input_json(row: Holding) -> dict[str, object]:
@@ -97,7 +91,6 @@ def read_lock(session: Session, uid: UUID) -> tuple[User, list[Holding]]:
         .with_for_update(read=True)
         .execution_options(populate_existing=True)
     ).scalar_one()
-    entitlement(user)
     rows = list(session.scalars(select(Holding).where(Holding.user_id == uid)).all())
     return user, rows
 
@@ -279,7 +272,6 @@ def mutate(
     key: str | None = None,
 ) -> tuple[int, dict[str, object], bool, bool]:
     user, rows = holdings_write.lock_user_book(session, uid)
-    entitlement(user)
     if permission != "holdings_write":
         raise error(403, "holdings_write_required", "Use a token with holdings_write permission.")
     operation = "holding_create" if isinstance(body, Create) and hid is None else None
