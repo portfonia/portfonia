@@ -11,6 +11,11 @@ Authorization: Bearer pfa_...
 
 If the user has no account yet, follow [Onboarding a new user](https://portfonia.com/llms.txt).
 
+Personal tokens authenticate only `/agent/v1/*` and `/mcp`. Browser session JWTs do
+not authenticate these endpoints. All endpoints share the authentication,
+limits and request audit described below. No request generates a report,
+collects intelligence or calls an LLM.
+
 ## Connect through MCP
 
 MCP server address: `https://api.portfonia.com/mcp`.
@@ -30,11 +35,6 @@ Available tools:
 - `get_technical_position` (read-only): `GET /agent/v1/technical`
 - `run_risk_tool` (read-only): `GET /agent/v1/jade/{tool}`
 - `get_account` (read-only): `GET /agent/v1/account`
-
-Personal tokens authenticate only `/agent/v1/*`. Browser session JWTs do
-not authenticate these endpoints. All endpoints share the authentication,
-limits and request audit described below. No request generates a report,
-collects intelligence or calls an LLM.
 
 ## Access by plan
 

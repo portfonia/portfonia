@@ -13,6 +13,7 @@ import {
   type AgentConnectionInfo,
   type ApiTokenPermission,
 } from "@/lib/api";
+import { isNextRedirectError } from "@/lib/next-redirect-error";
 
 export function ConnectBody({ requestId }: { requestId: string }) {
   const t = useTranslations("connect");
@@ -34,7 +35,8 @@ export function ConnectBody({ requestId }: { requestId: string }) {
         if (!cancelled) setInfo(data);
       })
       .catch((err) => {
-        if (cancelled) return;
+        // The sign-in redirect for an expired session is already on its way.
+        if (cancelled || isNextRedirectError(err)) return;
         if (err instanceof ApiError && err.status === 404) {
           setExpired(true);
         } else {
@@ -58,6 +60,7 @@ export function ConnectBody({ requestId }: { requestId: string }) {
       const result = await approveAgentConnection(requestId, permission);
       window.location.assign(result.redirect_url);
     } catch (err) {
+      if (isNextRedirectError(err)) throw err;
       if (err instanceof ApiError && err.status === 409) {
         setTokenLimit(true);
       } else if (err instanceof ApiError && err.status === 404) {
@@ -78,6 +81,7 @@ export function ConnectBody({ requestId }: { requestId: string }) {
       const result = await denyAgentConnection(requestId);
       window.location.assign(result.redirect_url);
     } catch (err) {
+      if (isNextRedirectError(err)) throw err;
       if (err instanceof ApiError && err.status === 404) {
         setExpired(true);
       } else {

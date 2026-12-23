@@ -16,6 +16,9 @@ import {
   getPortfolioPerformance,
   getPurchaseStatus,
   listHoldings,
+  approveAgentConnection,
+  denyAgentConnection,
+  getAgentConnection,
 } from "./api";
 
 const originalFetch = global.fetch;
@@ -245,5 +248,23 @@ describe("subscription API helpers", () => {
     global.fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ detail: code }), { status: 409 })));
     await expect(setSubscription("weekly")).rejects.toMatchObject({ status: 409, message: code });
     await expect(cancelSubscription()).rejects.toMatchObject({ status: 409, message: code });
+  });
+});
+
+describe("agent connection requests with an expired session (#927)", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+    logout.mockReset();
+  });
+
+  it.each([
+    ["load", () => getAgentConnection("req-1")],
+    ["approve", () => approveAgentConnection("req-1", "read_only")],
+    ["deny", () => denyAgentConnection("req-1")],
+  ])("%s signs out with the way back to the same request", async (_name, run) => {
+    logout.mockRejectedValue(makeRedirectError());
+    global.fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 401 }));
+    await expect(run()).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
+    expect(logout).toHaveBeenCalledWith("expired", "/connect?request=req-1");
   });
 });
