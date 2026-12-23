@@ -59,9 +59,10 @@ modification notice.
 
 The Agent OpenAPI allowlist includes all three routes. Plain `GET /` returns
 service name, `agent_docs` and `agent_openapi` URLs; like `/health`, it uses the
-ordinary route declaration. The homepage footer links to `/llms.txt`, whose
-onboarding flow covers token creation, account discovery, owner-instructed
-subscription, optional questionnaire and entering an empty holdings book.
+ordinary route declaration. The homepage hero, signup page and footer link to
+`/llms.txt`, whose onboarding flow covers account creation, token creation,
+account discovery, owner-instructed subscription, optional questionnaire and
+entering an empty holdings book.
 
 ## Tokens and authentication
 
@@ -669,3 +670,4 @@ without a subscription check. Report section 4.4 links to the web page.
 - #877 (2026-11-12): Open snapshots, macro headlines and holdings to every active plan; add account, subscription, calendar and Agent discovery; synchronize four-locale entitlements.
 - #920 (2026-12-23): Allow Agent current-holdings reads, validation, writes and change history without a paid subscription (30-row cap retained); add the AI agent card to `/holdings`.
 - #921 (2026-12-23): Add everyday plain-word prompts to `/agent/guide`, add the trade-recording subsection to `agent.md` and `llms.txt`, and present agent-managed holdings first across public surfaces and `/holdings`.
+- #926 (2026-12-23): Expand `llms.txt` onboarding to cover account creation, post-signup questionnaire/email notes, token creation and the browser fallback, and add a pointer from `agent.md`.

@@ -79,6 +79,13 @@ describe("SignupForm", () => {
     expect(container.querySelector('altcha-widget')).toHaveAttribute("challengeurl", "/api/auth/signup/altcha-challenge");
   });
 
+  it("926 renders the signup Altcha widget with auto=onload and the existing challenge URL", () => {
+    const { container } = renderForm("");
+    const widget = container.querySelector("altcha-widget");
+    expect(widget).toHaveAttribute("challengeurl", "/api/auth/signup/altcha-challenge");
+    expect(widget).toHaveAttribute("auto", "onload");
+  });
+
   it("submits the invite token, email, password, and tos_accepted to the signup action", async () => {
     signup.mockResolvedValue({ error: null });
     const user = userEvent.setup();

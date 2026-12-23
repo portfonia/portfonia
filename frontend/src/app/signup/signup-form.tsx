@@ -136,7 +136,7 @@ export function SignupForm({
       </div>
 
       <Script src="/altcha.js" type="module" strategy="afterInteractive" />
-      <altcha-widget challengeurl="/api/auth/signup/altcha-challenge" name="altcha" />
+      <altcha-widget challengeurl="/api/auth/signup/altcha-challenge" name="altcha" auto="onload" />
       {inviteToken && state?.rejected && <Link href="/signup" className="text-sm underline">{t("signupWithoutInvite")}</Link>}
 
       {mismatch ? (

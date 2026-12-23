@@ -74,7 +74,9 @@
     "signupWithoutInvite": "不使用邀請連結註冊",
     "signupCaptchaRequired": "請完成驗證。",
     "signupHint": "還沒有帳戶？",
-    "signupLink": "註冊"
+    "signupLink": "註冊",
+    "signupAgentLead": "透過 AI 智能體註冊？",
+    "signupAgentLink": "AI 智能體操作說明"
   },
   "holdings": {
     "pageTitle": "持倉",
@@ -788,7 +790,9 @@
       "sub": "Portfonia 是一款軟體工具，持續追蹤新聞、總體經濟事件與企業動態，並將這些資訊對應到你輸入的持倉。",
       "security": "你的持倉，以及據此產生的每份報告，均在我們的資料庫中加密儲存。每次 AI 呼叫只會傳送該份報告所需的資料。",
       "ctaPrimary": "開始使用",
-      "ctaSecondary": "了解運作方式"
+      "ctaSecondary": "了解運作方式",
+      "agentLead": "正在使用 AI 智能體？它可以為您開立帳戶並保持持倉更新。",
+      "agentLink": "AI 智能體操作說明"
     },
     "how": {
       "heading": "運作方式",

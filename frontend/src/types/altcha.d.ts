@@ -11,6 +11,7 @@ declare module "react" {
       "altcha-widget": DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & {
         challengeurl?: string;
         name?: string;
+        auto?: "off" | "onfocus" | "onload" | "onsubmit";
         hidefooter?: boolean;
         hidelogo?: boolean;
       };
