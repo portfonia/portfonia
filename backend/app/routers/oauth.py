@@ -11,7 +11,7 @@ import unicodedata
 from datetime import UTC, datetime, timedelta
 from typing import Literal, cast
 from urllib.parse import unquote_plus, urlencode, urlsplit
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -38,6 +38,10 @@ _AUTHORIZE_IP_HOUR_LIMIT = 120
 _HOUR_TTL = 3600
 _MAX_STATE_LEN = 8192
 _LOCALHOST_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+# ASCII letters, digits, hyphens and dots only: Python and browsers can disagree
+# about where the host ends for characters such as a backslash, and the consent
+# page shows this host. Internationalized names arrive in their xn-- form.
+_HOST_RE = re.compile(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?")
 _CODE_CHALLENGE_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
 _CODE_VERIFIER_RE = re.compile(r"^[A-Za-z0-9._~-]{43,128}$")
 
@@ -74,7 +78,7 @@ def _hash_secret(value: str) -> str:
 def _validate_redirect_uri(uri: str) -> bool:
     if not uri or len(uri) > 2048:
         return False
-    if "#" in uri:
+    if "#" in uri or "\\" in uri:
         return False
     if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in uri):
         return False
@@ -92,7 +96,7 @@ def _validate_redirect_uri(uri: str) -> bool:
         return False
     scheme = parsed.scheme.lower()
     if scheme == "https":
-        return True
+        return _HOST_RE.fullmatch(hostname) is not None
     if scheme == "http":
         return hostname in _LOCALHOST_HOSTS
     return False
@@ -143,9 +147,8 @@ def _append_query(uri: str, params: dict[str, str | None]) -> str:
 
 
 def _matches_mcp_resource(resource: str) -> bool:
-    if "\x00" in resource:
-        return False
-    return resource.rstrip("/") == mcp_resource_url()
+    expected = mcp_resource_url()
+    return resource in (expected, f"{expected}/")
 
 
 def _parse_uuid(value: str | None) -> UUID | None:
@@ -296,7 +299,13 @@ def authorize(
     parsed_client_id = _parse_uuid(client_id)
     if parsed_client_id is None or not redirect_uri:
         return _oauth_error(400, "invalid_request", "Unknown client or redirect_uri.")
-    client = session.get(OAuthClient, parsed_client_id)
+    # A key-share lock keeps the daily cleanup from deleting this client before
+    # the request row that references it is stored.
+    client = session.scalar(
+        select(OAuthClient)
+        .where(OAuthClient.client_id == parsed_client_id)
+        .with_for_update(read=True, key_share=True)
+    )
     if client is None or not _redirect_uri_matches(client.redirect_uris, redirect_uri):
         return _oauth_error(400, "invalid_request", "Unknown client or redirect_uri.")
 
@@ -324,7 +333,9 @@ def authorize(
         return _redirect_err("invalid_target")
 
     now = _now_utc()
+    request_id = uuid4()
     oauth_req = OAuthRequest(
+        id=request_id,
         client_id=client.client_id,
         redirect_uri=redirect_uri,
         state=state,
@@ -335,7 +346,7 @@ def authorize(
     session.add(oauth_req)
     session.commit()
     return RedirectResponse(
-        url=_append_query(f"{web_base_url()}/connect", {"request": str(oauth_req.id)}),
+        url=_append_query(f"{web_base_url()}/connect", {"request": str(request_id)}),
         status_code=302,
         headers={"Cache-Control": "no-store"},
     )
@@ -429,13 +440,11 @@ def approve_agent_connection(
         {"action": "connect", "permission": body.permission},
         request,
     )
-    session.commit()
-    return ConnectionRedirectOut(
-        redirect_url=_append_query(
-            oauth_req.redirect_uri,
-            {"code": code, "state": oauth_req.state, "iss": api_base_url()},
-        )
+    redirect_url = _append_query(
+        oauth_req.redirect_uri, {"code": code, "state": oauth_req.state, "iss": api_base_url()}
     )
+    session.commit()
+    return ConnectionRedirectOut(redirect_url=redirect_url)
 
 
 @consent_router.post("/agent-connections/{request_id}/deny", response_model=ConnectionRedirectOut)
@@ -445,13 +454,12 @@ def deny_agent_connection(
 ) -> ConnectionRedirectOut:
     oauth_req, _client = _pending_request(session, request_id, for_update=True)
     oauth_req.used_at = _now_utc()
-    session.commit()
-    return ConnectionRedirectOut(
-        redirect_url=_append_query(
-            oauth_req.redirect_uri,
-            {"error": "access_denied", "state": oauth_req.state, "iss": api_base_url()},
-        )
+    redirect_url = _append_query(
+        oauth_req.redirect_uri,
+        {"error": "access_denied", "state": oauth_req.state, "iss": api_base_url()},
     )
+    session.commit()
+    return ConnectionRedirectOut(redirect_url=redirect_url)
 
 
 def _pkce_s256(verifier: str) -> str:
@@ -480,9 +488,14 @@ def _form_str(form: FormData, key: str) -> str | None:
     if len(values) != 1:
         return None
     val = values[0]
-    if not isinstance(val, str) or "\x00" in val:
+    if not isinstance(val, str) or not val or "\x00" in val:
         return None
     return val
+
+
+def _supplied(form: FormData, key: str) -> bool:
+    """RFC 6749 section 3.2: a parameter without a value counts as omitted."""
+    return any(value != "" for value in form.getlist(key))
 
 
 def _has_repeated_form_fields(form: FormData, keys: tuple[str, ...]) -> bool:
@@ -493,10 +506,30 @@ def _authenticate_client(
     request: Request,
     form: FormData,
     session: Session,
+) -> OAuthClient | JSONResponse:
+    """Return the client, or the RFC 6749 error for the failed authentication."""
+    header = request.headers.get("authorization", "")
+    uses_basic = header.partition(" ")[0].lower() == "basic"
+    if _has_repeated_form_fields(form, ("client_id", "client_secret")) or (
+        uses_basic and _supplied(form, "client_secret")
+    ):
+        return _oauth_error(400, "invalid_request", "Use one client authentication method.")
+    client = _verified_client(
+        _parse_basic_auth(header) if uses_basic else None, uses_basic, form, session
+    )
+    if client is None:
+        return _oauth_error(401, "invalid_client", "Client authentication failed.")
+    return client
+
+
+def _verified_client(
+    basic: tuple[str, str] | None,
+    uses_basic: bool,
+    form: FormData,
+    session: Session,
 ) -> OAuthClient | None:
-    if _has_repeated_form_fields(form, ("client_id", "client_secret")):
+    if uses_basic and basic is None:
         return None
-    basic = _parse_basic_auth(request.headers.get("authorization"))
     form_client_id = _form_str(form, "client_id")
     form_secret = _form_str(form, "client_secret")
 
@@ -547,8 +580,8 @@ def exchange_token(
     if form is None:
         return _oauth_error(400, "invalid_request", "Invalid form body.")
     client = _authenticate_client(request, form, session)
-    if client is None:
-        return _oauth_error(401, "invalid_client", "Client authentication failed.")
+    if isinstance(client, JSONResponse):
+        return client
 
     if _has_repeated_form_fields(
         form, ("grant_type", "resource", "code", "redirect_uri", "code_verifier")
@@ -559,9 +592,10 @@ def exchange_token(
     if grant_type != "authorization_code":
         return _oauth_error(400, "unsupported_grant_type", "Only authorization_code is supported.")
 
-    resource = _form_str(form, "resource")
-    if resource is not None and not _matches_mcp_resource(resource):
-        return _oauth_error(400, "invalid_target", "Invalid resource.")
+    if _supplied(form, "resource"):
+        resource = _form_str(form, "resource")
+        if resource is None or not _matches_mcp_resource(resource):
+            return _oauth_error(400, "invalid_target", "Invalid resource.")
 
     code = _form_str(form, "code")
     redirect_uri = _form_str(form, "redirect_uri")
@@ -638,8 +672,8 @@ def revoke_oauth_token(
     if form is None:
         return _oauth_error(400, "invalid_request", "Invalid form body.")
     client = _authenticate_client(request, form, session)
-    if client is None:
-        return _oauth_error(401, "invalid_client", "Client authentication failed.")
+    if isinstance(client, JSONResponse):
+        return client
 
     plaintext = _form_str(form, "token")
     if plaintext and plaintext.startswith("pfa_"):

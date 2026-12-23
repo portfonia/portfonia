@@ -102,6 +102,8 @@ def test_02_registration_rules(app_client: TestClient) -> None:
 
     # Invalid redirect URIs
     for bad_uri in (
+        "https://evil.example\\.chatgpt.com/cb",
+        "https://ex\u0430mple.com/cb",
         "javascript:alert(1)",
         "cursor://grok/callback",
         "http://example.com/callback",
@@ -473,6 +475,20 @@ def test_05_token_exchange_invalid_grants(app_client: TestClient, db_session: Se
         },
     )
     assert r.status_code == 400 and r.json()["error"] == "invalid_grant"
+
+    # An invalid resource, or two client authentication methods, leaves the code unused.
+    exchange = {
+        "grant_type": "authorization_code",
+        "client_id": str(reg["client_id"]),
+        "code": code1,
+        "redirect_uri": cb,
+        "code_verifier": verifier,
+    }
+    for bad_resource in ("https://other.example/mcp", f"{_api_base()}/mcp//", "\x00"):
+        r = app_client.post("/oauth/token", data={**exchange, "resource": bad_resource})
+        assert r.status_code == 400 and r.json()["error"] == "invalid_target"
+    r = app_client.post("/oauth/token", data={**exchange, "client_secret": "x"}, auth=("a", "b"))
+    assert r.status_code == 400 and r.json()["error"] == "invalid_request"
 
     # Different redirect_uri
     r = app_client.post(
