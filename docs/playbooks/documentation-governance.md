@@ -118,6 +118,15 @@ invitation emails and the invitation unsubscribe page have no `es` copy).
 3. During review, check the Design line against the diff and grep the same terms
    in the public files left untouched by the diff to identify missed updates.
 
+### Holdings entry order
+
+When presenting ways to enter or update holdings, use this order everywhere:
+(1) your AI agent, (2) editing rows on the web, and (3) file upload, described
+as bulk import. Do not label file upload "advanced", because Advanced is a plan
+name and the label would suggest that import needs that plan. This order applies
+to every surface in the inventory above, the README, and the signed-in
+`/holdings` page.
+
 ### Sample data and provenance
 
 Public sample figures trace to real market data, a product formula, or a verified

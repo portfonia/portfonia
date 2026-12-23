@@ -22,6 +22,14 @@ export default async function AgentGuidePage() {
         <p className="mt-3 text-sm leading-relaxed text-foreground/80">{copy.how}</p>
       </section>
       <section>
+        <h2 className="font-serif text-xl">{copy.dailyHeading}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-foreground/80">{copy.dailyIntro}</p>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-foreground/80">
+          {copy.dailyPrompts.map(prompt => <li key={prompt}>&ldquo;{prompt}&rdquo;</li>)}
+        </ul>
+        <p className="mt-3 text-sm leading-relaxed text-foreground/80">{copy.dailyRule}</p>
+      </section>
+      <section>
         <h2 className="font-serif text-xl">{copy.runHeading}</h2>
         <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-foreground/80">
           {copy.steps.map(step => <li key={step}>{step}</li>)}
