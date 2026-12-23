@@ -82,6 +82,9 @@ describe("927 /connect consent page", () => {
 
     await waitFor(() => expect(mocks.approveAgentConnection).toHaveBeenCalledWith("req-1", "read_only"));
     expect(mocks.assign).toHaveBeenCalledWith("https://agent.example/cb?code=abc&state=s1");
+    // pending stays set while the browser leaves the page
+    expect(writeRadio).toBeDisabled();
+    expect(readRadio).toBeDisabled();
   });
 
   it("calls deny on cancel and navigates to the returned URL", async () => {

@@ -99,16 +99,18 @@ export async function signup(
   // credentials so sign-up is one step for the user, not two.
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  // Only the consent page itself, so no other path can skip onboarding.
+  const next = safeNext(formData.get("next"));
+  const connectTarget = /^\/connect\/?(?:\?|$)/.test(next) ? next : null;
   if (error) {
-    redirect("/login");
+    redirect(connectTarget ? `/login?next=${encodeURIComponent(connectTarget)}` : "/login");
   }
 
   // Onboarding entry point (Ring 1-Onboarding.md §2.1): the ONLY place
   // mode="onboarding" is ever triggered from, except returning to /connect
   // during an agent connection flow (#927).
-  const target = safeNext(formData.get("next"));
-  if (target === "/connect" || target.startsWith("/connect?") || target.startsWith("/connect/")) {
-    redirect(target);
+  if (connectTarget) {
+    redirect(connectTarget);
   }
   redirect("/questionnaire?onboarding=1");
 }

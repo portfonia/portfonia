@@ -122,7 +122,7 @@ export function ConnectBody({ requestId }: { requestId: string }) {
         </p>
       </div>
 
-      <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
+      <fieldset disabled={pending} className="flex flex-col gap-4 rounded-lg border border-border p-4">
         <div className="flex flex-col gap-1">
           <label className="flex items-center gap-2.5 text-sm">
             <input
