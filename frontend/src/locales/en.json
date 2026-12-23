@@ -791,7 +791,7 @@
       "security": "Your holdings, and every report built from them, are encrypted in our database. Each AI call carries only what that report needs.",
       "ctaPrimary": "Get started",
       "ctaSecondary": "See how it works",
-      "agentLead": "Using an AI agent? It can open your account and keep your holdings up to date.",
+      "agentLead": "Using an AI agent? It can create your account and keep your holdings up to date.",
       "agentLink": "Instructions for AI agents"
     },
     "how": {
