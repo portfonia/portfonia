@@ -206,10 +206,11 @@ after the intro and above section 1. The Pricing document text stays authoritati
      holding-related headlines, and Jade additionally provides headline
      summaries and included article text for holdings and macro themes.
      Report history is available to AI agents on every plan. Saved holding
-     rows, including cash and watched rows, are limited to 30 on Weekly and
+     rows, including cash and watched rows, are limited to 30 without a
+     subscription or on Weekly and
      Mon / Wed / Fri, 50 while Advanced is active, and 100 while Jade is
-     active. Every active plan also supports reading and managing current
-     holdings through your own agent; changes require a holdings-write
+     active. Reading and managing current holdings through your own agent
+     works with or without a subscription; changes require a holdings-write
      token. Advanced and Jade agents can also read technical position.
 2. **Included in every plan**
    - Holdings management through your own AI agent, row-level editing on the web, and file import from CSV, Excel, Markdown or plain text.
