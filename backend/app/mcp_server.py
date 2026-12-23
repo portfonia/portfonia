@@ -328,8 +328,15 @@ class _McpAsgiApp:
             )
             await resp(scope, receive, send)
             return
-        mcp.streamable_http_app()
-        await mcp.session_manager.handle_request(scope, receive, send)
+        manager = mcp._session_manager
+        if manager is None:
+            resp = JSONResponse(
+                status_code=503,
+                content={"detail": "temporarily unavailable"},
+            )
+            await resp(scope, receive, send)
+            return
+        await manager.handle_request(scope, receive, send)
 
 
 mcp_asgi_app = _McpAsgiApp()

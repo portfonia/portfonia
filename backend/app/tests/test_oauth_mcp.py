@@ -63,12 +63,12 @@ def test_01_metadata_documents(app_client: TestClient) -> None:
 
 
 def test_02_registration_rules(app_client: TestClient) -> None:
-    # Public client gets no secret
+    # Public client gets no secret; Unicode C-category chars stripped and whitespace collapsed
     pub = app_client.post(
         "/oauth/register",
         json={
             "redirect_uris": ["https://client.example/callback"],
-            "client_name": "Public\x00 Agent",
+            "client_name": "Public\x00\u202e\u200b   Agent\tName",
             "token_endpoint_auth_method": "none",
             "scope": "openid profile email offline_access",
             "grant_types": ["authorization_code"],
@@ -80,7 +80,7 @@ def test_02_registration_rules(app_client: TestClient) -> None:
     assert pub_body["client_id"]
     assert "client_secret" not in pub_body
     assert pub_body["token_endpoint_auth_method"] == "none"
-    assert pub_body["client_name"] == "Public Agent"
+    assert pub_body["client_name"] == "Public Agent Name"
 
     # Default auth method is client_secret_basic and returns a secret
     priv = app_client.post(
@@ -90,7 +90,6 @@ def test_02_registration_rules(app_client: TestClient) -> None:
                 "http://localhost:8080/cb",
                 "http://127.0.0.1:8080/cb",
                 "http://[::1]:8080/cb",
-                "cursor://grok/callback",
             ],
             "grant_types": ["authorization_code", "refresh_token"],
         },
@@ -104,6 +103,7 @@ def test_02_registration_rules(app_client: TestClient) -> None:
     # Invalid redirect URIs
     for bad_uri in (
         "javascript:alert(1)",
+        "cursor://grok/callback",
         "http://example.com/callback",
         "https://example.com/callback#frag",
         "https://user:pass@example.com/callback",
@@ -236,6 +236,53 @@ def test_03_authorize_validation_and_long_state(
     assert stored is not None
     assert stored.state == long_state
     assert (stored.expires_at - stored.created_at).total_seconds() == 3600
+
+    # RFC 8252 section 7.3: loopback http port may differ; host/path/https port must match
+    loop_reg = _register(app_client, redirect_uri="http://127.0.0.1:12345/callback")
+    loop_cid = str(loop_reg["client_id"])
+    loop_ok = app_client.get(
+        "/oauth/authorize",
+        params={
+            "client_id": loop_cid,
+            "redirect_uri": "http://127.0.0.1:54321/callback",
+            "response_type": "code",
+            "code_challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+            "code_challenge_method": "S256",
+        },
+        follow_redirects=False,
+    )
+    assert loop_ok.status_code == 302
+    for bad_cb in (
+        "http://localhost:54321/callback",
+        "http://127.0.0.1:54321/other",
+    ):
+        bad_loop = app_client.get(
+            "/oauth/authorize",
+            params={
+                "client_id": loop_cid,
+                "redirect_uri": bad_cb,
+                "response_type": "code",
+                "code_challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+                "code_challenge_method": "S256",
+            },
+            follow_redirects=False,
+        )
+        assert bad_loop.status_code == 400
+        assert "location" not in bad_loop.headers
+
+    bad_https_port = app_client.get(
+        "/oauth/authorize",
+        params={
+            "client_id": client_id,
+            "redirect_uri": "https://client.example:8443/cb",
+            "response_type": "code",
+            "code_challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+            "code_challenge_method": "S256",
+        },
+        follow_redirects=False,
+    )
+    assert bad_https_port.status_code == 400
+    assert "location" not in bad_https_port.headers
 
 
 def _pkce_pair(verifier: str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") -> tuple[str, str]:

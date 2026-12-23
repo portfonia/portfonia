@@ -6,6 +6,7 @@ import base64
 import hashlib
 import hmac
 import secrets
+import unicodedata
 from datetime import timedelta
 from typing import Literal, cast
 from urllib.parse import parse_qsl, unquote_plus, urlencode, urlsplit, urlunsplit
@@ -76,17 +77,50 @@ def _validate_redirect_uri(uri: str) -> bool:
         return bool(parsed.hostname)
     if scheme == "http":
         return parsed.hostname in _LOCALHOST_HOSTS
-    return scheme == "cursor"
+    return False
+
+
+def _redirect_uri_matches(registered_uris: list[str], candidate: str) -> bool:
+    if candidate in registered_uris:
+        return True
+    try:
+        cand = urlsplit(candidate)
+    except ValueError:
+        return False
+    if (
+        cand.scheme.lower() != "http"
+        or cand.hostname not in _LOCALHOST_HOSTS
+        or cand.fragment
+        or cand.username is not None
+        or cand.password is not None
+    ):
+        return False
+    for registered in registered_uris:
+        try:
+            reg = urlsplit(registered)
+        except ValueError:
+            continue
+        if (
+            reg.scheme.lower() == "http"
+            and reg.hostname == cand.hostname
+            and reg.path == cand.path
+            and reg.query == cand.query
+        ):
+            return True
+    return False
 
 
 def _sanitize_client_name(raw_name: object, first_redirect_uri: str) -> str:
     if isinstance(raw_name, str):
-        cleaned = "".join(ch for ch in raw_name if ord(ch) >= 0x20 and ord(ch) != 0x7F).strip()
-        if cleaned:
-            return cleaned[:50]
+        filtered = "".join(
+            " " if ch.isspace() else ch
+            for ch in raw_name
+            if ch.isspace() or not unicodedata.category(ch).startswith("C")
+        )
+        collapsed = " ".join(filtered.split())
+        if collapsed:
+            return collapsed[:50]
     parsed = urlsplit(first_redirect_uri)
-    if parsed.scheme.lower() == "cursor":
-        return "cursor"
     return (parsed.hostname or "agent")[:50]
 
 
@@ -120,9 +154,21 @@ def authorization_server_metadata() -> dict[str, object]:
     }
 
 
+async def _read_json_body(request: Request) -> object:
+    try:
+        return await request.json()
+    except Exception:
+        return None
+
+
+async def _read_form_body(request: Request) -> FormData:
+    return await request.form()
+
+
 @public_router.post("/oauth/register")
-async def register_client(
+def register_client(
     request: Request,
+    payload: object = Depends(_read_json_body),
     session: Session = Depends(get_session),
 ) -> JSONResponse:
     _enforce_ip(
@@ -131,9 +177,7 @@ async def register_client(
         ((_REGISTER_IP_HOUR_LIMIT, _HOUR_TTL),),
         scope="oauth-register",
     )
-    try:
-        payload = await request.json()
-    except Exception:
+    if payload is None:
         return _oauth_error(400, "invalid_client_metadata", "Invalid JSON body.")
     if not isinstance(payload, dict):
         return _oauth_error(400, "invalid_client_metadata", "Expected a JSON object.")
@@ -240,7 +284,7 @@ def authorize(
     if parsed_client_id is None or not redirect_uri:
         return _oauth_error(400, "invalid_request", "Unknown client or redirect_uri.")
     client = session.get(OAuthClient, parsed_client_id)
-    if client is None or redirect_uri not in client.redirect_uris:
+    if client is None or not _redirect_uri_matches(client.redirect_uris, redirect_uri):
         return _oauth_error(400, "invalid_request", "Unknown client or redirect_uri.")
 
     api = api_base_url()
@@ -293,10 +337,7 @@ class ConnectionRedirectOut(BaseModel):
 
 
 def _redirect_host(uri: str) -> str:
-    parsed = urlsplit(uri)
-    if parsed.scheme.lower() == "cursor":
-        return "cursor"
-    return parsed.hostname or ""
+    return urlsplit(uri).hostname or ""
 
 
 def _pending_request(
@@ -461,11 +502,11 @@ def _authenticate_client(
 
 
 @public_router.post("/oauth/token")
-async def exchange_token(
+def exchange_token(
     request: Request,
+    form: FormData = Depends(_read_form_body),
     session: Session = Depends(get_session),
 ) -> JSONResponse:
-    form = await request.form()
     client = _authenticate_client(request, form, session)
     if client is None:
         return _oauth_error(401, "invalid_client", "Client authentication failed.")
@@ -542,11 +583,11 @@ async def exchange_token(
 
 
 @public_router.post("/oauth/revoke")
-async def revoke_oauth_token(
+def revoke_oauth_token(
     request: Request,
+    form: FormData = Depends(_read_form_body),
     session: Session = Depends(get_session),
 ) -> JSONResponse:
-    form = await request.form()
     client = _authenticate_client(request, form, session)
     if client is None:
         return _oauth_error(401, "invalid_client", "Client authentication failed.")

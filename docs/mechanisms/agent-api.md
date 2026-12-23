@@ -686,11 +686,12 @@ as SHA-256 hashes and compared with `hmac.compare_digest`.
 - `GET /.well-known/oauth-authorization-server`
 - `POST /oauth/register` (60/hour/IP; supports `none`, `client_secret_post`
   and `client_secret_basic`; ignores unknown fields, grant types and scopes;
-  allows `https` with host, `http` on loopback only, and `cursor://`)
-- `GET /oauth/authorize` (120/hour/IP; exact registered `redirect_uri`,
-  `response_type=code`, `S256` challenge, optional `resource` matching
-  `{APP_BASE_URL}/mcp`, `state` up to 8,192 characters; redirects to
-  `{FRONTEND_URL}/connect?request=<id>`)
+  allows `https` with host and `http` on loopback only; strips Unicode
+  control/format characters and collapses whitespace in `client_name`)
+- `GET /oauth/authorize` (120/hour/IP; exact registered `redirect_uri` except
+  RFC 8252 section 7.3 loopback `http` port variation, `response_type=code`,
+  `S256` challenge, optional `resource` matching `{APP_BASE_URL}/mcp`, `state`
+  up to 8,192 characters; redirects to `{FRONTEND_URL}/connect?request=<id>`)
 - `POST /oauth/token` (`authorization_code` only; single conditional update
   consumes the 5-minute code; re-checks the five-active-token cap via
   `api_tokens.active_token_count`; issues a `pfa_` token with no `expires_in`
@@ -704,9 +705,9 @@ as SHA-256 hashes and compared with `hmac.compare_digest`.
 
 `app/mcp_server.py` mounts a stateless JSON-response `FastMCP` server
 (`mcp==1.30.0`) at exact path `/mcp` with DNS-rebinding protection allowing
-the API host, `localhost` and `127.0.0.1`. `app/main.py` runs its session
-manager in the FastAPI lifespan and suppresses `mcp` and `uvicorn.access` INFO
-logs alongside `httpx` and `httpcore`. Every `/mcp` request requires an active
+the API host, `localhost` and `127.0.0.1`. `app/main.py` runs its session manager in the FastAPI lifespan and suppresses
+`mcp` INFO logs alongside `httpx` and `httpcore`. Without a running lifespan,
+`/mcp` returns 503. Every `/mcp` request requires an active
 `pfa_` bearer token (returning 401 with `WWW-Authenticate` pointing to the
 protected-resource metadata otherwise). Ten tools call `/agent/v1/*` inside
 the process via `httpx.ASGITransport` with the caller's bearer token, IP and
