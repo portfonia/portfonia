@@ -69,10 +69,17 @@ Portfonia runs PostgreSQL 16 and Redis as backing services (either via Docker Co
    EOF
    ```
 
-7. Start PostgreSQL and Redis (skip this step if you already run native PostgreSQL 16 and Redis):
+7. Start PostgreSQL and Redis with Docker:
 
    ```bash
    make infra-up
+   ```
+
+   If you run them natively instead, skip that command and create the role and database that `.env.local` names. The backend tests create their own databases, so the role needs `CREATEDB`:
+
+   ```bash
+   psql -d postgres -c "CREATE ROLE portfonia LOGIN CREATEDB PASSWORD '<DB_PASSWORD>'"
+   psql -d postgres -c "CREATE DATABASE portfonia_dev OWNER portfonia"
    ```
 
 8. Apply database migrations:
