@@ -11,6 +11,26 @@ Authorization: Bearer pfa_...
 
 If the user has no account yet, follow [Onboarding a new user](https://portfonia.com/llms.txt).
 
+## Connect through MCP
+
+MCP server address: `https://api.portfonia.com/mcp`.
+OAuth discovery metadata: `https://api.portfonia.com/.well-known/oauth-protected-resource/mcp`
+(authorization server metadata at `https://api.portfonia.com/.well-known/oauth-authorization-server`).
+A personal `pfa_` API token also works directly as a `Bearer` token at `/mcp`.
+
+Available tools:
+
+- `get_holdings` (read-only): `GET /agent/v1/holdings`
+- `add_holding` (write): `POST /agent/v1/holdings`
+- `update_holding` (write): `PATCH /agent/v1/holdings/{holding_id}`
+- `remove_holding` (write, destructive): `DELETE /agent/v1/holdings/{holding_id}`
+- `get_news` (read-only): `GET /agent/v1/intel`
+- `list_reports` (read-only): `GET /agent/v1/reports`
+- `get_calendar` (read-only): `GET /agent/v1/calendar`
+- `get_technical_position` (read-only): `GET /agent/v1/technical`
+- `run_risk_tool` (read-only): `GET /agent/v1/jade/{tool}`
+- `get_account` (read-only): `GET /agent/v1/account`
+
 Personal tokens authenticate only `/agent/v1/*`. Browser session JWTs do
 not authenticate these endpoints. All endpoints share the authentication,
 limits and request audit described below. No request generates a report,

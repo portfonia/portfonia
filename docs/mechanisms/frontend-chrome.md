@@ -745,3 +745,4 @@ Origin: #831's technical chart shipped with Recharts defaults because this conve
 
 - #877 (2026-11-12): The homepage footer adds the localized "For AI agents" link to `/llms.txt`. The public Agent guide describes holdings management on every active plan and Basic/Advanced/Jade caps of 30/50/100; Agent copy describes all-plan subscription and holdings management.
 - #926 (2026-12-23): Add localized pointers linking to `/llms.txt` under the homepage hero buttons (`home.hero.agentLead`/`agentLink`) and under the signup heading block (`auth.signupAgentLead`/`signupAgentLink`); the footer link stays.
+- #927 (2026-12-23): Added the noindex `/connect` consent page with `Content-Security-Policy: frame-ancestors 'none'`, showed `MCP_URL` (`https://api.portfonia.com/mcp`) on `/agent` and `/agent/guide`, and moved `home.hero.agentLink` into the hero button row.

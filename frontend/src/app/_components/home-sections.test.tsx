@@ -734,3 +734,15 @@ it.each(LOCALES)("926 links agents to /llms.txt from the %s homepage hero separa
   expect(footerLink).not.toBeNull();
   expect(heroLink).not.toBe(footerLink);
 });
+
+it("927 places the homepage hero link to /llms.txt inside the same row as the two buttons", () => {
+  const { container } = render(<LocaleProvider routeLocale="en"><HomeSections /></LocaleProvider>);
+  const primary = container.querySelector('#top a[href="/holdings"]');
+  const secondary = container.querySelector('#top a[href="#how"]');
+  const heroLink = container.querySelector('#top a[href="/llms.txt"]');
+  expect(primary).not.toBeNull();
+  expect(secondary).not.toBeNull();
+  expect(heroLink).not.toBeNull();
+  expect(heroLink?.parentElement).toBe(primary?.parentElement);
+  expect(secondary?.parentElement).toBe(primary?.parentElement);
+});

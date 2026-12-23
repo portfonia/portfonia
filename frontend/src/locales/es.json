@@ -81,7 +81,7 @@
   "holdings": {
     "pageTitle": "Posiciones",
     "pageSubtitle": "Deje que su agente de IA mantenga sus posiciones actualizadas, edítelas usted mismo o importe un archivo.",
-    "capNote": "Las filas guardadas tienen un límite según el plan: 30 en Basic, 50 mientras Advanced está activo y 100 mientras Jade está activo. El efectivo y las posiciones en observación cuentan. Las filas que ya superan el límite se conservan; elimínelas o reemplácelas hasta quedar dentro del límite antes de añadir más.",
+    "capNote": "Las filas guardadas tienen un límite según el plan: 30 sin suscripción o en Basic, 50 mientras Advanced está activo y 100 mientras Jade está activo. El efectivo y las posiciones en observación cuentan. Las filas que ya superan el límite se conservan; elimínelas o reemplácelas hasta quedar dentro del límite antes de añadir más.",
     "errorHoldingCap": "Este guardado superaría el límite de posiciones de su plan. Elimine filas o reemplace el conjunto por uno más pequeño e inténtelo de nuevo. Las filas existentes se conservaron.",
     "viewPortfolioLink": "Ver resumen de la cartera",
     "currentHeading": "Posiciones actuales",
@@ -89,8 +89,8 @@
     "exportButton": "Exportar posiciones actuales",
     "downloadTemplate": "Descargar plantilla",
     "agentCardTitle": "Deje que su agente de IA gestione sus posiciones",
-    "agentCardBody": "No se requiere suscripción. Cree un token de escritura de posiciones y proporcione a su agente el token y https://portfonia.com/llms.txt. Podrá ingresar sus posiciones y mantenerlas actualizadas.",
-    "agentCardCreate": "Crear un token",
+    "agentCardBody": "No se requiere suscripción. Añada Portfonia como conector en su agente, inicie sesión y elija Permitir. Podrá ingresar sus posiciones y mantenerlas actualizadas.",
+    "agentCardCreate": "Conectar un agente",
     "agentCardGuide": "Cómo funciona",
     "uploadHeading": "Importación masiva desde un archivo",
     "uploadHint": "Formatos: .md, .txt, .csv, .xlsx, .xls. Una hoja por archivo de Excel. Agregue .HK para símbolos de Hong Kong, .SS / .SZ para acciones A, .L para Reino Unido, .AS / .PA / .DE para Europa, .T para Japón, .KS / .KQ para Corea; los símbolos de EE. UU. no necesitan sufijo. Fondos públicos chinos: ingrese el código de 6 dígitos.",
@@ -1426,7 +1426,7 @@
         {
           "heading": "7. Acceso de agentes de IA",
           "body": [
-            "Si crea un token de API, almacenamos su hash irreversible, su nombre, su permiso (solo lectura o escritura de posiciones) y las fechas de creación, vencimiento y último uso. Cada solicitud registra hora, token, endpoint y fechas solicitadas, resultado, IP y User-Agent del solicitante. Conservamos estos registros 90 días para proteger su cuenta y detectar uso indebido. Cada solicitud de escritura de posiciones exitosa del agente, incluso sin cambios, puede generar un aviso diario separado. Solo la creación mediante POST usa una clave de idempotencia, y un reintento dentro de 24 horas devuelve el resultado original; estos resultados se almacenan cifrados, y la auditoría no guarda cuerpos de solicitudes ni claves de idempotencia. Los datos de la API se entregan al agente que usted elige; usted controla cómo los almacena o usa ese agente. Una escritura del agente o una carga de archivo que reduzca considerablemente las filas de posiciones o cambie su valor total puede generar una alerta por correo separada, como máximo una por fecha de la escritura en hora del Este.",
+            "Si crea un token de API, almacenamos su hash irreversible, su nombre, su permiso (solo lectura o escritura de posiciones) y las fechas de creación, vencimiento y último uso. Cada solicitud registra hora, token, endpoint y fechas solicitadas, resultado, IP y User-Agent del solicitante. Conservamos estos registros 90 días para proteger su cuenta y detectar uso indebido. Cada solicitud de escritura de posiciones exitosa del agente, incluso sin cambios, puede generar un aviso diario separado. Solo la creación mediante POST usa una clave de idempotencia, y un reintento dentro de 24 horas devuelve el resultado original; estos resultados se almacenan cifrados, y la auditoría no guarda cuerpos de solicitudes ni claves de idempotencia. Los datos de la API se entregan al agente que usted elige; usted controla cómo los almacena o usa ese agente. Una escritura del agente o una carga de archivo que reduzca considerablemente las filas de posiciones o cambie su valor total puede generar una alerta por correo separada, como máximo una por fecha de la escritura en hora del Este. Si conecta un agente iniciando sesión y permitiendo el acceso, también almacenamos el nombre y la dirección de retorno que registró la plataforma del agente.",
             "El historial de cambios de las posiciones realizados desde la web, una carga de archivo, un agente o una restauración se almacena cifrado durante 30 días. Puede verlo en la web; su agente puede leerlo con o sin suscripción activa. Las lecturas correctas de las posiciones actuales, su historial de cambios, las instantáneas y los resultados de riesgo de Jade comparten como máximo un aviso de acceso por día en hora del Este."
           ]
         },
@@ -1604,6 +1604,8 @@
   },
   "agent": {
     "title": "Agente de IA",
+    "connectTitle": "Conecte su agente",
+    "connectBody": "En la configuración de su agente, añada un conector personalizado. Algunos agentes lo llaman aplicación personalizada o servidor MCP. Use esta dirección, luego inicie sesión y elija Permitir. No necesita un token y puede crear su cuenta en la misma ventana.",
     "intro": "Su propio agente de IA puede leer informes y gestionar posiciones actuales mediante un token de API personal, con o sin suscripción. Todos los planes activos agregan instantáneas diarias y titulares macroeconómicos; Advanced agrega titulares de posiciones y situación técnica, y Jade agrega información completa y cinco herramientas de riesgo. Con un token de escritura de posiciones, su agente puede gestionar posiciones actuales sin suscripción y suscribirse o cambiar de plan con su saldo de créditos. Los tokens nuevos son de solo lectura de forma predeterminada.",
     "limitsTitle": "Límites de acceso y avisos",
     "limits": "Los límites combinan todos sus tokens. POST/PUT/PATCH/DELETE de una sola posición comparten 30 solicitudes por minuto y 100 por hora; la solicitud 31 bloquea todo el acceso de agentes durante 15 minutos. Las demás llamadas, incluidas GET, PUT completo y validación, permiten 20 por endpoint por hora y 10 entre endpoints por minuto; la solicitud 11 bloquea el acceso 15 minutos. Un rechazo devuelve Retry-After.",
@@ -2694,7 +2696,9 @@
     "title": "Automatice la actualización de sus posiciones con su propio agente",
     "whatHeading": "Qué hace el flujo",
     "what": "Con o sin suscripción, su propio agente puede convertir una exportación de posiciones de una institución en una cartera actualizada en Portfonia. Comprueba la fuente, lee la cartera, prepara y valida cambios, los guarda y consulta el historial. Su agente y sus herramientas gestionan el acceso a la institución, las exportaciones y la programación. Portfonia no inicia sesión en instituciones, descarga estados de cuenta ni programa estas ejecuciones; guarda y actualiza registros de posiciones y no ejecuta operaciones bursátiles.",
-    "howHeading": "Configuración inicial",
+    "connectHeading": "Forma más sencilla: conectar y permitir",
+    "connectBody": "En la configuración de su agente, añada un conector personalizado. Algunos agentes lo llaman aplicación personalizada o servidor MCP. Use esta dirección, luego inicie sesión y elija Permitir. No necesita un token y puede crear su cuenta en la misma ventana.",
+    "howHeading": "Configuración inicial con un token",
     "how": "En la página Agente de IA, cree un token de escritura de posiciones para un agente que las actualice, o un token de solo lectura para uno que únicamente lea. Entregue al agente el token y https://portfonia.com/llms.txt. Primero llama a GET /agent/v1/token (Verificar los permisos del token). Un agente que actualiza se detiene si capabilities.holdings_write es false; uno de solo lectura se detiene si capabilities.holdings_read es false.",
     "dailyHeading": "Actualizaciones cotidianas en lenguaje sencillo",
     "dailyIntro": "Indique a su agente qué cambió. Por ejemplo:",
@@ -2767,5 +2771,19 @@
     "signOff": "Gracias por su confianza. — El equipo de Portfonia, 6 de diciembre de 2026 (ET)",
     "dontShowAgain": "No volver a mostrar",
     "acknowledge": "Entendido"
+  },
+  "connect": {
+    "title": "Conectar {client} a Portfonia",
+    "intro": "Esto permite que {client} use su cuenta de Portfonia hasta que la desconecte.",
+    "permissionWrite": "Leer y gestionar mis posiciones",
+    "permissionWriteNote": "Puede añadir, modificar y eliminar posiciones, leer los informes, las noticias y los resultados de riesgo incluidos en su plan, y cambiar su plan con créditos ya disponibles en su cuenta. No puede ver su contraseña, ingresar dinero ni operar.",
+    "permissionRead": "Solo lectura",
+    "hostNotice": "El acceso se dirige a: {host}. Continúe solo si inició esto desde su agente.",
+    "allow": "Permitir",
+    "cancel": "Cancelar",
+    "disconnectNote": "Puede desconectarlo en cualquier momento en la página de Agente de IA.",
+    "loading": "Cargando...",
+    "expired": "Esta solicitud ha caducado. Vuelva a empezar desde su agente.",
+    "agentPageLink": "Ir a la página de Agente de IA"
   }
 }

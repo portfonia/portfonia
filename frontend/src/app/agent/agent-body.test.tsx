@@ -149,3 +149,8 @@ it("895 renders subscription-independent account, subscription and calendar endp
     expect(screen.getByText(path)).toBeInTheDocument();
   }
 });
+
+it.each(Object.keys(catalogs) as Locale[])("927 shows the MCP address on /agent in %s", (locale) => {
+  render(<NextIntlClientProvider locale={locale} messages={catalogs[locale]}><AgentBody /></NextIntlClientProvider>);
+  expect(screen.getByText("https://api.portfonia.com/mcp")).toBeInTheDocument();
+});

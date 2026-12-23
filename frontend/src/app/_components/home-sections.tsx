@@ -82,12 +82,12 @@ export function HomeSections() {
             <a href="#how" className="rounded-md border border-border px-6 py-3 text-sm font-semibold">
               {t.hero.ctaSecondary} →
             </a>
-          </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            {t.hero.agentLead}{" "}
-            <Link href="/llms.txt" className="underline underline-offset-2 hover:text-foreground/70">
+            <Link href="/llms.txt" className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground/70">
               {t.hero.agentLink}
             </Link>
+          </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            {t.hero.agentLead}
           </p>
         </div>
       </section>

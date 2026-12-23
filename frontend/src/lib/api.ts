@@ -967,6 +967,50 @@ export async function revokeApiToken(id: string): Promise<void> {
   if (!response.ok) await throwOnHttpError(response);
 }
 
+export interface AgentConnectionInfo {
+  client_name: string;
+  redirect_host: string;
+}
+
+export interface AgentConnectionRedirect {
+  redirect_url: string;
+}
+
+export async function getAgentConnection(requestId: string): Promise<AgentConnectionInfo> {
+  const response = await fetch(`/api/me/agent-connections/${encodeURIComponent(requestId)}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) await throwOnHttpError(response);
+  return response.json() as Promise<AgentConnectionInfo>;
+}
+
+export async function approveAgentConnection(
+  requestId: string,
+  permission: ApiTokenPermission,
+): Promise<AgentConnectionRedirect> {
+  const response = await fetch(
+    `/api/me/agent-connections/${encodeURIComponent(requestId)}/approve`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ permission }),
+    },
+  );
+  if (!response.ok) await throwOnHttpError(response);
+  return response.json() as Promise<AgentConnectionRedirect>;
+}
+
+export async function denyAgentConnection(
+  requestId: string,
+): Promise<AgentConnectionRedirect> {
+  const response = await fetch(
+    `/api/me/agent-connections/${encodeURIComponent(requestId)}/deny`,
+    { method: "POST" },
+  );
+  if (!response.ok) await throwOnHttpError(response);
+  return response.json() as Promise<AgentConnectionRedirect>;
+}
+
 
 export async function setJadeCadence(cadence: BriefingPlan): Promise<Subscription> {
   const res = await fetch("/api/me/jade/cadence", {

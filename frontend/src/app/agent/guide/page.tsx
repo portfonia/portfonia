@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { catalogs } from "@/locales";
+import { MCP_URL } from "@/lib/agent";
 import { buildPageMetadata } from "@/lib/seo";
 import { getRouteLocale } from "@/lib/seo-server";
 
@@ -16,6 +17,11 @@ export default async function AgentGuidePage() {
       <section>
         <h2 className="font-serif text-xl">{copy.whatHeading}</h2>
         <p className="mt-3 text-sm leading-relaxed text-foreground/80">{copy.what}</p>
+      </section>
+      <section>
+        <h2 className="font-serif text-xl">{copy.connectHeading}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-foreground/80">{copy.connectBody}</p>
+        <code className="mt-3 block break-all select-all rounded bg-muted px-3 py-2 text-sm">{MCP_URL}</code>
       </section>
       <section>
         <h2 className="font-serif text-xl">{copy.howHeading}</h2>

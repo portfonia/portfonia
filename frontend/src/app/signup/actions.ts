@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 import { catalogs, DEFAULT_LOCALE, isLocale, type Locale } from "@/locales";
 
@@ -103,6 +104,11 @@ export async function signup(
   }
 
   // Onboarding entry point (Ring 1-Onboarding.md §2.1): the ONLY place
-  // mode="onboarding" is ever triggered from.
+  // mode="onboarding" is ever triggered from, except returning to /connect
+  // during an agent connection flow (#927).
+  const target = safeNext(formData.get("next"));
+  if (target === "/connect" || target.startsWith("/connect?") || target.startsWith("/connect/")) {
+    redirect(target);
+  }
   redirect("/questionnaire?onboarding=1");
 }

@@ -15,9 +15,11 @@ import { signup, type SignupState } from "./actions";
 export function SignupForm({
   inviteToken,
   lockedEmail,
+  next,
 }: {
   inviteToken: string;
   lockedEmail: string | null;
+  next?: string;
 }) {
   const t = useTranslations("auth");
   const { locale } = useLocale();
@@ -72,6 +74,7 @@ export function SignupForm({
       className="mx-auto flex max-w-sm flex-col gap-4"
     >
       <input type="hidden" name="invite_token" value={inviteToken} />
+      <input type="hidden" name="next" value={next ?? ""} />
       {/* See login-form.tsx: the signup Server Action needs the visitor's
           locale and has no other way to get it. */}
       <input type="hidden" name="locale" value={locale} />
