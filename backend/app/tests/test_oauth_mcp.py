@@ -237,7 +237,33 @@ def test_03_authorize_validation_and_long_state(
     assert stored.state == long_state
     assert (stored.expires_at - stored.created_at).total_seconds() == 3600
 
-    # RFC 8252 section 7.3: loopback http port may differ; host/path/https port must match
+    # 3000-char state returned unchanged in final redirect after approval
+    seed_user(db_session, TEST_USER_ID)
+    db_session.commit()
+    approve_resp = app_client.post(
+        f"/me/agent-connections/{req_id}/approve", json={"permission": "read_only"}
+    )
+    assert approve_resp.status_code == 200
+    final_qs = parse_qs(urlsplit(approve_resp.json()["redirect_url"]).query)
+    assert final_qs["state"] == [long_state]
+
+    # Malformed code_challenge redirects back with invalid_request
+    bad_ch = app_client.get(
+        "/oauth/authorize",
+        params={
+            "client_id": client_id,
+            "redirect_uri": cb,
+            "response_type": "code",
+            "code_challenge": "too-short",
+            "code_challenge_method": "S256",
+            "state": "ch-st",
+        },
+        follow_redirects=False,
+    )
+    assert bad_ch.status_code == 302
+    assert parse_qs(urlsplit(bad_ch.headers["location"]).query)["error"] == ["invalid_request"]
+
+    # RFC 8252 section 7.3: loopback http port may differ; host/path/scheme/https port must match
     loop_reg = _register(app_client, redirect_uri="http://127.0.0.1:12345/callback")
     loop_cid = str(loop_reg["client_id"])
     loop_ok = app_client.get(
@@ -252,9 +278,12 @@ def test_03_authorize_validation_and_long_state(
         follow_redirects=False,
     )
     assert loop_ok.status_code == 302
+    loop_loc = urlsplit(loop_ok.headers["location"])
+    assert f"{loop_loc.scheme}://{loop_loc.netloc}{loop_loc.path}" == f"{web}/connect"
     for bad_cb in (
         "http://localhost:54321/callback",
         "http://127.0.0.1:54321/other",
+        "https://127.0.0.1:12345/callback",
     ):
         bad_loop = app_client.get(
             "/oauth/authorize",
@@ -418,7 +447,7 @@ def test_05_token_exchange_invalid_grants(app_client: TestClient, db_session: Se
         rid = _start_authorize(app_client, str(reg["client_id"]), cb, challenge)
         return rid, _approve(app_client, rid)
 
-    # Wrong verifier
+    # Wrong verifier (well-formed 43-char PKCE verifier)
     _, code1 = _issue()
     r = app_client.post(
         "/oauth/token",
@@ -427,7 +456,7 @@ def test_05_token_exchange_invalid_grants(app_client: TestClient, db_session: Se
             "client_id": str(reg["client_id"]),
             "code": code1,
             "redirect_uri": cb,
-            "code_verifier": "wrong-verifier",
+            "code_verifier": "a" * 43,
         },
     )
     assert r.status_code == 400 and r.json()["error"] == "invalid_grant"
@@ -507,6 +536,42 @@ def test_05_token_exchange_invalid_grants(app_client: TestClient, db_session: Se
     )
     assert replay.status_code == 400 and replay.json()["error"] == "invalid_grant"
     assert len(db_session.scalars(select(ApiToken)).all()) == 1
+
+
+def test_05_code_expiry_across_autumn_dst(
+    app_client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import UTC, datetime
+
+    from app.models.api_token import ApiToken
+    from app.routers import oauth as oauth_mod
+
+    seed_user(db_session, TEST_USER_ID)
+    db_session.commit()
+    cb = "https://client.example/cb"
+    reg = _register(app_client, redirect_uri=cb, auth_method="none")
+    verifier, challenge = _pkce_pair()
+
+    # 2026-11-01 01:58 EDT is 05:58 UTC; 6 elapsed minutes later is 06:04 UTC (01:04 EST)
+    clock = datetime(2026, 11, 1, 5, 58, tzinfo=UTC)
+    monkeypatch.setattr(oauth_mod, "_now_utc", lambda: clock)
+    rid = _start_authorize(app_client, str(reg["client_id"]), cb, challenge)
+    code = _approve(app_client, rid)
+
+    clock = datetime(2026, 11, 1, 6, 4, tzinfo=UTC)
+    resp = app_client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "authorization_code",
+            "client_id": str(reg["client_id"]),
+            "code": code,
+            "redirect_uri": cb,
+            "code_verifier": verifier,
+        },
+    )
+    assert resp.status_code == 400
+    assert resp.json()["error"] == "invalid_grant"
+    assert db_session.scalars(select(ApiToken)).all() == []
 
 
 def _mcp_call(
@@ -615,9 +680,12 @@ def test_04_full_flow_each_auth_method(
         app.dependency_overrides.clear()
 
 
-def test_08_mcp_auth_challenge(db_session: Session) -> None:
+def test_08_mcp_auth_challenge(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    import time
+
     from app.core.database import get_session
     from app.main import app
+    from app.services.auth_provider import AccessTokenClaims
 
     seed_user(db_session, TEST_USER_ID)
     revoked_row, revoked_tok = api_tokens.new_token(db_session, TEST_USER_ID, "rev", None)
@@ -625,16 +693,28 @@ def test_08_mcp_auth_challenge(db_session: Session) -> None:
     revoked_row.revoked_by = "user"
     db_session.commit()
 
+    def _valid_session_jwt(_token: str) -> AccessTokenClaims:
+        return AccessTokenClaims(
+            authenticated_at=time.time(),
+            sub=f"sub-{TEST_USER_ID}",
+            email=f"{TEST_USER_ID}@example.com",
+            session_id="sess-927",
+        )
+
+    monkeypatch.setattr("app.core.deps.verify_access_token", _valid_session_jwt)
+
     expected_www_auth = (
         f'Bearer resource_metadata="{_api_base()}/.well-known/oauth-protected-resource/mcp"'
     )
     app.dependency_overrides[get_session] = lambda: (yield db_session)
     try:
         with TestClient(app, base_url="http://localhost") as client:
+            session_hdr = {"Authorization": "Bearer valid.session.jwt"}
+            assert client.get("/me/api-tokens", headers=session_hdr).status_code == 200
             for hdrs in (
                 {"Host": "localhost"},
                 {"Host": "localhost", "Authorization": f"Bearer {revoked_tok}"},
-                {"Host": "localhost", "Authorization": "Bearer eyJhbGciOi.fake.jwt"},
+                {"Host": "localhost", **session_hdr},
             ):
                 resp = client.post(
                     "/mcp",
@@ -651,10 +731,12 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import json
+    from uuid import UUID
 
     from app.core.database import get_session
     from app.main import app
     from app.models.api_audit_log import ApiAuditLog
+    from app.models.holding import Holding
 
     monkeypatch.setattr("app.core.agent_limits.quiet_retry_after", lambda _: None)
     monkeypatch.setattr("app.tasks.capture_tasks.backfill_ohlcv_task.delay", lambda _: None)
@@ -673,6 +755,25 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
         db_session, TEST_USER_ID, "reader", None, permission="read_only"
     )
     db_session.commit()
+
+    def _audit_ids() -> set[int]:
+        return {
+            a.id
+            for a in db_session.scalars(
+                select(ApiAuditLog).where(ApiAuditLog.user_id == TEST_USER_ID)
+            ).all()
+        }
+
+    def _new_audit(before: set[int]) -> ApiAuditLog:
+        rows = [
+            a
+            for a in db_session.scalars(
+                select(ApiAuditLog).where(ApiAuditLog.user_id == TEST_USER_ID)
+            ).all()
+            if a.id not in before
+        ]
+        assert len(rows) == 1
+        return rows[0]
 
     app.dependency_overrides[get_session] = lambda: (yield db_session)
     try:
@@ -693,7 +794,8 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
             assert ro["result"]["isError"] is True  # type: ignore[index]
             assert "holdings_write_required" in str(ro["result"]["content"])  # type: ignore[index]
 
-            # Add first and second holding so we can remove one (cannot remove last)
+            # Add first holding
+            before = _audit_ids()
             add1 = _mcp_call(
                 client,
                 write_tok,
@@ -709,7 +811,13 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
             assert add1["result"].get("isError") is not True  # type: ignore[attr-defined]
             d1 = json.loads(add1["result"]["content"][0]["text"])  # type: ignore[index]
             h1_id = d1["holding"]["id"]
+            db_session.expire_all()
+            h1 = db_session.get(Holding, UUID(h1_id))
+            assert h1 is not None and h1.user_id == TEST_USER_ID and h1.name == "Alpha"
+            a_add1 = _new_audit(before)
+            assert a_add1.status_code == 201 and a_add1.endpoint == "/agent/v1/holdings"
 
+            # Add second holding so we can remove the first (cannot remove last)
             add2 = _mcp_call(
                 client,
                 write_tok,
@@ -724,6 +832,8 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
             )
             d2 = json.loads(add2["result"]["content"][0]["text"])  # type: ignore[index]
 
+            # Update first holding
+            before = _audit_ids()
             upd = _mcp_call(
                 client,
                 write_tok,
@@ -739,7 +849,14 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
             )
             assert upd["result"].get("isError") is not True  # type: ignore[attr-defined]
             d3 = json.loads(upd["result"]["content"][0]["text"])  # type: ignore[index]
+            db_session.expire_all()
+            h1 = db_session.get(Holding, UUID(h1_id))
+            assert h1 is not None and h1.notes == "updated via mcp"
+            a_upd = _new_audit(before)
+            assert a_upd.status_code == 200 and a_upd.endpoint == "/agent/v1/holdings/{holding_id}"
 
+            # Remove first holding
+            before = _audit_ids()
             rem = _mcp_call(
                 client,
                 write_tok,
@@ -750,14 +867,10 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
                 },
             )
             assert rem["result"].get("isError") is not True  # type: ignore[attr-defined]
-
-            audits = db_session.scalars(
-                select(ApiAuditLog).where(ApiAuditLog.user_id == TEST_USER_ID)
-            ).all()
-            endpoints = [a.endpoint for a in audits]
-            assert "/agent/v1/holdings" in endpoints
-            assert "/agent/v1/holdings/{holding_id}" in endpoints
-            assert len([e for e in endpoints if e == "/agent/v1/holdings/{holding_id}"]) == 2
+            db_session.expire_all()
+            assert db_session.get(Holding, UUID(h1_id)) is None
+            a_rem = _new_audit(before)
+            assert a_rem.status_code == 200 and a_rem.endpoint == "/agent/v1/holdings/{holding_id}"
     finally:
         app.dependency_overrides.clear()
 
@@ -765,6 +878,7 @@ def test_09_mcp_holdings_writes_audit_and_readonly(
 def test_10_mcp_jade_pricing_error(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.core.database import get_session
     from app.main import app
+    from app.mcp_server import _PRICING_SENTENCE
 
     monkeypatch.setattr("app.core.agent_limits.quiet_retry_after", lambda _: None)
     seed_user(db_session, TEST_USER_ID)
@@ -782,7 +896,7 @@ def test_10_mcp_jade_pricing_error(db_session: Session, monkeypatch: pytest.Monk
             )
             assert res["result"]["isError"] is True  # type: ignore[index]
             text_out = str(res["result"]["content"])  # type: ignore[index]
-            assert "This needs a paid plan. See https://portfonia.com/pricing." in text_out
+            assert _PRICING_SENTENCE in text_out
     finally:
         app.dependency_overrides.clear()
 

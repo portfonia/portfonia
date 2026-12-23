@@ -5,11 +5,12 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import re
 import secrets
 import unicodedata
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Literal, cast
-from urllib.parse import parse_qsl, unquote_plus, urlencode, urlsplit, urlunsplit
+from urllib.parse import unquote_plus, urlencode, urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -37,6 +38,12 @@ _AUTHORIZE_IP_HOUR_LIMIT = 120
 _HOUR_TTL = 3600
 _MAX_STATE_LEN = 8192
 _LOCALHOST_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+_CODE_CHALLENGE_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
+_CODE_VERIFIER_RE = re.compile(r"^[A-Za-z0-9._~-]{43,128}$")
+
+
+def _now_utc() -> datetime:
+    return datetime.now(UTC)
 
 
 def api_base_url() -> str:
@@ -67,39 +74,42 @@ def _hash_secret(value: str) -> str:
 def _validate_redirect_uri(uri: str) -> bool:
     if not uri or len(uri) > 2048:
         return False
-    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in uri):
+    if "#" in uri:
         return False
-    parsed = urlsplit(uri)
-    if parsed.fragment or parsed.username is not None or parsed.password is not None:
+    if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in uri):
+        return False
+    try:
+        parsed = urlsplit(uri)
+        port = parsed.port
+    except ValueError:
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    if port is not None and not (1 <= port <= 65535):
+        return False
+    hostname = parsed.hostname
+    if not hostname:
         return False
     scheme = parsed.scheme.lower()
     if scheme == "https":
-        return bool(parsed.hostname)
+        return True
     if scheme == "http":
-        return parsed.hostname in _LOCALHOST_HOSTS
+        return hostname in _LOCALHOST_HOSTS
     return False
 
 
 def _redirect_uri_matches(registered_uris: list[str], candidate: str) -> bool:
+    if not _validate_redirect_uri(candidate):
+        return False
     if candidate in registered_uris:
         return True
-    try:
-        cand = urlsplit(candidate)
-    except ValueError:
-        return False
-    if (
-        cand.scheme.lower() != "http"
-        or cand.hostname not in _LOCALHOST_HOSTS
-        or cand.fragment
-        or cand.username is not None
-        or cand.password is not None
-    ):
+    cand = urlsplit(candidate)
+    if cand.scheme.lower() != "http" or cand.hostname not in _LOCALHOST_HOSTS:
         return False
     for registered in registered_uris:
-        try:
-            reg = urlsplit(registered)
-        except ValueError:
+        if not _validate_redirect_uri(registered):
             continue
+        reg = urlsplit(registered)
         if (
             reg.scheme.lower() == "http"
             and reg.hostname == cand.hostname
@@ -122,6 +132,43 @@ def _sanitize_client_name(raw_name: object, first_redirect_uri: str) -> str:
             return collapsed[:50]
     parsed = urlsplit(first_redirect_uri)
     return (parsed.hostname or "agent")[:50]
+
+
+def _append_query(uri: str, params: dict[str, str | None]) -> str:
+    encoded = urlencode({k: v for k, v in params.items() if v is not None})
+    if not encoded:
+        return uri
+    sep = "&" if "?" in uri else "?"
+    return f"{uri}{sep}{encoded}"
+
+
+def _matches_mcp_resource(resource: str) -> bool:
+    if "\x00" in resource:
+        return False
+    return resource.rstrip("/") == mcp_resource_url()
+
+
+def _parse_uuid(value: str | None) -> UUID | None:
+    if not value or "\x00" in value:
+        return None
+    try:
+        return UUID(value)
+    except ValueError:
+        return None
+
+
+async def _read_json_body(request: Request) -> object:
+    try:
+        return await request.json()
+    except Exception:
+        return None
+
+
+async def _read_form_body(request: Request) -> FormData | None:
+    try:
+        return await request.form()
+    except Exception:
+        return None
 
 
 @public_router.get("/.well-known/oauth-protected-resource")
@@ -152,17 +199,6 @@ def authorization_server_metadata() -> dict[str, object]:
         "scopes_supported": ["holdings"],
         "authorization_response_iss_parameter_supported": True,
     }
-
-
-async def _read_json_body(request: Request) -> object:
-    try:
-        return await request.json()
-    except Exception:
-        return None
-
-
-async def _read_form_body(request: Request) -> FormData:
-    return await request.form()
 
 
 @public_router.post("/oauth/register")
@@ -209,7 +245,7 @@ def register_client(
         client_secret = secrets.token_urlsafe(32)
         secret_hash = _hash_secret(client_secret)
 
-    now = now_et()
+    now = _now_utc()
     client = OAuthClient(
         client_name=client_name,
         redirect_uris=redirect_uris,
@@ -237,29 +273,6 @@ def register_client(
         content=response_body,
         headers={"Cache-Control": "no-store"},
     )
-
-
-def _append_query(uri: str, params: dict[str, str | None]) -> str:
-    parsed = urlsplit(uri)
-    existing = parse_qsl(parsed.query, keep_blank_values=True)
-    for k, v in params.items():
-        if v is not None:
-            existing.append((k, v))
-    return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(existing), ""))
-
-
-def _matches_mcp_resource(resource: str) -> bool:
-    expected = mcp_resource_url()
-    return resource.rstrip("/") == expected
-
-
-def _parse_uuid(value: str | None) -> UUID | None:
-    if not value:
-        return None
-    try:
-        return UUID(value)
-    except ValueError:
-        return None
 
 
 @public_router.get("/oauth/authorize", response_model=None)
@@ -290,22 +303,27 @@ def authorize(
     api = api_base_url()
 
     def _redirect_err(error: str) -> RedirectResponse:
+        safe_state = state if state is not None and "\x00" not in state else None
         return RedirectResponse(
-            url=_append_query(redirect_uri, {"error": error, "state": state, "iss": api}),
+            url=_append_query(redirect_uri, {"error": error, "state": safe_state, "iss": api}),
             status_code=302,
             headers={"Cache-Control": "no-store"},
         )
 
-    if state is not None and len(state) > _MAX_STATE_LEN:
+    if state is not None and (len(state) > _MAX_STATE_LEN or "\x00" in state):
         return _redirect_err("invalid_request")
     if response_type != "code":
         return _redirect_err("unsupported_response_type")
-    if not code_challenge or code_challenge_method != "S256":
+    if (
+        not code_challenge
+        or code_challenge_method != "S256"
+        or _CODE_CHALLENGE_RE.fullmatch(code_challenge) is None
+    ):
         return _redirect_err("invalid_request")
     if resource is not None and not _matches_mcp_resource(resource):
         return _redirect_err("invalid_target")
 
-    now = now_et()
+    now = _now_utc()
     oauth_req = OAuthRequest(
         client_id=client.client_id,
         redirect_uri=redirect_uri,
@@ -343,19 +361,22 @@ def _redirect_host(uri: str) -> str:
 def _pending_request(
     session: Session, request_id: UUID, *, for_update: bool = False
 ) -> tuple[OAuthRequest, OAuthClient]:
-    now = now_et()
+    now = _now_utc()
     stmt = select(OAuthRequest).where(OAuthRequest.id == request_id)
     if for_update:
         stmt = stmt.with_for_update()
     oauth_req = session.scalar(stmt)
     if (
         oauth_req is None
-        or oauth_req.expires_at <= now
+        or oauth_req.expires_at.astimezone(UTC) <= now
         or oauth_req.used_at is not None
         or oauth_req.code_hash is not None
     ):
         raise HTTPException(404, "request_not_found")
-    client = session.get(OAuthClient, oauth_req.client_id)
+    client_stmt = select(OAuthClient).where(OAuthClient.client_id == oauth_req.client_id)
+    if for_update:
+        client_stmt = client_stmt.with_for_update()
+    client = session.scalar(client_stmt)
     if client is None:
         raise HTTPException(404, "request_not_found")
     return oauth_req, client
@@ -385,10 +406,10 @@ def approve_agent_connection(
 ) -> ConnectionRedirectOut:
     session.scalar(select(User).where(User.id == principal.user_id).with_for_update())
     oauth_req, client = _pending_request(session, request_id, for_update=True)
-    now = now_et()
-    if active_token_count(session, principal.user_id, now) >= 5:
+    if active_token_count(session, principal.user_id, now_et()) >= 5:
         raise HTTPException(409, "token_limit")
 
+    now = _now_utc()
     code = secrets.token_urlsafe(32)
     oauth_req.user_id = principal.user_id
     oauth_req.permission = body.permission
@@ -418,7 +439,7 @@ def deny_agent_connection(
     session: Session = Depends(get_session),
 ) -> ConnectionRedirectOut:
     oauth_req, _client = _pending_request(session, request_id, for_update=True)
-    oauth_req.used_at = now_et()
+    oauth_req.used_at = _now_utc()
     session.commit()
     return ConnectionRedirectOut(
         redirect_url=_append_query(
@@ -450,8 +471,17 @@ def _parse_basic_auth(header: str | None) -> tuple[str, str] | None:
 
 
 def _form_str(form: FormData, key: str) -> str | None:
-    val = form.get(key)
-    return val if isinstance(val, str) else None
+    values = form.getlist(key)
+    if len(values) != 1:
+        return None
+    val = values[0]
+    if not isinstance(val, str) or "\x00" in val:
+        return None
+    return val
+
+
+def _has_repeated_form_fields(form: FormData, keys: tuple[str, ...]) -> bool:
+    return any(len(form.getlist(key)) > 1 for key in keys)
 
 
 def _authenticate_client(
@@ -459,6 +489,8 @@ def _authenticate_client(
     form: FormData,
     session: Session,
 ) -> OAuthClient | None:
+    if _has_repeated_form_fields(form, ("client_id", "client_secret")):
+        return None
     basic = _parse_basic_auth(request.headers.get("authorization"))
     form_client_id = _form_str(form, "client_id")
     form_secret = _form_str(form, "client_secret")
@@ -504,12 +536,19 @@ def _authenticate_client(
 @public_router.post("/oauth/token")
 def exchange_token(
     request: Request,
-    form: FormData = Depends(_read_form_body),
+    form: FormData | None = Depends(_read_form_body),
     session: Session = Depends(get_session),
 ) -> JSONResponse:
+    if form is None:
+        return _oauth_error(400, "invalid_request", "Invalid form body.")
     client = _authenticate_client(request, form, session)
     if client is None:
         return _oauth_error(401, "invalid_client", "Client authentication failed.")
+
+    if _has_repeated_form_fields(
+        form, ("grant_type", "resource", "code", "redirect_uri", "code_verifier")
+    ):
+        return _oauth_error(400, "invalid_request", "Duplicate form parameter.")
 
     grant_type = _form_str(form, "grant_type")
     if grant_type != "authorization_code":
@@ -525,19 +564,16 @@ def exchange_token(
     if not code or not redirect_uri or not code_verifier:
         return _oauth_error(400, "invalid_request", "Missing required parameter.")
 
-    try:
-        computed_challenge = _pkce_s256(code_verifier)
-    except UnicodeEncodeError:
+    if _CODE_VERIFIER_RE.fullmatch(code_verifier) is None:
         return _oauth_error(400, "invalid_grant", "Invalid code verifier.")
 
-    now = now_et()
+    computed_challenge = _pkce_s256(code_verifier)
     code_hash = _hash_secret(code)
     oauth_req = session.scalar(select(OAuthRequest).where(OAuthRequest.code_hash == code_hash))
     if (
         oauth_req is None
         or oauth_req.used_at is not None
         or oauth_req.code_expires_at is None
-        or oauth_req.code_expires_at <= now
         or oauth_req.client_id != client.client_id
         or oauth_req.redirect_uri != redirect_uri
         or oauth_req.user_id is None
@@ -546,20 +582,26 @@ def exchange_token(
     ):
         return _oauth_error(400, "invalid_grant", "Invalid authorization grant.")
 
+    # Match approve's lock order: lock user before updating the oauth request.
+    session.scalar(select(User).where(User.id == oauth_req.user_id).with_for_update())
+    now = _now_utc()
     consumed = cast(
         CursorResult[tuple[()]],
         session.execute(
             update(OAuthRequest)
-            .where(OAuthRequest.id == oauth_req.id, OAuthRequest.used_at.is_(None))
+            .where(
+                OAuthRequest.id == oauth_req.id,
+                OAuthRequest.used_at.is_(None),
+                OAuthRequest.code_expires_at > now,
+            )
             .values(used_at=now)
         ),
     )
     if consumed.rowcount != 1:
         session.rollback()
-        return _oauth_error(400, "invalid_grant", "Authorization code already used.")
+        return _oauth_error(400, "invalid_grant", "Invalid authorization grant.")
 
-    session.scalar(select(User).where(User.id == oauth_req.user_id).with_for_update())
-    if active_token_count(session, oauth_req.user_id, now) >= 5:
+    if active_token_count(session, oauth_req.user_id, now_et()) >= 5:
         session.rollback()
         return _oauth_error(400, "invalid_grant", "Token limit reached.")
 
@@ -585,9 +627,11 @@ def exchange_token(
 @public_router.post("/oauth/revoke")
 def revoke_oauth_token(
     request: Request,
-    form: FormData = Depends(_read_form_body),
+    form: FormData | None = Depends(_read_form_body),
     session: Session = Depends(get_session),
 ) -> JSONResponse:
+    if form is None:
+        return _oauth_error(400, "invalid_request", "Invalid form body.")
     client = _authenticate_client(request, form, session)
     if client is None:
         return _oauth_error(401, "invalid_client", "Client authentication failed.")

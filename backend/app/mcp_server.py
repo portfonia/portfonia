@@ -82,7 +82,9 @@ mcp = FastMCP(
 )
 
 
-def _request_headers_and_client(ctx: Context[ServerSession, object]) -> tuple[dict[str, str], str]:
+def _request_headers_and_client(
+    ctx: Context[ServerSession, object],
+) -> tuple[dict[str, str], str, bool]:
     req = ctx.request_context.request
     if req is None:
         raise ToolError("HTTP request context unavailable.")
@@ -90,11 +92,11 @@ def _request_headers_and_client(ctx: Context[ServerSession, object]) -> tuple[di
     auth = req.headers.get("authorization")
     if auth:
         headers["authorization"] = auth
-    ua = req.headers.get("user-agent")
-    if ua:
-        headers["user-agent"] = ua
+    has_ua = "user-agent" in req.headers
+    if has_ua:
+        headers["user-agent"] = req.headers["user-agent"]
     client_ip = req.client.host if req.client is not None else "unknown"
-    return headers, client_ip
+    return headers, client_ip, has_ua
 
 
 def _format_error(resp: httpx.Response) -> str:
@@ -129,11 +131,13 @@ async def _call_agent(
 ) -> dict[str, object]:
     from app.main import app
 
-    headers, client_ip = _request_headers_and_client(ctx)
+    headers, client_ip, has_ua = _request_headers_and_client(ctx)
     if extra_headers:
         headers.update(extra_headers)
     transport = httpx.ASGITransport(app=app, client=(client_ip, 0))
     async with httpx.AsyncClient(transport=transport, base_url="http://internal") as client:
+        if not has_ua:
+            client.headers.pop("user-agent", None)
         resp = await client.request(
             method,
             f"/agent/v1{path}",

@@ -154,12 +154,19 @@ def cleanup_oauth_clients(session: Session) -> int:
             select(OAuthClient.client_id)
             .where(OAuthClient.approved_at.is_(None), OAuthClient.created_at < cutoff)
             .limit(1000)
+            .with_for_update(skip_locked=True)
         ).all()
         if not ids:
             return total
         result = cast(
             CursorResult[tuple[()]],
-            session.execute(delete(OAuthClient).where(OAuthClient.client_id.in_(ids))),
+            session.execute(
+                delete(OAuthClient).where(
+                    OAuthClient.client_id.in_(ids),
+                    OAuthClient.approved_at.is_(None),
+                    OAuthClient.created_at < cutoff,
+                )
+            ),
         )
         total += int(result.rowcount)
         session.commit()

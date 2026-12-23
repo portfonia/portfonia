@@ -677,7 +677,10 @@ without a subscription check. Report section 4.4 links to the web page.
 Migration `k92700000001`, after `k89900000001`, adds `oauth_clients` and
 `oauth_requests` for dynamic client registration and PKCE (`S256`)
 authorization requests. Client secrets and authorization codes are stored only
-as SHA-256 hashes and compared with `hmac.compare_digest`.
+as SHA-256 hashes; code hashes are looked up by equality in the database, and
+client secrets and the PKCE challenge are compared with `hmac.compare_digest`.
+The 60-minute request deadline and 5-minute code deadline are computed and
+compared on the UTC timeline.
 
 `app/routers/oauth.py` serves:
 
