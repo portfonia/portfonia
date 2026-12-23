@@ -418,7 +418,7 @@ body, IDs and version with `Idempotency-Replayed: true`, before stale-version
 checking. Decimal spelling/default omission and JSON key order are canonicalized.
 Different content under the same key returns
 409 idempotency_conflict. At exact expiry the key can be reused. Failed attempts
-do not reserve a key. Authentication, current entitlement and limits still
+do not reserve a key. Authentication, token permission and limits still
 apply to replay. Its old version is intentional; reread before another write.
 
 Validation accepts exactly one of:
@@ -444,7 +444,7 @@ New holdings domain errors use `{detail:{code,message,...}}`:
 
 | Status | Codes / additional fields |
 | --- | --- |
-| 403 | subscription_required, holdings_write_required |
+| 403 | holdings_write_required |
 | 404 | holding_not_found for absent or foreign IDs |
 | 409 | version_conflict (current_version), idempotency_conflict, holding_limit (limit/current_count), last_holding_requires_ui |
 | 422 | empty_holdings (clear in browser), incomplete_collection (owned missing_ids), duplicate_id, conflicting_id, invalid_holding, invalid_idempotency_key |
