@@ -671,3 +671,47 @@ without a subscription check. Report section 4.4 links to the web page.
 - #920 (2026-12-23): Allow Agent current-holdings reads, validation, writes and change history without a paid subscription (30-row cap retained); add the AI agent card to `/holdings`.
 - #921 (2026-12-23): Add everyday plain-word prompts to `/agent/guide`, add the trade-recording subsection to `agent.md` and `llms.txt`, and present agent-managed holdings first across public surfaces and `/holdings`.
 - #926 (2026-12-23): Expand `llms.txt` onboarding to cover account creation, post-signup questionnaire/email notes, token creation and the browser fallback, and add a pointer from `agent.md`.
+
+## OAuth connection and MCP server (#927)
+
+Migration `k92700000001`, after `k89900000001`, adds `oauth_clients` and
+`oauth_requests` for dynamic client registration and PKCE (`S256`)
+authorization requests. Client secrets and authorization codes are stored only
+as SHA-256 hashes and compared with `hmac.compare_digest`.
+
+`app/routers/oauth.py` serves:
+
+- `GET /.well-known/oauth-protected-resource` and
+  `GET /.well-known/oauth-protected-resource/mcp`
+- `GET /.well-known/oauth-authorization-server`
+- `POST /oauth/register` (60/hour/IP; supports `none`, `client_secret_post`
+  and `client_secret_basic`; ignores unknown fields, grant types and scopes;
+  allows `https` with host, `http` on loopback only, and `cursor://`)
+- `GET /oauth/authorize` (120/hour/IP; exact registered `redirect_uri`,
+  `response_type=code`, `S256` challenge, optional `resource` matching
+  `{APP_BASE_URL}/mcp`, `state` up to 8,192 characters; redirects to
+  `{FRONTEND_URL}/connect?request=<id>`)
+- `POST /oauth/token` (`authorization_code` only; single conditional update
+  consumes the 5-minute code; re-checks the five-active-token cap via
+  `api_tokens.active_token_count`; issues a `pfa_` token with no `expires_in`
+  and `Cache-Control: no-store`)
+- `POST /oauth/revoke` (authenticated client revokes the presented token and
+  always returns 200)
+- Session-only `GET /me/agent-connections/{request_id}`,
+  `POST /me/agent-connections/{request_id}/approve` (enforces the five-token
+  cap, records `token` activity with `action: "connect"`, returns redirect URL)
+  and `POST /me/agent-connections/{request_id}/deny`
+
+`app/mcp_server.py` mounts a stateless JSON-response `FastMCP` server
+(`mcp==1.30.0`) at exact path `/mcp` with DNS-rebinding protection allowing
+the API host, `localhost` and `127.0.0.1`. `app/main.py` runs its session
+manager in the FastAPI lifespan and suppresses `mcp` and `uvicorn.access` INFO
+logs alongside `httpx` and `httpcore`. Every `/mcp` request requires an active
+`pfa_` bearer token (returning 401 with `WWW-Authenticate` pointing to the
+protected-resource metadata otherwise). Ten tools call `/agent/v1/*` inside
+the process via `httpx.ASGITransport` with the caller's bearer token, IP and
+User-Agent so all limits, quiet windows, plan gates, permissions, notices and
+audit rows apply unchanged.
+
+`cleanup_operational_events` also deletes `oauth_requests` older than 1 day
+and unapproved `oauth_clients` older than 7 days.

@@ -1,7 +1,9 @@
 """Portfonia FastAPI entry point."""
 
+import contextlib
 import logging
 import math
+from collections.abc import AsyncIterator
 from typing import TypedDict
 
 from fastapi import FastAPI, Request
@@ -9,7 +11,9 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.routing import Route
 
+from app import mcp_server
 from app.core.agent_audit import audit_agent_request
 from app.core.config import get_settings
 from app.routers import (
@@ -25,6 +29,7 @@ from app.routers import (
     invitation_letters,
     jade,
     me,
+    oauth,
     paddle_webhooks,
     payments,
     portfolio,
@@ -45,6 +50,8 @@ logging.basicConfig(
 # GET lines never reach the log file.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
+logging.getLogger("mcp").setLevel(logging.WARNING)
+logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
 settings = get_settings()
 
@@ -62,9 +69,16 @@ def _api_doc_urls(app_env: str) -> _ApiDocUrls:
     return {"openapi_url": "/openapi.json", "docs_url": "/docs", "redoc_url": "/redoc"}
 
 
+@contextlib.asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async with mcp_server.session_manager_lifespan():
+        yield
+
+
 app = FastAPI(
     title="Portfonia",
     version="0.0.1",
+    lifespan=_lifespan,
     **_api_doc_urls(settings.APP_ENV),
 )
 
@@ -84,6 +98,7 @@ app.add_middleware(
 )
 
 app.include_router(api_token_revoke.router, prefix="/api-tokens", tags=["api-tokens"])
+app.include_router(oauth.public_router, tags=["oauth"])
 app.include_router(agent.router, prefix="/agent/v1", tags=["agent"])
 app.include_router(agent_schema.router)
 app.include_router(holdings.router, prefix="/holdings", tags=["holdings"])
@@ -100,12 +115,14 @@ app.include_router(
 )
 app.include_router(me.router, prefix="/me", tags=["me"])
 app.include_router(api_tokens.router, prefix="/me", tags=["api-tokens"])
+app.include_router(oauth.consent_router, prefix="/me", tags=["oauth"])
 app.include_router(payments.router, prefix="/payments", tags=["payments"])
 app.include_router(paddle_webhooks.router, prefix="/webhooks", tags=["webhooks"])
 app.include_router(
     email_verification.router, prefix="/email-verifications", tags=["email-verifications"]
 )
 app.include_router(unsubscribe.router, prefix="/unsubscribe", tags=["unsubscribe"])
+app.router.routes.append(Route("/mcp", endpoint=mcp_server.mcp_asgi_app))
 
 # Pydantic/FastAPI 422 bodies include `"input"`. SecretStr does not strip it
 # (validation runs on the raw string). Redact known secret fields so a public
