@@ -461,9 +461,9 @@ access and does not undo saved changes.
 ### Recording a trade the user describes
 
 1. Read the book and find the row by instrument and account. If several rows match, ask which one.
-2. Buy on an existing row: new shares = old shares + bought shares; new `avg_cost` = (old shares x old `avg_cost` + bought shares x price) / new shares. If the old `avg_cost` is null, leave it null and tell the user. If the trade currency differs from the row currency, ask the user.
+2. Buy on an existing row: new shares = old shares + bought shares; new `avg_cost` = (old shares x old `avg_cost` + bought shares x price) / new shares. If the old `avg_cost` is null, leave it null and tell the user. If the trade currency differs from the row currency, ask the user. If the row's `shares` is null and the calculation needs it, ask how many shares the user has; do not assume zero.
 3. Partial sale: reduce `shares`; `avg_cost` does not change. Full sale: DELETE the row. The last remaining row can only be removed on the web.
-4. No matching row: create one.
+4. Buy with no matching row: create one. Sale with no matching row: never create a row. Tell the user that no matching holding was found and ask which holding or account they mean. If the full sale is already reflected, nothing needs to change.
 5. Tell the user the exact before and after values. Write only after the user confirms.
 
 Worked example: 10 shares at 180.00, buy 20 at 211.50, result 30 shares at 201.00.

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { catalogs, type Locale } from "@/locales";
 const route = vi.hoisted(() => ({ locale: "en" as Locale }));
@@ -11,7 +11,8 @@ it("775/921 guests see the complete six-section pipeline guide with everyday pro
     const view = render(await GuidePage());
     const copy = catalogs[locale].agentGuide;
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(copy.title);
-    expect(screen.getAllByRole("heading", { level: 2 }).map(h => h.textContent)).toEqual([
+    const headings = screen.getAllByRole("heading", { level: 2 });
+    expect(headings.map(h => h.textContent)).toEqual([
       copy.whatHeading,
       copy.howHeading,
       copy.dailyHeading,
@@ -22,9 +23,12 @@ it("775/921 guests see the complete six-section pipeline guide with everyday pro
     for (const text of [copy.what, copy.how, copy.dailyIntro, copy.dailyRule, copy.effect]) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
-    expect(copy.dailyPrompts).toHaveLength(3);
+    const dailySection = headings[2].closest("section");
+    expect(dailySection).not.toBeNull();
+    const dailyItems = within(dailySection!).getAllByRole("listitem");
+    expect(dailyItems).toHaveLength(3);
     for (const prompt of copy.dailyPrompts) {
-      expect(screen.getByText(prompt, { exact: false })).toBeInTheDocument();
+      expect(within(dailySection!).getByText(prompt, { exact: false })).toBeInTheDocument();
     }
     expect(view.container.querySelectorAll("a")).toHaveLength(0);
     expect(view.container.querySelectorAll("form, input, code")).toHaveLength(0);
