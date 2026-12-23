@@ -184,7 +184,7 @@ until expiry. Rows already over the cap stay. Reads, edits and reductions
 remain available. An addition, including a file replace that creates new row
 IDs, must finish at or under the cap and otherwise returns HTTP 409
 `holding_cap`. The check runs inside the locked user transaction in
-`services/holdings_write.py`. Agent holdings routes admit every active subscription (#877) and preserve the same caps.
+`services/holdings_write.py`. Agent holdings routes require no subscription (#920) and preserve the same caps.
 The [Agent mechanism](agent-api.md#confirmed-decisions-and-remaining-product-questions)
 records the same rule. Public Pricing, Welcome, Terms, holdings pages and
 the Agent reference state these caps.
@@ -408,3 +408,4 @@ are not repriced.
   reports regular fees for its one-off launch run.
 
 - #877 (2026-11-12): Agent snapshots, macro headlines and holdings admit every active plan; Agent subscription reuses Profile charges and daily lock.
+- #920 (2026-12-23): Agent current-holdings routes no longer require an active subscription; unsubscribed users keep the 30-row cap.

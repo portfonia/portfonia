@@ -22,14 +22,15 @@ collects intelligence or calls an LLM.
 | Subscribe or change plan from credits | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | Daily snapshots | No | Yes | Yes | Yes |
 | Intelligence | No | Macro headlines | Holding and macro headlines | Full detail |
-| Current holdings, validation and change history | No | Yes | Yes | Yes |
-| Current-holdings writes | No | Holdings-write token | Holdings-write token | Holdings-write token |
+| Current holdings, validation and change history | Yes | Yes | Yes | Yes |
+| Current-holdings writes | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | Technical position and series | No | No | Yes | Yes |
 | Five Jade risk tools | No | No | No | Yes |
 
 An active subscription has `subscription_status == "active"` and a recognized
-plan type. Row caps remain Basic 30, Advanced 50 and Jade 100, including cash
-and watched rows. All existing rate limits and quiet windows apply.
+plan type. Row caps are 30 without a subscription or on Basic, 50 on Advanced
+and 100 on Jade, including cash and watched rows. All existing rate limits and
+quiet windows apply.
 
 ## Account (any token)
 
@@ -330,12 +331,12 @@ date, 422 `invalid_range` for reversed dates or a future end, 422 `range_too_lon
 for more than 92 inclusive days, and 404 `ticker_not_held` for an unheld ticker.
 Malformed date parameters return the normal 422 validation response.
 
-## Current holdings (all active plans)
+## Current holdings (no subscription required)
 
 These routes manage the caller's current holdings records. They do not access
 broker accounts or execute trades. GET and validation accept either token
-permission; every mutation requires `holdings_write`. All holdings calls require
-an active subscription. Report/snapshot/intelligence routes
+permission; every mutation requires `holdings_write`. No subscription is
+required. Report/snapshot/intelligence routes
 remain read-only. The Agent-only OpenAPI schema is available at
 [https://api.portfonia.com/agent/openapi.json](https://api.portfonia.com/agent/openapi.json).
 
@@ -397,7 +398,7 @@ Every write requires the current canonical nonnegative integer string version
 (`"0"`, `"1"`, etc.), in the body except DELETE's quoted If-Match header.
 Do not combine version sources. A stale version returns 409 version_conflict
 with `current_version`; reread and reconcile, rather than blindly replacing
-the version in an old payload. Basic/Advanced/Jade caps are 30/50/100 stored
+the version in an old payload. No-subscription/Basic/Advanced/Jade caps are 30/30/50/100 stored
 rows, counting cash and watches. Existing over-limit books remain readable and
 editable/reducible; operations introducing rows must end within the cap.
 
@@ -409,7 +410,7 @@ body, IDs and version with `Idempotency-Replayed: true`, before stale-version
 checking. Decimal spelling/default omission and JSON key order are canonicalized.
 Different content under the same key returns
 409 idempotency_conflict. At exact expiry the key can be reused. Failed attempts
-do not reserve a key. Authentication, current entitlement and limits still
+do not reserve a key. Authentication, token permission and limits still
 apply to replay. Its old version is intentional; reread before another write.
 
 Validation accepts exactly one of:
@@ -435,7 +436,7 @@ New holdings domain errors use `{detail:{code,message,...}}`:
 
 | Status | Codes / additional fields |
 | --- | --- |
-| 403 | subscription_required, holdings_write_required |
+| 403 | holdings_write_required |
 | 404 | holding_not_found for absent or foreign IDs |
 | 409 | version_conflict (current_version), idempotency_conflict, holding_limit (limit/current_count), last_holding_requires_ui |
 | 422 | empty_holdings (clear in browser), incomplete_collection (owned missing_ids), duplicate_id, conflicting_id, invalid_holding, invalid_idempotency_key |
@@ -701,16 +702,16 @@ not a user's results. Consult each guide for the method and limitations.
 requirement or data notice. It uses normal read limits, quiet windows and request
 audit. Returns `name`, the stored 12-character `prefix`, `permission`, ET ISO 8601
 `created_at`, nullable ET `expires_at`, and `capabilities` booleans. `reports` is
-always true; `snapshots`, `intel` and `holdings_read` require an active subscription.
-`holdings_write` requires an active subscription
-and the token's `holdings_write` permission.
+always true; `snapshots` and `intel` require an active subscription.
+`holdings_read` is always true, and `holdings_write` requires the token's
+`holdings_write` permission (no subscription required).
 `jade` requires active Jade, regardless of token permission, and indicates
 full intelligence detail; `intel` alone indicates headline access.
 Change history follows `holdings_read`. No quota or plaintext token is returned.
 
 ## Holding change history
 
-`GET /agent/v1/holdings/changes?start=YYYY-MM-DD&end=YYYY-MM-DD` requires an active
+`GET /agent/v1/holdings/changes?start=YYYY-MM-DD&end=YYYY-MM-DD` requires no
 subscription and accepts either token permission. Both inclusive ET dates
 are required: `today ET - 29 days <= start <= end <= today ET`; invalid ranges
 return 422. Reads use normal read limits and share the daily access notice with
@@ -754,7 +755,7 @@ attempt to bypass account limits by switching tokens.
 | HTTP status | Meaning |
 | --- | --- |
 | 401 | Missing, unknown, expired or revoked token; inactive user; or session JWT used instead of an API token (`unauthorized`). |
-| 403 | Required subscription missing (`subscription_required`): any active plan for snapshots, intelligence, current holdings and change history; Advanced or Jade for technical position; Jade for Jade results. A subscription write with a read-only token returns structured `holdings_write_required`. |
+| 403 | Required subscription missing (`subscription_required`): any active plan for snapshots and intelligence; Advanced or Jade for technical position; Jade for Jade results. A subscription or holdings write with a read-only token returns structured `holdings_write_required`. |
 | 422 | Missing or invalid parameters, including dates, ranges or Jade scenario. |
 | 429 | Request limit, burst lock or scheduled quiet window (`too many attempts, try again later`); includes positive `Retry-After` seconds. |
 | 503 | Rate-limit protection is unavailable; access fails closed (`temporarily unavailable`). |

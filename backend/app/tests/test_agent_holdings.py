@@ -433,7 +433,7 @@ def test_bulk_replay_cross_token_expiry_and_encrypted_storage(
 
 @pytest.mark.parametrize(
     "state,status",
-    [("revoked", 401), ("expired_token", 401), ("expired_subscription", 403), ("inactive", 401)],
+    [("revoked", 401), ("expired_token", 401), ("expired_subscription", 201), ("inactive", 401)],
 )
 def test_replay_rechecks_current_auth_and_entitlement(
     app_client: TestClient, db_session: Session, writer: dict[str, str], state: str, status: int
@@ -518,13 +518,14 @@ def test_read_only_validate_basic_denied_and_route_limit_profiles(
     assert user is not None
     user.subscription_status = "expired"
     db_session.commit()
+    validate_body = {**body, "version": "1"}
     for method, path in [("GET", URL), ("POST", URL + "/validate")]:
         result = app_client.request(
-            method, path, headers=headers, json=body if method == "POST" else None
+            method, path, headers=headers, json=validate_body if method == "POST" else None
         )
-        assert (
-            result.status_code == 403 and result.json()["detail"]["code"] == "subscription_required"
-        )
+        assert result.status_code == 200
+        if method == "POST":
+            assert result.json()["valid"] is True
 
 
 def test_invalid_later_row_and_account_failure_rollback(
@@ -1010,10 +1011,10 @@ def test_malformed_json_obeys_auth_limits_and_entitlement(
     assert user is not None
     user.subscription_status = "expired"
     db_session.commit()
-    denied = app_client.post(
+    malformed = app_client.post(
         URL + "/validate", content="{broken", headers={**writer, "Content-Type": "application/json"}
     )
-    assert denied.status_code == 403
+    assert malformed.status_code == 422
     get_backend().set_ttl(f"agent:lock:{TEST_USER_ID}", 900)
     locked = app_client.post(
         URL + "/validate", content="{broken", headers={**writer, "Content-Type": "application/json"}
@@ -1039,7 +1040,90 @@ def test_877_weekly_holdings_write_permission(
     assert created.status_code == 201, created.text
 
 
-def test_877_inactive_holdings(
+@pytest.mark.parametrize("sub_status", ["inactive", "expired"])
+def test_920_unsubscribed_holdings_lifecycle(
+    app_client: TestClient, db_session: Session, writer: dict[str, str], sub_status: str
+) -> None:
+    from app.models.user import User
+
+    user = db_session.get(User, TEST_USER_ID)
+    assert user is not None
+    user.subscription_status = sub_status
+    user.subscription_type = None if sub_status == "inactive" else "weekly"
+    db_session.commit()
+
+    reader_token = app_client.post("/me/api-tokens", json={"name": "reader"}).json()
+    reader = {"Authorization": f"Bearer {reader_token['token']}"}
+
+    # Read-only token: can read and validate, 403 holdings_write_required on write.
+    assert app_client.get(URL, headers=reader).status_code == 200
+    validate_res = app_client.post(
+        URL + "/validate",
+        headers=reader,
+        json={"operation": "create", "version": "0", "holding": ROW},
+    )
+    assert validate_res.status_code == 200 and validate_res.json()["valid"] is True
+    denied = app_client.post(URL, headers=reader, json={"version": "0", "holding": ROW})
+    assert denied.status_code == 403
+    assert denied.json()["detail"]["code"] == "holdings_write_required"
+
+    # Holdings-write token: read, validate, create, patch, replace all, delete, change history.
+    assert app_client.get(URL, headers=writer).status_code == 200
+    assert (
+        app_client.post(
+            URL + "/validate",
+            headers=writer,
+            json={"operation": "create", "version": "0", "holding": ROW},
+        ).status_code
+        == 200
+    )
+    first = _create(app_client, writer, "0", f"c1-{sub_status}", name="First")
+    second = _create(app_client, writer, "1", f"c2-{sub_status}", name="Second")
+    patched = app_client.patch(
+        f"{URL}/{first['holding']['id']}",
+        headers=writer,
+        json={"version": "2", "changes": {"notes": "updated"}},
+    )
+    assert patched.status_code == 200 and patched.json()["version"] == "3"
+    book = app_client.get(URL, headers=writer).json()
+    replaced = app_client.put(
+        URL,
+        headers=writer,
+        json={"version": "3", "holdings": book["holdings"], "delete_ids": []},
+    )
+    assert replaced.status_code == 200 and replaced.json()["version"] == "4"
+    deleted = app_client.delete(
+        f"{URL}/{second['holding']['id']}",
+        headers={**writer, "If-Match": '"4"'},
+    )
+    assert deleted.status_code == 200 and deleted.json()["version"] == "5"
+    today = str(today_et())
+    changes = app_client.get(
+        URL + "/changes", headers=writer, params={"start": today, "end": today}
+    )
+    assert changes.status_code == 200 and len(changes.json()["items"]) >= 1
+
+
+def test_920_unsubscribed_30_row_cap(
+    app_client: TestClient, db_session: Session, writer: dict[str, str]
+) -> None:
+    from app.models.user import User
+    from app.tests.test_agent_foundation import _add_rows
+
+    user = db_session.get(User, TEST_USER_ID)
+    assert user is not None
+    user.subscription_status = "inactive"
+    user.subscription_type = None
+    _add_rows(db_session, 30)
+    db_session.commit()
+    result = app_client.post(URL, headers=writer, json={"version": "0", "holding": ROW})
+    assert result.status_code == 409
+    assert result.json()["detail"]["code"] == "holding_limit"
+    assert result.json()["detail"]["limit"] == 30
+    assert result.json()["detail"]["current_count"] == 30
+
+
+def test_920_unsubscribed_snapshots_still_403(
     app_client: TestClient, db_session: Session, writer: dict[str, str]
 ) -> None:
     from app.models.user import User
@@ -1047,10 +1131,16 @@ def test_877_inactive_holdings(
     user = db_session.get(User, TEST_USER_ID)
     assert user is not None
     user.subscription_status = "inactive"
+    user.subscription_type = None
     db_session.commit()
-    response = app_client.get(URL, headers=writer)
+    today = str(today_et())
+    response = app_client.get(
+        "/agent/v1/snapshots",
+        headers=writer,
+        params={"start": today, "end": today},
+    )
     assert response.status_code == 403
-    assert response.json()["detail"]["code"] == "subscription_required"
+    assert response.json()["detail"] == "subscription_required"
 
 
 def test_775_daily_keeps_snapshots(

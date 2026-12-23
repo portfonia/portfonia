@@ -110,6 +110,23 @@ describe("HoldingsManager", () => {
     downloadHoldingsTemplate.mockResolvedValue(new Blob(["x"]));
   });
 
+  it.each(["normal", "onboarding"] as const)(
+    "%s mode: renders the agent card with /agent and /agent/guide links before the upload card (#920)",
+    (mode) => {
+      renderManager(mode);
+      const heading = screen.getByText(catalogs.en.holdings.agentCardTitle);
+      const createLink = screen.getByRole("link", { name: catalogs.en.holdings.agentCardCreate });
+      const guideLink = screen.getByRole("link", { name: catalogs.en.holdings.agentCardGuide });
+      const uploadHeading = screen.getByText(catalogs.en.holdings.uploadHeading);
+      expect(screen.getByText(catalogs.en.holdings.agentCardBody)).toBeInTheDocument();
+      expect(createLink).toHaveAttribute("href", "/agent");
+      expect(guideLink).toHaveAttribute("href", "/agent/guide");
+      expect(
+        heading.compareDocumentPosition(uploadHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
+
   it("normal mode (default): shows Current holdings and Download template, Append stays on the page", async () => {
     const user = userEvent.setup();
     renderManager();

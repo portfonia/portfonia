@@ -338,7 +338,7 @@ def intel(
 def holdings_access(
     principal: AgentPrincipal = Depends(agent_principal), _limits: None = Depends(agent_limits)
 ) -> None:
-    agent_holdings.entitlement(principal.user)
+    """Current holdings require a valid token and the request limits, with no subscription."""
 
 
 def holdings_write_access(
@@ -377,7 +377,7 @@ def current_holdings(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> Response:
-    """Requires a personal API token and an active subscription. Both read_only and holdings_write tokens may read. Rate-limit and quiet-window responses include Retry-After."""
+    """Requires a personal API token; available without a paid subscription. Both read_only and holdings_write tokens may read. Rate-limit and quiet-window responses include Retry-After."""
     result = agent_holdings.get_book(session, principal.user_id)
     request.state.agent_item_count = len(cast(list[object], result["holdings"]))
     _data_notice(principal.user_id, modified=False)
@@ -388,7 +388,7 @@ def current_holdings(
     "/holdings/changes",
     response_model=HoldingChangesOut,
     dependencies=[Depends(holdings_access)],
-    summary="Read your holding change history (active subscription)",
+    summary="Read your holding change history (available without a paid subscription)",
 )
 def holding_change_history(
     request: Request,
@@ -397,7 +397,7 @@ def holding_change_history(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> HoldingChangesOut:
-    """Requires a personal API token and an active subscription; either permission may read. Inclusive ET dates within the last 30 days, at most 100 groups. Rate-limit and quiet-window responses include Retry-After."""
+    """Requires a personal API token; available without a paid subscription; either permission may read. Inclusive ET dates within the last 30 days, at most 100 groups. Rate-limit and quiet-window responses include Retry-After."""
     result = holding_changes.list_changes(session, principal.user_id, start, end)
     request.state.agent_item_count = len(result.items)
     _data_notice(principal.user_id, modified=False)
@@ -422,8 +422,8 @@ def token_information(
             reports=True,
             snapshots=subscribed,
             intel=subscribed,
-            holdings_read=subscribed,
-            holdings_write=subscribed and principal.permission == "holdings_write",
+            holdings_read=True,
+            holdings_write=principal.permission == "holdings_write",
             jade=is_jade(principal.user),
         ),
     )
@@ -446,7 +446,7 @@ async def validation_body(request: Request) -> Validation:
 
 
 async def parse_holdings_body[T](request: Request, schema: TypeAdapter[T]) -> T:
-    # JSON parsing is deliberately a dependency after auth/limits/entitlement;
+    # JSON parsing is deliberately a dependency after auth/limits/access;
     # FastAPI's eager Body parsing otherwise rejects malformed JSON first.
     try:
         return schema.validate_json(await request.body())
@@ -468,7 +468,7 @@ def validate_holdings(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> Response:
-    """Read-only validation; requires a personal API token and an active subscription. Both token permissions may validate. Rate-limit and quiet-window responses include Retry-After."""
+    """Read-only validation; requires a personal API token; available without a paid subscription. Both token permissions may validate. Rate-limit and quiet-window responses include Retry-After."""
     request.state.agent_item_count = len(body.holdings) if isinstance(body, ReplaceAll) else 1
     return JSONResponse(agent_holdings.validate(session, principal.user_id, body))
 
@@ -530,7 +530,7 @@ def create_current_holding(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> Response:
-    """Requires a holdings_write token and an active subscription. POST creation requires Idempotency-Key; reuse the same key and body for a retry within 24 hours. Rate-limit and quiet-window responses include Retry-After."""
+    """Requires a holdings_write token; available without a paid subscription. POST creation requires Idempotency-Key; reuse the same key and body for a retry within 24 hours. Rate-limit and quiet-window responses include Retry-After."""
     return _write_result(request, principal, session, body)
 
 
@@ -546,7 +546,7 @@ def replace_current_holdings(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> Response:
-    """Requires a holdings_write token and an active subscription. Submit the current canonical version string and the complete surviving holdings with explicit delete_ids; omitted IDs are rejected. At least one row must remain. Rate-limit and quiet-window responses include Retry-After."""
+    """Requires a holdings_write token; available without a paid subscription. Submit the current canonical version string and the complete surviving holdings with explicit delete_ids; omitted IDs are rejected. At least one row must remain. Rate-limit and quiet-window responses include Retry-After."""
     return _write_result(request, principal, session, body)
 
 
@@ -563,7 +563,7 @@ def replace_current_holding(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> Response:
-    """Requires a holdings_write token and an active subscription. Supply the current canonical version string and a complete replacement holding. Rate-limit and quiet-window responses include Retry-After."""
+    """Requires a holdings_write token; available without a paid subscription. Supply the current canonical version string and a complete replacement holding. Rate-limit and quiet-window responses include Retry-After."""
     return _write_result(request, principal, session, body, hid=holding_id)
 
 
@@ -580,7 +580,7 @@ def patch_current_holding(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> Response:
-    """Requires a holdings_write token and an active subscription. Supply the current canonical version string and explicit changed fields. Rate-limit and quiet-window responses include Retry-After."""
+    """Requires a holdings_write token; available without a paid subscription. Supply the current canonical version string and explicit changed fields. Rate-limit and quiet-window responses include Retry-After."""
     return _write_result(request, principal, session, body, hid=holding_id)
 
 
@@ -595,7 +595,7 @@ async def delete_current_holding(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> Response:
-    """Requires a holdings_write token and an active subscription. Supply the quoted current canonical version string in If-Match, without a JSON body. Deleting the last holding is rejected. Rate-limit and quiet-window responses include Retry-After."""
+    """Requires a holdings_write token; available without a paid subscription. Supply the quoted current canonical version string in If-Match, without a JSON body. Deleting the last holding is rejected. Rate-limit and quiet-window responses include Retry-After."""
     if await request.body():
         raise agent_holdings.error(422, "invalid_holding", "DELETE accepts no JSON body.")
     header = request.headers.get("if-match")

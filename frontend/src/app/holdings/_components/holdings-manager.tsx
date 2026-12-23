@@ -204,6 +204,23 @@ export function HoldingsManager({
 
       <Card className="mb-6">
         <CardHeader>
+          <CardTitle>{t("agentCardTitle")}</CardTitle>
+          <CardDescription>{t("agentCardBody")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" render={<Link href="/agent" />}>
+              {t("agentCardCreate")}
+            </Button>
+            <Button variant="outline" size="sm" render={<Link href="/agent/guide" />}>
+              {t("agentCardGuide")}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="mb-6">
+        <CardHeader>
           <CardTitle>{t("uploadHeading")}</CardTitle>
           <CardDescription>{t("uploadHint")}</CardDescription>
           {pageMode !== "onboarding" && (
