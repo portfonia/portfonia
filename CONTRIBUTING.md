@@ -8,7 +8,8 @@ Portfonia runs PostgreSQL 16 and Redis as backing services (either via Docker Co
 
 - Python 3.12
 - [Bun](https://bun.sh/) (the only frontend package manager used in this repository; do not use `npm`)
-- Docker (starts Colima automatically if `colima` is installed) **or** native PostgreSQL 16 and Redis
+- Make
+- Docker with the Compose plugin (starts Colima automatically if `colima` is installed) **or** native PostgreSQL 16 and Redis
 - A Supabase project (the free plan is enough) configured with asymmetric JWT signing keys (`ES256` or `RS256`), because the backend verifies tokens against JWKS
 
 ### Setup and start
@@ -69,7 +70,7 @@ Portfonia runs PostgreSQL 16 and Redis as backing services (either via Docker Co
    EOF
    ```
 
-7. Start PostgreSQL and Redis with Docker:
+7. Start PostgreSQL and Redis with Docker (the command returns once both services are healthy):
 
    ```bash
    make infra-up

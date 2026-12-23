@@ -219,12 +219,10 @@ For full local setup steps (environment template, secrets generation, frontend c
 
 ```bash
 # Backend
-cd backend
-venv/bin/python -m ruff check . && venv/bin/python -m mypy . && venv/bin/python -m pytest -q
+(cd backend && venv/bin/python -m ruff check . && venv/bin/python -m mypy . && venv/bin/python -m pytest -q)
 
 # Frontend
-cd frontend
-bun run lint && bun run typecheck && bun run test && bun run build
+(cd frontend && bun run lint && bun run typecheck && bun run test && bun run build)
 ```
 
 Integration tests use a real PostgreSQL database, not a mock. [docs/deployment.md](docs/deployment.md) documents the project's own production deployment procedure. `make help` lists the developer commands.

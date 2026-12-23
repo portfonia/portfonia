@@ -34,7 +34,7 @@ help:  ## Show this help
 # =====================================================================
 infra-up:  ## Start postgres + redis (auto-starts Colima when installed)
 	@if command -v colima >/dev/null 2>&1; then colima status >/dev/null 2>&1 || colima start; fi
-	@$(COMPOSE) up -d postgres redis
+	@$(COMPOSE) up -d --wait postgres redis
 	@echo "[OK] infra ready (postgres:5432, redis:6379)"
 
 infra-down:  ## Stop postgres + redis (data preserved in ./.data)
