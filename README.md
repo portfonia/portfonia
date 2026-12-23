@@ -211,28 +211,29 @@ tools/seo_monitor/  Weekly read-only search and AI-discovery monitor
 ## Development
 
 Requirements:
-- Python 3.12, PostgreSQL 16 and Redis for the backend tests;
-- Bun for the frontend. Bun is the only package manager used; do not use npm.
+- Python 3.12, PostgreSQL 16 and Redis (Docker or native) for the backend;
+- Bun for the frontend. Bun is the only package manager used; do not use npm;
+- A Supabase project (free plan is enough) for authentication.
+
+For full local setup steps (environment template, secrets generation, frontend config, starting the app), see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 # Backend
-python3.12 -m venv backend/venv
-backend/venv/bin/pip install -r backend/requirements.txt
-cp .env.example .env.local          # then fill in local values
 cd backend
 venv/bin/python -m ruff check . && venv/bin/python -m mypy . && venv/bin/python -m pytest -q
 
 # Frontend
 cd frontend
-bun install --frozen-lockfile
 bun run lint && bun run typecheck && bun run test && bun run build
 ```
 
-Integration tests use a real PostgreSQL database, not a mock. The whole stack (backend, Celery worker and Beat, frontend, PostgreSQL, Redis, Caddy) runs with `docker compose`; see [docs/deployment.md](docs/deployment.md). `make help` lists the developer commands.
+Integration tests use a real PostgreSQL database, not a mock. [docs/deployment.md](docs/deployment.md) documents the project's own production deployment procedure. `make help` lists the developer commands.
 
 ## Forking and contributing
 
 Portfonia started as an experiment and was then built out in full. The code is MIT-licensed: you are welcome to fork it and adapt it into your own platform. Issues and pull requests are welcome too.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and see [SECURITY.md](SECURITY.md) for reporting security vulnerabilities.
 
 Before you change a subsystem, read its file under [`docs/mechanisms/`](docs/mechanisms/). Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 
