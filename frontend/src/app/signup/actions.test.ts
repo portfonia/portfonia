@@ -305,3 +305,42 @@ it.each([["es", "en"], ["zh-Hant", "zh-Hant"]])("acceptance_10 signup posts %s a
     expect(JSON.parse(String(init.body)).locale).toBe(expected);
   } finally { global.fetch = originalFetch; }
 });
+
+it.each([
+  ["/connect?request=x", "/connect?request=x"],
+  ["/portfolio", "/questionnaire?onboarding=1"],
+  ["//evil.example/connect?request=x", "/questionnaire?onboarding=1"],
+  ["https://evil.example/connect", "/questionnaire?onboarding=1"],
+  ["/connect-evil?request=x", "/questionnaire?onboarding=1"],
+  ["/connect/?request=x", "/connect/?request=x"],
+  ["/connect/../portfolio", "/questionnaire?onboarding=1"],
+  ["/connect/other", "/questionnaire?onboarding=1"],
+  ["", "/questionnaire?onboarding=1"],
+])("927 signup with next=%s redirects to %s", async (next, expected) => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: "u1", email: "a@b.com" }), { status: 201 }));
+  global.fetch = fetchMock;
+  signInWithPassword.mockResolvedValue({ error: null });
+  try {
+    await signup(undefined, formData({ email: "a@b.com", password: "correcthorse", tos_accepted: "on", next }));
+    // The mock returns normally, so only the first call is the real destination.
+    expect(redirect).toHaveBeenNthCalledWith(1, expected);
+  } finally {
+    global.fetch = originalFetch;
+    vi.resetAllMocks();
+  }
+});
+
+it.each([
+  ["/connect?request=x", "/login?next=%2Fconnect%3Frequest%3Dx"],
+  ["/portfolio", "/login"],
+])("927 a failed automatic sign-in with next=%s redirects to %s", async (next, expected) => {
+  global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: "u1", email: "a@b.com" }), { status: 201 }));
+  signInWithPassword.mockResolvedValue({ error: { message: "boom" } });
+  try {
+    await signup(undefined, formData({ email: "a@b.com", password: "correcthorse", tos_accepted: "on", next }));
+    expect(redirect).toHaveBeenNthCalledWith(1, expected);
+  } finally {
+    global.fetch = originalFetch;
+    vi.resetAllMocks();
+  }
+});

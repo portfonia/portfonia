@@ -719,3 +719,12 @@ audit rows apply unchanged.
 
 `cleanup_operational_events` also deletes `oauth_requests` older than 1 day
 and unapproved `oauth_clients` older than 7 days.
+
+On the frontend, `/connect` is protected via `PROTECTED_PATH_PREFIXES`, not indexed,
+and served with `Content-Security-Policy: frame-ancestors 'none'` from `next.config.ts`.
+It calls the session-only `/me/agent-connections/{request_id}` endpoints and navigates
+only with `window.location.assign(redirect_url)`. `/login` forwards `next` to `/signup`,
+which keeps it in a hidden field and redirects back only to the consent page itself
+(`/connect` with an optional trailing slash and query), also when the automatic sign-in
+after signup fails and the visitor signs in on `/login`. `/agent` and `/agent/guide` display
+`MCP_URL` (`https://api.portfonia.com/mcp`) from `src/lib/agent.ts`.
