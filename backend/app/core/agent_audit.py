@@ -123,3 +123,50 @@ def cleanup_user_activity(session: Session) -> int:
         )
         total += int(result.rowcount)
         session.commit()
+
+
+def cleanup_oauth_requests(session: Session) -> int:
+    from app.models.oauth import OAuthRequest
+
+    cutoff = api_tokens.now_et() - timedelta(days=1)
+    total = 0
+    while True:
+        ids = session.scalars(
+            select(OAuthRequest.id).where(OAuthRequest.created_at < cutoff).limit(1000)
+        ).all()
+        if not ids:
+            return total
+        result = cast(
+            CursorResult[tuple[()]],
+            session.execute(delete(OAuthRequest).where(OAuthRequest.id.in_(ids))),
+        )
+        total += int(result.rowcount)
+        session.commit()
+
+
+def cleanup_oauth_clients(session: Session) -> int:
+    from app.models.oauth import OAuthClient
+
+    cutoff = api_tokens.now_et() - timedelta(days=7)
+    total = 0
+    while True:
+        ids = session.scalars(
+            select(OAuthClient.client_id)
+            .where(OAuthClient.approved_at.is_(None), OAuthClient.created_at < cutoff)
+            .limit(1000)
+            .with_for_update(skip_locked=True)
+        ).all()
+        if not ids:
+            return total
+        result = cast(
+            CursorResult[tuple[()]],
+            session.execute(
+                delete(OAuthClient).where(
+                    OAuthClient.client_id.in_(ids),
+                    OAuthClient.approved_at.is_(None),
+                    OAuthClient.created_at < cutoff,
+                )
+            ),
+        )
+        total += int(result.rowcount)
+        session.commit()

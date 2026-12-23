@@ -15,7 +15,7 @@ from app.core.timezones import ET, today_et
 from app.models.api_token import ApiToken
 from app.models.user import User
 from app.services import user_activity
-from app.services.api_tokens import new_token, now_et, token_status
+from app.services.api_tokens import active_token_count, new_token, now_et, token_status
 
 router = APIRouter(dependencies=[Depends(current_principal)])
 
@@ -84,10 +84,7 @@ def create_token(
     # Serialize creation for this user so concurrent requests cannot exceed five.
     session.scalar(select(User).where(User.id == principal.user_id).with_for_update())
     now = now_et()
-    rows = session.scalars(
-        select(ApiToken).where(ApiToken.user_id == principal.user_id, ApiToken.revoked_at.is_(None))
-    )
-    if sum(token_status(r, now) == "active" for r in rows) >= 5:
+    if active_token_count(session, principal.user_id, now) >= 5:
         raise HTTPException(409, "token_limit")
     expires = (
         datetime.combine(body.expires_on, time(23, 59, 59), tzinfo=ET) if body.expires_on else None
