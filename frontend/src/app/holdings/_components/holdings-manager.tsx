@@ -185,6 +185,23 @@ export function HoldingsManager({
         </div>
       )}
 
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>{t("agentCardTitle")}</CardTitle>
+          <CardDescription>{t("agentCardBody")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" render={<Link href="/agent" />}>
+              {t("agentCardCreate")}
+            </Button>
+            <Button variant="outline" size="sm" render={<Link href="/agent/guide" />}>
+              {t("agentCardGuide")}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {pageMode === "onboarding" && (
         // The Current holdings card (and its "Edit holdings" button) is
         // hidden during onboarding just below, which silently left no
@@ -202,22 +219,32 @@ export function HoldingsManager({
         </div>
       )}
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>{t("agentCardTitle")}</CardTitle>
-          <CardDescription>{t("agentCardBody")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" render={<Link href="/agent" />}>
-              {t("agentCardCreate")}
-            </Button>
-            <Button variant="outline" size="sm" render={<Link href="/agent/guide" />}>
-              {t("agentCardGuide")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      {pageMode !== "onboarding" && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>{t("currentHeading")}</CardTitle>
+            <CardAction>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  render={<Link href="/holdings/edit" />}
+                >
+                  {t("editHoldings")}
+                </Button>
+                {holdings.length > 0 && (
+                  <Button variant="outline" size="sm" onClick={() => void onExport()}>
+                    {t("exportButton")}
+                  </Button>
+                )}
+              </div>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            <HoldingsTable holdings={holdings} />
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="mb-6">
         <CardHeader>
@@ -348,33 +375,6 @@ export function HoldingsManager({
                     : t("appendButton")}
               </Button>
             </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {pageMode !== "onboarding" && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("currentHeading")}</CardTitle>
-            <CardAction>
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  render={<Link href="/holdings/edit" />}
-                >
-                  {t("editHoldings")}
-                </Button>
-                {holdings.length > 0 && (
-                  <Button variant="outline" size="sm" onClick={() => void onExport()}>
-                    {t("exportButton")}
-                  </Button>
-                )}
-              </div>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <HoldingsTable holdings={holdings} />
           </CardContent>
         </Card>
       )}

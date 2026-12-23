@@ -212,7 +212,7 @@ after the intro and above section 1. The Pricing document text stays authoritati
      holdings through your own agent; changes require a holdings-write
      token. Advanced and Jade agents can also read technical position.
 2. **Included in every plan**
-   - Holdings upload from CSV, Excel, or Markdown, with row-level editing.
+   - Holdings management through your own AI agent, row-level editing on the web, and file import from CSV, Excel, Markdown or plain text.
    - Portfolio overview: allocation, performance against benchmarks, and
      historical volatility and risk views.
    - Briefings covering price anomalies, macro and company news mapped to your

@@ -78,19 +78,19 @@
   },
   "holdings": {
     "pageTitle": "Holdings",
-    "pageSubtitle": "Upload a file to import your holdings. Review, then save.",
+    "pageSubtitle": "Let your AI agent keep your holdings up to date, edit them yourself, or import a file.",
     "capNote": "Saved rows are limited by plan: 30 on Basic, 50 while Advanced is active, and 100 while Jade is active. Cash and watched rows count. Rows already over the limit stay; delete or replace down to the limit before adding more.",
     "errorHoldingCap": "This save would exceed your plan's holdings limit. Delete rows or replace the book with fewer rows, then try again. Existing rows were kept.",
     "viewPortfolioLink": "View portfolio overview",
     "currentHeading": "Current holdings",
-    "emptyState": "No holdings yet. Upload a file to get started.",
+    "emptyState": "No holdings yet. Connect your AI agent, add a row yourself, or import a file.",
     "exportButton": "Export current holdings",
     "downloadTemplate": "Download template",
     "agentCardTitle": "Let your AI agent manage your holdings",
     "agentCardBody": "No subscription needed. Create a holdings-write token, then give your agent the token and https://portfonia.com/llms.txt. It can enter your holdings and keep them up to date.",
     "agentCardCreate": "Create a token",
     "agentCardGuide": "How it works",
-    "uploadHeading": "Import from file",
+    "uploadHeading": "Bulk import from a file",
     "uploadHint": "Accepted: .md, .txt, .csv, .xlsx, .xls. One sheet per Excel file. Add .HK for Hong Kong tickers, .SS / .SZ for A-shares, .L for UK, .AS / .PA / .DE for Europe, .T for Japan, .KS / .KQ for Korea; US tickers need no suffix. Chinese public funds: enter the 6-digit fund code.",
     "chooseFile": "Choose file",
     "uploading": "Parsing...",
@@ -795,12 +795,12 @@
       "tag": "Three moving parts",
       "cards": [
         {
-          "title": "Holdings ingestion",
-          "body": "Upload CSV, Excel, Markdown or plain text describing your positions. An LLM normalizes it into structured records — no manual re-entry.",
+          "title": "Holdings, kept current",
+          "body": "Tell your own AI agent what you own or what you traded, and it updates your holdings through our API. You can also edit rows on the web, or import a whole file.",
           "tags": [
-            "CSV",
-            "Markdown",
-            "Excel"
+            "AI agent",
+            "Web editor",
+            "File import"
           ]
         },
         {
@@ -1483,7 +1483,7 @@
         {
           "heading": "2. Included in every plan",
           "body": [
-            "Holdings upload from CSV, Excel, Markdown, or plain text, with row-level editing.",
+            "Holdings management through your own AI agent, row-level editing on the web, and file import from CSV, Excel, Markdown or plain text.",
             "Portfolio overview: allocation, performance against benchmarks, and historical volatility and risk views.",
             "Briefings covering price anomalies, macro and company news mapped to your holdings, and a forward calendar of macro and earnings events, each causal claim with a confidence label. Technical position is available on the website.",
             "Briefings in English or Chinese."
@@ -1852,7 +1852,7 @@
       {
         "heading": "What a briefing covers",
         "body": [
-          "Upload positions from CSV, Excel, Markdown or plain text and edit individual rows. View portfolio allocation, performance against benchmarks, historical volatility and risk.",
+          "Keep holdings current through your own AI agent, edit rows on the web, or import a file (CSV, Excel, Markdown or plain text). View portfolio allocation, performance against benchmarks, historical volatility and risk.",
           "Briefings cover price anomalies, macro and company news tied to your holdings, and a forward calendar of macro and earnings events. Each causal claim carries a confidence label. Technical position is available on the website."
         ]
       },
@@ -2255,10 +2255,10 @@
         "lead": "",
         "features": [
           "A personalized briefing email every Saturday, or every Monday, Wednesday and Friday",
-          "Holdings upload from CSV, Excel, Markdown or plain text, with row-level editing",
+          "Your AI agent can <guide>manage current holdings with a holdings-write token</guide>, and read report history, daily snapshots and macro headlines",
+          "Row-level editing on the web, and bulk import from CSV, Excel, Markdown or plain text files",
           "Portfolio overview: allocation, performance against benchmarks, volatility and risk views",
           "Report history on the web, with Markdown or PDF download",
-          "Your AI agent can read report history, daily snapshots and macro headlines, and <guide>manage current holdings with a holdings-write token</guide>",
           "Up to 30 saved holding rows, including cash and watched rows"
         ]
       },
@@ -2692,7 +2692,15 @@
     "what": "With or without a subscription, your own agent can turn an institution's holdings export into an updated current book in Portfonia. It checks the source, reads your book, prepares and validates changes, writes them, and checks change history. Your agent and tooling handle institution access, exports and scheduling. Portfonia does not log in to institutions, download statements or schedule these runs; it stores and updates your holdings records and does not execute trades.",
     "howHeading": "Set up once",
     "how": "On the AI Agent page, create a holdings-write token for an agent that updates holdings, or a read-only token for one that only reads. Give your agent the token and https://portfonia.com/llms.txt. It first calls GET /agent/v1/token (Verify token permissions). An updating agent stops if capabilities.holdings_write is false; a read-only agent stops if capabilities.holdings_read is false.",
-    "runHeading": "Each run, step by step",
+    "dailyHeading": "Everyday updates in plain words",
+    "dailyIntro": "Tell your agent what changed. For example:",
+    "dailyPrompts": [
+      "I bought 20 AAPL at 211.50 in my IBKR account today. Update my Portfonia holdings.",
+      "Here is a screenshot of today's trade confirmations. Update my Portfonia holdings to match.",
+      "I sold all my 0700.HK. Remove it from my Portfonia holdings."
+    ],
+    "dailyRule": "Your agent reads the current book, works out the new share count and average cost, and tells you exactly which rows will change. It writes only after you confirm. Portfonia stores current holdings, not a transaction history.",
+    "runHeading": "Full account updates from an export, step by step",
     "steps": [
       "Check that the source export covers every account at the institution and has the expected as-of date. Skip a partial or stale export.",
       "Read GET /agent/v1/holdings and keep the returned version and each holding's id.",

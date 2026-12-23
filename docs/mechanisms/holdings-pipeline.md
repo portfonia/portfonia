@@ -574,7 +574,7 @@ not the rule, for a typical export. Export `Content-Disposition`
 filename is `holdings-YYYYMMDD-HHMMSSZ.md` (UTC); the frontend reads
 that header rather than hardcoding `holdings.md`.
 
-**Frontend split:** `/holdings` renders an AI-agent card (links to `/agent` and `/agent/guide`) directly above the upload card in both onboarding and normal modes (#920). `/holdings` is upload + parse preview + read-only
+**Frontend split:** `/holdings` renders in order: the AI-agent card (links to `/agent` and `/agent/guide`), web editing (the Current holdings card with its Edit holdings button in normal mode; the Edit holdings link row in onboarding mode), and the upload card labeled as bulk import, with the parse preview directly below it (#921). `/holdings` is upload + parse preview + read-only
 current list (not clickable, no drag, no add, no delete). Append/replace
 intent is chosen before file selection (issue #319 item 10, see below);
 the file preview area then shows one save action reflecting that choice,
@@ -1144,3 +1144,5 @@ Migration `d76900000001` follows `d75400000001`, with a user/time index and user
 FK cascade. The existing operational cleanup task deletes groups older than
 30 days in 1000-row batches and reports `holding_changes_deleted`. No new Beat
 entry, backfill or production migration is included in this implementation.
+
+- #921 (2026-12-23): Reorder `/holdings` to agent card, web editing, then bulk file import (normal and onboarding modes) and align catalog copy across all four locales.

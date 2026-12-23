@@ -64,7 +64,7 @@ Portfonia closes that gap with a deliberately narrow scope: take your real holdi
 
 ### Holdings and portfolio analytics
 
-- Upload holdings from **CSV, Excel, Markdown or plain text**. An LLM normalizes the file into structured rows, which you can then edit row by row.
+- Keep holdings current through your own **AI agent**, edit rows on the web, or bulk import from **CSV, Excel, Markdown or plain text** files (an LLM normalizes the file into structured rows).
 - Supported holdings:
   - listings in the **US, Hong Kong, China A-shares, the UK, Europe, Japan and Korea**;
   - public mutual funds;
@@ -115,7 +115,7 @@ Plans are paid monthly with prepaid service credits. See [Pricing](https://portf
 | | Basic | Advanced | Jade |
 |---|---|---|---|
 | Briefing schedule | Weekly or Mon / Wed / Fri | Every weekday | Your choice, changeable at any time |
-| Holdings upload, portfolio overview, report history | Yes | Yes | Yes |
+| Holdings management (AI agent, web editor, file import), portfolio overview, report history | Yes | Yes | Yes |
 | Agent: reports, snapshots, macro headlines, holdings management | Yes | Yes | Yes |
 | Agent: holding-related headlines and technical position | | Yes | Yes |
 | Six Jade risk tools (five readable by your agent) and fuller agent intelligence | | | Yes |
