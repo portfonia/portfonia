@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from typing import cast
 from unittest.mock import MagicMock
@@ -50,7 +50,9 @@ def _solved_email_altcha(app_client: TestClient) -> str:
     ).to_base64()
 
 
-def _agent_token(app_client: TestClient, db_session: Session, *, permission: str = "holdings_write") -> dict[str, str]:
+def _agent_token(
+    app_client: TestClient, db_session: Session, *, permission: str = "holdings_write"
+) -> dict[str, str]:
     resp = app_client.post("/me/api-tokens", json={"name": "agent", "permission": permission})
     assert resp.status_code == 201
     return {"Authorization": "Bearer " + resp.json()["token"]}
@@ -164,9 +166,7 @@ def test_932_a2_agent_signup_taken_email_and_terms(
         ).status_code
         == 422
     )
-    assert (
-        app_client.post("/agent/v1/signup", json={"email": "new@example.com"}).status_code == 422
-    )
+    assert app_client.post("/agent/v1/signup", json={"email": "new@example.com"}).status_code == 422
     assert (
         app_client.post(
             "/agent/v1/signup",
@@ -244,9 +244,7 @@ def test_932_a4_credits_posted_at_account_email_verification(
     # Confirm account email -> posts 5.00 once
     sender2 = MagicMock(return_value="msg-2")
     monkeypatch.setattr("app.services.email_verification.send_verification_email", sender2)
-    create_verification(
-        db_session, email=user.email, purpose="account_email", user_id=user.id
-    )
+    create_verification(db_session, email=user.email, purpose="account_email", user_id=user.id)
     acct_token = sender2.call_args.args[1]
     resp2 = app_client.post(
         "/email-verifications/confirm",
@@ -286,9 +284,7 @@ def test_932_a5_confirm_sets_first_password(
     db_session.commit()
     sender = MagicMock(return_value="msg-pw")
     monkeypatch.setattr("app.services.email_verification.send_verification_email", sender)
-    create_verification(
-        db_session, email=user.email, purpose="account_email", user_id=user.id
-    )
+    create_verification(db_session, email=user.email, purpose="account_email", user_id=user.id)
     token = sender.call_args.args[1]
 
     status_resp = app_client.get("/email-verifications/status", params={"token": token})
@@ -347,16 +343,17 @@ def test_932_a6_unsubscribed_snapshots_and_intel(
     user = seed_user(db_session, TEST_USER_ID)
     user.subscription_status = "inactive"
     user.subscription_type = None
-    now = datetime.now(tz=ET)
-    day = today_et()
+    day = today_et() - timedelta(days=1)
+    published_at = datetime.combine(day, time(12, 0), tzinfo=ET)
+    headline_title = "Fed holds interest rates steady amid inflation concerns"
     db_session.add(
         News(
             url_hash=f"hash-{uuid.uuid4()}",
             origin="pool",
-            published_at=now - timedelta(minutes=10),
-            created_at=now - timedelta(minutes=10),
+            published_at=published_at,
+            created_at=published_at,
             record={
-                "title": "Fed holds interest rates steady amid inflation concerns",
+                "title": headline_title,
                 "summary": "Detailed summary that must not leak.",
                 "url": "https://example.com/fed",
                 "source": "wire",
@@ -387,7 +384,11 @@ def test_932_a6_unsubscribed_snapshots_and_intel(
     assert intel_body["macro"] is not None
     assert intel_body["macro"]["source_report_id"] is None
     assert intel_body["macro"]["source_report_date"] is None
-    for theme in intel_body["macro"]["themes"]:
+    themes = intel_body["macro"]["themes"]
+    assert len(themes) >= 1
+    matched = [h for theme in themes for h in theme["headlines"] if h["title"] == headline_title]
+    assert len(matched) >= 1
+    for theme in themes:
         assert theme["articles"] == []
         for h in theme["headlines"]:
             assert h["summary"] is None
@@ -477,9 +478,7 @@ def test_932_a9_signup_credits_pending_in_account(
 
     sender = MagicMock(return_value="msg-acct")
     monkeypatch.setattr("app.services.email_verification.send_verification_email", sender)
-    create_verification(
-        db_session, email=user.email, purpose="account_email", user_id=user.id
-    )
+    create_verification(db_session, email=user.email, purpose="account_email", user_id=user.id)
     token = sender.call_args.args[1]
     confirm_resp = app_client.post(
         "/email-verifications/confirm",

@@ -356,12 +356,28 @@ def test_12_agent(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     )
     db_session.add(IntelArticleLink(article_id=theme_id, theme="other", role="exa"))
     db_session.flush()
-    jade = pull_intel(db_session, TEST_USER_ID, NOW.date(), since=None, full=True)
+    from app.schemas.agent import AgentIntelAccessOut
+
+    jade = pull_intel(
+        db_session,
+        TEST_USER_ID,
+        NOW.date(),
+        since=None,
+        full=True,
+        access=AgentIntelAccessOut(level="full", available_with_plans=[]),
+    )
     assert [a.title for a in jade.other] == ["Court approves settlement"]
     assert jade.macro and [a.title for a in jade.macro.themes[0].articles] == [
         "HBM capacity expansion"
     ]
-    basic = pull_intel(db_session, TEST_USER_ID, NOW.date(), since=None, full=False)
+    basic = pull_intel(
+        db_session,
+        TEST_USER_ID,
+        NOW.date(),
+        since=None,
+        full=False,
+        access=AgentIntelAccessOut(level="macro_headlines", available_with_plans=[]),
+    )
     assert basic.other == [] and basic.macro and basic.macro.themes[0].articles == []
 
 

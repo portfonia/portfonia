@@ -21,9 +21,7 @@ from app.core.config import get_settings
         ("POST", "/mcp"),
     ],
 )
-def test_oauth_and_mcp_endpoints_return_404(
-    app_client: TestClient, method: str, path: str
-) -> None:
+def test_oauth_and_mcp_endpoints_return_404(app_client: TestClient, method: str, path: str) -> None:
     resp = app_client.request(method, path)
     assert resp.status_code == 404
 

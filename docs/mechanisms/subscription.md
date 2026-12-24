@@ -146,7 +146,7 @@ still sends Saturday at 19:00 ET and permits an empty book. Daily uses
 single definition of Advanced access: active subscription status and membership
 in that tuple. A cancel-pending active Daily or Jade subscription remains Advanced
 until lifecycle expiry is processed. Switching to Weekly or Mon/Wed/Fri removes
-web snapshot and technical access immediately; Agent snapshots remain available on any active plan (#877). Expired, cancelled and inactive subscriptions have
+web snapshot and technical access immediately; Agent snapshots are available with or without a subscription (#932). Expired, cancelled and inactive subscriptions have
 no Advanced access. `GET /auth/session-status` returns HTTP 200 with
 `{"advanced": bool, "jade": bool}` from the already-loaded principal; invalid sessions still
 return 401. The authenticated Daily user's Get started trigger is gold; Jade takes

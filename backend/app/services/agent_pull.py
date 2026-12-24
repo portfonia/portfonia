@@ -80,7 +80,7 @@ def pull_intel(
     *,
     since: datetime | None,
     full: bool,
-    access: AgentIntelAccessOut | None = None,
+    access: AgentIntelAccessOut,
 ) -> AgentIntelOut:
     if (day is None) == (since is None):
         raise HTTPException(422, "provide exactly one of date or since")
@@ -265,9 +265,5 @@ def pull_intel(
         holdings=holdings,
         macro=macro,
         other=articles(theme=OTHER_THEME) if full else [],
-        access=access
-        or AgentIntelAccessOut(
-            level="full" if full else "macro_headlines",
-            available_with_plans=[],
-        ),
+        access=access,
     )

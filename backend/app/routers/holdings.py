@@ -83,9 +83,7 @@ async def upload_holdings(
     """
     user = session.get(User, principal.user_id)
     if user is None or not is_subscribed(user):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="subscription_required"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="subscription_required")
     rate_limit_holdings_upload(user_id=str(principal.user_id))
     if not file.filename:
         raise HTTPException(

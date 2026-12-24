@@ -1,7 +1,7 @@
 # Personal agent API access (#651, #652)
 
-A user's own agent can read reports and manage current holdings without a subscription (#920), and read complete daily holding
-snapshots and macro headlines on every active plan (#877). Advanced adds holding-related headlines and technical position; Jade adds full intelligence and the five risk tools. Current holdings,
+A user's own agent can read reports, manage current holdings (#920), and read complete daily holding
+snapshots and macro headlines without a subscription (#932). Advanced adds holding-related headlines and technical position; Jade adds full intelligence and the five risk tools. Current holdings,
 validation, writes and Agent change-history reads require no subscription; writes require holdings-write permission.
 Issue #754 adds holdings management with a holdings-write token and read-only
 validation. See the current-holdings contract below.
@@ -21,8 +21,8 @@ API base URL is `https://api.portfonia.com`; authentication is
 | --- | --- | --- | --- | --- |
 | Token metadata, available reports, account, calendar | Yes | Yes | Yes | Yes |
 | Subscribe or change plan from credits | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
-| Daily snapshots | No | Yes | Yes | Yes |
-| Intelligence | No | Macro headlines | Holding and macro headlines | Full detail |
+| Daily snapshots | Yes | Yes | Yes | Yes |
+| Intelligence | Macro headlines | Macro headlines | Holding and macro headlines | Full detail |
 | Current holdings, validation and change history | Yes | Yes | Yes | Yes |
 | Current-holdings writes | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | Technical position and series | No | No | Yes | Yes |
@@ -117,9 +117,10 @@ query validation or endpoint entitlement:
 4. Otherwise, `agent:burst:{user_id}`: fixed 60-second window from its first
    increment; the eleventh request sets a 900-second lock and returns 429.
 5. Otherwise, `agent:hour:{endpoint}:{user_id}`: 20 per 3600-second fixed window.
-6. Endpoint entitlement, via `is_subscribed(user)` for snapshots and intelligence,
-   `is_advanced(user)` for technical position, and `is_jade(user)` for the five risk tools (403
-   `subscription_required`). Holdings and change history require no subscription (#920).
+6. Endpoint entitlement, via `is_advanced(user)` for technical position,
+   and `is_jade(user)` for the five risk tools (403
+   `subscription_required`). Snapshots, macro headline intelligence (#932),
+   holdings and change history (#920) require no subscription.
 
 Limits combine all tokens belonging to the same user. Every 429 has a
 positive `Retry-After`; a protecting Redis failure returns 503. Web and
@@ -244,9 +245,10 @@ slots. Holdings with neither headlines nor articles are omitted.
 
 Macro source selection remains the latest caller-owned success/skipped
 report on or before `date`, or the window end's ET date, with creation time
-breaking ties. Its unique themes retain stored order; no report returns
-`macro: null`, and a latest report without themes returns `themes: []`.
-All active plans receive free pool headlines: select `News.origin == "pool"` by
+breaking ties. Its unique themes retain stored order; with no report, themes come from
+`detect_macro_signals` on the same pool with null `source_report_id` and
+`source_report_date` (#932), and a latest report without themes returns `themes: []`.
+All callers receive free pool headlines: select `News.origin == "pool"` by
 publication date or, in since mode, `News.created_at`. Pool promotion in
 `store_headline` updates both `origin` and `created_at = now()` so newly
 promoted rows are included. Pass rows through `headline_from_row`,
@@ -513,7 +515,7 @@ by the 24-hour POST creation retry contract; whole PUT has no idempotency replay
 requirement or data notice. It uses normal read limits, quiet windows and request
 audit. Returns `name`, the stored 12-character `prefix`, `permission`, ET ISO 8601
 `created_at`, nullable ET `expires_at`, and `capabilities` booleans. `reports` is
-always true; `snapshots` and `intel` require an active subscription.
+always true; `snapshots` and `intel` are always true (#932).
 `holdings_read` is always true, and `holdings_write` requires the token's
 `holdings_write` permission (no subscription required).
 Change history follows `holdings_read`. No quota or plaintext token is returned.

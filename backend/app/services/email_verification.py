@@ -325,7 +325,11 @@ def get_verification_status(session: Session, *, token: str) -> VerificationStat
     if effective_status == "pending" and record.expires_at < datetime.now(UTC):
         effective_status = "expired"
     needs_password = False
-    if effective_status == "pending" and record.purpose == "account_email" and record.user_id is not None:
+    if (
+        effective_status == "pending"
+        and record.purpose == "account_email"
+        and record.user_id is not None
+    ):
         user = session.get(User, record.user_id)
         needs_password = user is not None and not user.password_set
     return VerificationStatusResult(

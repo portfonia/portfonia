@@ -695,20 +695,20 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "{url}\n\n"
             "如果这不是你本人的操作,可以忽略这封邮件。"
         ),
-        "credits_sentence": "\n\n确认后，{credits} 赠送额度将发放到你的账户。",  # noqa: RUF001
+        "credits_sentence": "\n\n确认后，{credits} 个赠送的 credits 将发放到你的账户。",  # noqa: RUF001
         "agent_subject": "你的 Portfonia 图表已准备好",
         "agent_body_with_credits": (
-            "受你委托的 AI agent 为此邮箱地址创建了 Portfonia 账户。\n\n"
-            "点击下面的链接确认邮箱并设置密码。完成后即可查看资产配置、收益和风险图表，"  # noqa: RUF001
-            "同时 {credits} 赠送额度将发放到你的账户：\n\n"  # noqa: RUF001
+            "受你委托的 AI 智能体为此邮箱地址创建了 Portfonia 账户。\n\n"
+            "点击下面的链接确认邮箱并设置密码。完成后即可查看资产配置、业绩和风险图表，"  # noqa: RUF001
+            "同时 {credits} 个赠送的 credits 将发放到你的账户：\n\n"  # noqa: RUF001
             "{url}\n\n"
             "如果此邮箱未确认或无法继续接收邮件，你可能会失去账户访问权限。"  # noqa: RUF001
             "如需帮助，请使用此邮箱致信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果这不是你的操作，请忽略此邮件，或致信 info@portfonia.com 删除该账户。"  # noqa: RUF001
         ),
         "agent_body_no_credits": (
-            "受你委托的 AI agent 为此邮箱地址创建了 Portfonia 账户。\n\n"
-            "点击下面的链接确认邮箱并设置密码。完成后即可查看资产配置、收益和风险图表：\n\n"  # noqa: RUF001
+            "受你委托的 AI 智能体为此邮箱地址创建了 Portfonia 账户。\n\n"
+            "点击下面的链接确认邮箱并设置密码。完成后即可查看资产配置、业绩和风险图表：\n\n"  # noqa: RUF001
             "{url}\n\n"
             "如果此邮箱未确认或无法继续接收邮件，你可能会失去账户访问权限。"  # noqa: RUF001
             "如需帮助，请使用此邮箱致信 info@portfonia.com。\n\n"  # noqa: RUF001
@@ -722,20 +722,20 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "{url}\n\n"
             "如果這不是您本人的操作,可以忽略這封電子郵件。"
         ),
-        "credits_sentence": "\n\n確認後，{credits} 贈送額度將發放至您的帳戶。",  # noqa: RUF001
+        "credits_sentence": "\n\n確認後，{credits} 個贈送的 credits 將發放至您的帳戶。",  # noqa: RUF001
         "agent_subject": "您的 Portfonia 圖表已準備就緒",
         "agent_body_with_credits": (
-            "受您委託的 AI agent 為此電子郵件地址建立了 Portfonia 帳戶。\n\n"
-            "點擊下方連結確認信箱並設定密碼。完成後即可查看資產配置、報酬和風險圖表，"  # noqa: RUF001
-            "同時 {credits} 贈送額度將發放至您的帳戶：\n\n"  # noqa: RUF001
+            "受您委託的 AI 智能體為此電子郵件地址建立了 Portfonia 帳戶。\n\n"
+            "點擊下方連結確認信箱並設定密碼。完成後即可查看資產配置、績效和風險圖表，"  # noqa: RUF001
+            "同時 {credits} 個贈送的 credits 將發放至您的帳戶：\n\n"  # noqa: RUF001
             "{url}\n\n"
             "如果此信箱未確認或無法繼續接收郵件，您可能會失去帳戶存取權限。"  # noqa: RUF001
             "如需協助，請使用此信箱來信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果這不是您的操作，請忽略此郵件，或來信 info@portfonia.com 刪除該帳戶。"  # noqa: RUF001
         ),
         "agent_body_no_credits": (
-            "受您委託的 AI agent 為此電子郵件地址建立了 Portfonia 帳戶。\n\n"
-            "點擊下方連結確認信箱並設定密碼。完成後即可查看資產配置、報酬和風險圖表：\n\n"  # noqa: RUF001
+            "受您委託的 AI 智能體為此電子郵件地址建立了 Portfonia 帳戶。\n\n"
+            "點擊下方連結確認信箱並設定密碼。完成後即可查看資產配置、績效和風險圖表：\n\n"  # noqa: RUF001
             "{url}\n\n"
             "如果此信箱未確認或無法繼續接收郵件，您可能會失去帳戶存取權限。"  # noqa: RUF001
             "如需協助，請使用此信箱來信 info@portfonia.com。\n\n"  # noqa: RUF001
@@ -751,7 +751,9 @@ def send_verification_email(
     token: str,
     *,
     locale: str = "en",
-    variant: Literal["default", "account_email_password_set", "account_email_no_password"] = "default",
+    variant: Literal[
+        "default", "account_email_password_set", "account_email_no_password"
+    ] = "default",
     grant_credits: Decimal | None = None,
 ) -> str | None:
     """Send an email-verification link (issue #260). Returns Resend's
