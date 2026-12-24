@@ -1682,7 +1682,7 @@
       "intelPath": "GET /agent/v1/intel",
       "intelAccess": "Available with or without an active subscription, using either token permission. Without a subscription or on Basic, receives macro headline titles only; Advanced receives holding and macro headline titles; Jade also receives headline summaries and included article text for holdings and macro themes.",
       "intelAction": "Read macro intelligence and, on Advanced or Jade, intelligence related to your holdings.",
-      "intelNote": "Choose an Eastern Time date within the last 7 days, including today, or an offset timestamp in since mode within the same range. Since mode returns at most 24 hours of newly ingested material, ending 5 minutes before now; store next_since and repeat while has_more. With or without a subscription, macro headline titles follow the themes of your latest briefing, or the themes found in that period’s news if you have no briefing. Source links are not included.",
+      "intelNote": "Choose an Eastern Time date within the last 7 days, including today, or an offset timestamp in since mode within the same range. Since mode returns at most 24 hours of newly ingested material, ending 5 minutes before now; store next_since and repeat while has_more. With or without a subscription, macro headline titles follow the themes of your latest briefing up to the requested period, or the themes found in that period’s news if there is none. Source links are not included.",
       "holdingsReadHeading": "Read current holdings",
       "holdingsReadPath": "GET /agent/v1/holdings",
       "holdingsReadAccess": "Available with or without a subscription. Read-only tokens and holdings-write tokens are both accepted.",
