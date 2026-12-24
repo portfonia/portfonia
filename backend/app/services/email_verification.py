@@ -13,15 +13,20 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
+from decimal import Decimal
+from typing import Any, Literal, cast
 
 from sqlalchemy import select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
+from app.models.credit_ledger import CreditLedgerEntry
 from app.models.email_verification import EmailVerification
 from app.models.user import User
 from app.services.altcha_challenge import verify_email_verification_solution
+from app.services.auth_provider import AuthProviderError, set_auth_password
+from app.services.credit_ledger import grant_signup_credits, signup_grant_key
 from app.services.email_sender import send_verification_email
 from app.services.invites import _normalize_email
 
@@ -46,6 +51,10 @@ class VerificationRejected(Exception):
     callers must not distinguish missing / expired / already-used / bad-altcha
     / account-email-mismatch (design doc §3.3 step 4: doesn't help an
     attacker tell those apart)."""
+
+
+class PasswordRequired(Exception):
+    """First-time account confirmation requires a password when password_set is false."""
 
 
 class ResendTooSoon(Exception):
@@ -125,6 +134,37 @@ def _resolve_locale(session: Session, user_id: uuid.UUID | None) -> str:
     return user.locale if user is not None else "en"
 
 
+def signup_credits_pending(session: Session, user: User) -> Decimal | None:
+    """Return the pending signup grant amount if the account email is unverified and ungranted."""
+    amount = get_settings().SIGNUP_GRANT_CREDITS
+    if amount <= 0 or user.email_verified_at is not None:
+        return None
+    key = signup_grant_key(user.email)
+    exists = (
+        session.scalar(
+            select(CreditLedgerEntry.id).where(CreditLedgerEntry.idempotency_key == key).limit(1)
+        )
+        is not None
+    )
+    return None if exists else amount
+
+
+def _email_variant_and_grant(
+    session: Session, *, purpose: str, user_id: uuid.UUID | None
+) -> tuple[
+    Literal["default", "account_email_password_set", "account_email_no_password"], Decimal | None
+]:
+    if purpose != "account_email" or user_id is None:
+        return "default", None
+    user = session.get(User, user_id)
+    if user is None:
+        return "default", None
+    grant = signup_credits_pending(session, user)
+    if not user.password_set:
+        return "account_email_no_password", grant
+    return "account_email_password_set", grant
+
+
 def create_verification(
     session: Session,
     *,
@@ -172,7 +212,14 @@ def create_verification(
 
     token = secrets.token_urlsafe(_TOKEN_NBYTES)
     locale = _resolve_locale(session, user_id)
-    provider_message_id = send_verification_email(normalized_email, token, locale=locale)
+    variant, grant_credits = _email_variant_and_grant(session, purpose=purpose, user_id=user_id)
+    provider_message_id = send_verification_email(
+        normalized_email,
+        token,
+        locale=locale,
+        variant=variant,
+        grant_credits=grant_credits,
+    )
     if provider_message_id is None:
         raise VerificationSendFailed
 
@@ -260,6 +307,7 @@ class VerificationStatusResult:
     found: bool
     status: str | None
     email: str | None
+    needs_password: bool = False
 
 
 def get_verification_status(session: Session, *, token: str) -> VerificationStatusResult:
@@ -272,14 +320,22 @@ def get_verification_status(session: Session, *, token: str) -> VerificationStat
         select(EmailVerification).where(EmailVerification.token_hash == _hash_token(token))
     ).scalar_one_or_none()
     if record is None:
-        return VerificationStatusResult(found=False, status=None, email=None)
+        return VerificationStatusResult(found=False, status=None, email=None, needs_password=False)
     effective_status = record.status
     if effective_status == "pending" and record.expires_at < datetime.now(UTC):
         effective_status = "expired"
-    return VerificationStatusResult(found=True, status=effective_status, email=record.email)
+    needs_password = False
+    if effective_status == "pending" and record.purpose == "account_email" and record.user_id is not None:
+        user = session.get(User, record.user_id)
+        needs_password = user is not None and not user.password_set
+    return VerificationStatusResult(
+        found=True, status=effective_status, email=record.email, needs_password=needs_password
+    )
 
 
-def confirm_verification(session: Session, *, token: str, altcha_payload: str) -> EmailVerification:
+def confirm_verification(
+    session: Session, *, token: str, altcha_payload: str, password: str | None = None
+) -> EmailVerification:
     """Consume a confirm click (the only state-changing step — design doc
     §3.3 step 4). Raises VerificationRejected for any failure; never
     distinguishes which check failed in the exception message.
@@ -337,6 +393,14 @@ def confirm_verification(session: Session, *, token: str, altcha_payload: str) -
         # here, not a distinct message.
         raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
 
+    needs_password = field == "email" and user is not None and not user.password_set
+    if needs_password:
+        if password is None:
+            raise PasswordRequired("password_required")
+        if user.auth_subject is None:  # type: ignore[union-attr]
+            raise AuthProviderError("missing auth subject")
+        set_auth_password(user.auth_subject, password)  # type: ignore[union-attr]
+
     # The one write that actually matters for the race: claim the
     # pending->verified transition atomically. rowcount==0 means some
     # concurrent operation (supersede, expiry, another confirm) already
@@ -356,6 +420,10 @@ def confirm_verification(session: Session, *, token: str, altcha_payload: str) -
 
     if field == "email":
         user.email_verified_at = now  # type: ignore[union-attr]  # non-None, checked above
+        if needs_password:
+            user.password_set = True  # type: ignore[union-attr]
+        session.flush()
+        grant_signup_credits(session, user)  # type: ignore[arg-type]
     elif field == "delivery_email" and user is not None:
         user.delivery_email = record.email
         user.delivery_email_verified_at = now

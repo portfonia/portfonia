@@ -18,17 +18,19 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy.orm import Session
 
 from app.core.database import get_session
 from app.core.deps import Principal, current_principal
-from app.core.rate_limit import rate_limit_enforce_resend_verification
+from app.core.rate_limit import UNAVAILABLE_DETAIL, rate_limit_enforce_resend_verification
 from app.models.email_verification import EmailVerification
 from app.models.user import User
 from app.services import user_activity
 from app.services.altcha_challenge import create_email_verification_challenge
+from app.services.auth_provider import AuthProviderError
 from app.services.email_verification import (
+    PasswordRequired,
     ResendTooSoon,
     VerificationRejected,
     VerificationSendFailed,
@@ -53,6 +55,7 @@ class StatusResponse(BaseModel):
     found: bool
     status: str | None
     email: str | None
+    needs_password: bool = False
 
 
 @router.get("/status", response_model=StatusResponse)
@@ -62,12 +65,18 @@ def status_lookup(token: str, session: Session = Depends(get_session)) -> Status
     "malformed token"; the page renders the same generic message either way.
     """
     result = get_verification_status(session, token=token)
-    return StatusResponse(found=result.found, status=result.status, email=result.email)
+    return StatusResponse(
+        found=result.found,
+        status=result.status,
+        email=result.email,
+        needs_password=result.needs_password,
+    )
 
 
 class ConfirmRequest(BaseModel):
     token: str
     altcha: str
+    password: SecretStr | None = Field(default=None, min_length=8)
 
 
 class ConfirmResponse(BaseModel):
@@ -82,7 +91,20 @@ def confirm(
     (bad token, expired, already used, failed Altcha) returns the same 400
     detail — never distinguishes which check failed."""
     try:
-        record = confirm_verification(session, token=req.token, altcha_payload=req.altcha)
+        record = confirm_verification(
+            session,
+            token=req.token,
+            altcha_payload=req.altcha,
+            password=req.password.get_secret_value() if req.password is not None else None,
+        )
+    except PasswordRequired:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="password_required"
+        ) from None
+    except AuthProviderError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=UNAVAILABLE_DETAIL
+        ) from None
     except VerificationRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
     user_activity.record(

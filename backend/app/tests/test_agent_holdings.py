@@ -1139,8 +1139,8 @@ def test_920_unsubscribed_snapshots_still_403(
         headers=writer,
         params={"start": today, "end": today},
     )
-    assert response.status_code == 403
-    assert response.json()["detail"] == "subscription_required"
+    assert response.status_code == 200
+    assert response.json()["web_pages"]["portfolio"] == "https://portfonia.com/portfolio"
 
 
 def test_775_daily_keeps_snapshots(

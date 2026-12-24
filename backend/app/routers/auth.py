@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -37,7 +38,6 @@ from app.services.auth_provider import (
     delete_auth_user,
     request_password_reset,
 )
-from app.services.credit_ledger import grant_signup_credits
 from app.services.email_sender import send_ops_alert
 from app.services.invites import (
     INVITE_REJECTED_MESSAGE,
@@ -94,44 +94,50 @@ class SignupResponse(BaseModel):
     email: str
 
 
-@router.post("/signup", response_model=SignupResponse, status_code=status.HTTP_201_CREATED)
-def signup(
-    req: SignupRequest,
-    request: Request,
-    session: Session = Depends(get_session),
-) -> SignupResponse:
-    """Public registration with an optional invitation. Password is forwarded to the Auth provider
-    in memory and is never logged or persisted.
-    """
-    if not verify_signup_solution(req.altcha):
-        raise HTTPException(status_code=400, detail="invalid captcha")
-    rate_limit_signup(request)
-    email = req.email.strip().lower()
+class SignupEmailTaken(Exception):
+    """Raised when the normalized email already has an account and the caller handles it."""
+
+
+def create_account(
+    session: Session,
+    *,
+    email: str,
+    password: str,
+    locale: str = "en",
+    invite_token: str | None = None,
+    password_set: bool = True,
+    raise_email_taken: bool = False,
+    after_flush: Callable[[User], None] | None = None,
+) -> User:
+    """Create a local user, Auth user, attribution and cold-start watermark in one transaction."""
     new_id = uuid.uuid4()
     sub: str | None = None
     try:
-        if req.invite_token is not None:
-            guard_known_invite_token(session, req.invite_token)
+        if invite_token is not None:
+            guard_known_invite_token(session, invite_token)
         if signup_email_taken(session, email):
+            if raise_email_taken:
+                raise SignupEmailTaken(email)
             raise InviteRejected(INVITE_REJECTED_MESSAGE)
         invite_id = (
-            redeem_invite(session, req.invite_token, used_by=new_id, email=email)
-            if req.invite_token is not None
+            redeem_invite(session, invite_token, used_by=new_id, email=email)
+            if invite_token is not None
             else None
         )
-        sub = create_auth_user(email, req.password.get_secret_value())
+        sub = create_auth_user(email, password)
         user = User(
             id=new_id,
             auth_provider="supabase",
             auth_subject=sub,
             email=email,
             status="active",
-            locale=req.locale or "en",
+            locale=locale,
             base_currency="USD",
             # No cadence until the user subscribes (issue #595); the plan
             # chosen then sets it.
             report_cadence="none",
             tos_accepted_at=datetime.now(UTC),
+            password_set=password_set,
         )
         session.add(user)
         session.flush()
@@ -139,10 +145,13 @@ def signup(
             session, invite_id, root_id=uuid.UUID(get_settings().ADMIN_ID)
         )
         session.flush()
-        if grant_signup_credits(session, user) is None:
-            logger.info("signup grant skipped user=%s", new_id)
         backfill_news_surfaced_before(session, new_id, cold_start_watermark(datetime.now(tz=UTC)))
+        if after_flush is not None:
+            after_flush(user)
         session.commit()
+    except SignupEmailTaken:
+        session.rollback()
+        raise
     except InviteRejected:
         session.rollback()
         # Expected background noise (especially post-#190 rate limiting) — a
@@ -195,23 +204,44 @@ def signup(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=INVITE_REJECTED_MESSAGE
             ) from None
         raise
-    # §4.1 signup hook (issue #262): enqueue only after the try/except above —
-    # the account is fully created here, so an enqueue failure must NOT fall
-    # into the compensation path (delete_auth_user would destroy it) or fail
-    # the signup response (Ring 1-Profile Page.md §8.7). Best-effort: a lost
-    # enqueue means no email_verifications row is ever created, so the
-    # Profile page has nothing to resend and the ONLY recovery path is the
-    # Ops API (POST /admin/email-verifications with user_id +
-    # purpose=account_email) — the task also alerts on retry exhaustion for
-    # the same reason. The task itself runs on Celery because
-    # create_verification makes a synchronous Resend HTTP call (15s timeout)
-    # that must never sit on the signup response.
+    return user
+
+
+def enqueue_account_verification(user_id: uuid.UUID) -> None:
+    # §4.1 signup hook (issue #262): enqueue only after create_account commits —
+    # a failed enqueue must not destroy the account or fail the signup response.
     from app.tasks.email_verification_tasks import send_account_email_verification_task
 
     try:
-        send_account_email_verification_task.delay(str(new_id))
+        send_account_email_verification_task.delay(str(user_id))
     except Exception:
-        logger.exception("signup: failed to enqueue account-email verification for user %s", new_id)
+        logger.exception(
+            "signup: failed to enqueue account-email verification for user %s", user_id
+        )
+
+
+@router.post("/signup", response_model=SignupResponse, status_code=status.HTTP_201_CREATED)
+def signup(
+    req: SignupRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> SignupResponse:
+    """Public registration with an optional invitation. Password is forwarded to the Auth provider
+    in memory and is never logged or persisted.
+    """
+    if not verify_signup_solution(req.altcha):
+        raise HTTPException(status_code=400, detail="invalid captcha")
+    rate_limit_signup(request)
+    email = req.email.strip().lower()
+    user = create_account(
+        session,
+        email=email,
+        password=req.password.get_secret_value(),
+        locale=req.locale or "en",
+        invite_token=req.invite_token,
+        password_set=True,
+    )
+    enqueue_account_verification(user.id)
     return SignupResponse(id=user.id, email=user.email)
 
 

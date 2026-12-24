@@ -426,8 +426,8 @@ def test_19_token(
         body = response.json()
         assert body["capabilities"] == {
             "reports": True,
-            "snapshots": advanced,
-            "intel": advanced,
+            "snapshots": True,
+            "intel": True,
             "holdings_read": True,
             "holdings_write": permission == "holdings_write",
             "jade": advanced,

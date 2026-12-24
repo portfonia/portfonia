@@ -8,6 +8,13 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from app.schemas.me import SubscriptionOut
+from app.schemas.portfolio import SnapshotExportOut
+
+WEB_PAGES: dict[str, str] = {
+    "portfolio": "https://portfonia.com/portfolio",
+    "performance": "https://portfonia.com/portfolio/performance",
+    "account": "https://portfonia.com/profile",
+}
 
 
 class ApiAuditOut(BaseModel):
@@ -78,9 +85,19 @@ class AgentMacroThemeOut(BaseModel):
 
 
 class AgentMacroOut(BaseModel):
-    source_report_id: UUID
-    source_report_date: dt.date
+    source_report_id: UUID | None
+    source_report_date: dt.date | None
     themes: list[AgentMacroThemeOut]
+
+
+class AgentIntelPlanAdditionOut(BaseModel):
+    plan: Literal["daily", "jade"]
+    adds: str
+
+
+class AgentIntelAccessOut(BaseModel):
+    level: Literal["macro_headlines", "holding_headlines", "full"]
+    available_with_plans: list[AgentIntelPlanAdditionOut]
 
 
 class AgentIntelOut(BaseModel):
@@ -92,6 +109,7 @@ class AgentIntelOut(BaseModel):
     holdings: list[AgentHoldingIntelOut]
     macro: AgentMacroOut | None
     other: list[AgentArticleOut] = []
+    access: AgentIntelAccessOut
 
 
 class AgentBalanceOut(BaseModel):
@@ -112,6 +130,13 @@ class AgentAccountOut(BaseModel):
     balance: AgentBalanceOut
     plans: list[AgentPlanOut]
     top_up_url: str
+    web_pages: dict[str, str]
+    email_verified: bool
+    signup_credits_pending: str | None
+
+
+class AgentSnapshotExportOut(SnapshotExportOut):
+    web_pages: dict[str, str]
 
 
 class AgentCalendarEvent(BaseModel):

@@ -25,13 +25,17 @@ from app.models.holding import Holding
 from app.models.user import User
 from app.routers.portfolio import BaseCurrency, BenchmarkCode
 from app.schemas.agent import (
+    WEB_PAGES,
     AgentAccountOut,
     AgentBalanceOut,
     AgentCalendarEvent,
     AgentCalendarOut,
+    AgentIntelAccessOut,
     AgentIntelOut,
+    AgentIntelPlanAdditionOut,
     AgentPlanOut,
     AgentReportsOut,
+    AgentSnapshotExportOut,
 )
 from app.schemas.agent_holdings import (
     Create,
@@ -52,10 +56,10 @@ from app.schemas.jade import (
     JadeTrackingOut,
 )
 from app.schemas.me import SubscriptionBody
-from app.schemas.portfolio import SnapshotExportOut
 from app.schemas.technical import TechnicalSeriesOut, TechnicalTableOut
 from app.services import agent_holdings, api_tokens, holding_changes, subscription, user_activity
 from app.services.agent_pull import pull_intel, pull_reports
+from app.services.email_verification import signup_credits_pending
 from app.services.jade_replay import compute_replay
 from app.services.jade_replay_config import DEFAULT_REPLAY_RANGE, ReplayRange, ScenarioId
 from app.services.jade_stress import compute_stress
@@ -63,7 +67,7 @@ from app.services.jade_style import compute_style
 from app.services.jade_tail_risk import compute_tail_risk
 from app.services.jade_tracking import compute_tracking
 from app.services.portfolio_snapshot_export import export_snapshot_range
-from app.services.subscription import is_advanced, is_jade, is_subscribed
+from app.services.subscription import is_advanced, is_jade
 from app.services.technical_position import technical_series, technical_table
 from app.services.ticker_leverage import load_leverage_entries, normalize_leverage_ticker
 from app.services.user_scope import report_currency_for
@@ -77,13 +81,6 @@ def agent_limits(request: Request, principal: AgentPrincipal = Depends(agent_pri
         request.scope["route"].path,
         api_tokens.now_et(),
     )
-
-
-def subscriber_access(
-    principal: AgentPrincipal = Depends(agent_principal), _limits: None = Depends(agent_limits)
-) -> None:
-    if not is_subscribed(principal.user):
-        raise HTTPException(403, "subscription_required")
 
 
 def advanced_access(
@@ -142,7 +139,34 @@ ACCOUNT_PLANS = (
 )
 
 
-def _account(user: User) -> AgentAccountOut:
+_INTEL_ADDITIONS = {
+    "daily": AgentIntelPlanAdditionOut(
+        plan="daily",
+        adds="Headline titles for each holding, and technical position.",
+    ),
+    "jade": AgentIntelPlanAdditionOut(
+        plan="jade",
+        adds="Headline summaries, included article text and five risk tools.",
+    ),
+}
+
+
+def _intel_access(user: User) -> AgentIntelAccessOut:
+    if is_jade(user):
+        return AgentIntelAccessOut(level="full", available_with_plans=[])
+    if is_advanced(user):
+        return AgentIntelAccessOut(
+            level="holding_headlines",
+            available_with_plans=[_INTEL_ADDITIONS["jade"]],
+        )
+    return AgentIntelAccessOut(
+        level="macro_headlines",
+        available_with_plans=[_INTEL_ADDITIONS["daily"], _INTEL_ADDITIONS["jade"]],
+    )
+
+
+def _account(session: Session, user: User) -> AgentAccountOut:
+    pending = signup_credits_pending(session, user)
     return AgentAccountOut(
         subscription=subscription.summary(user, today_et()),
         balance=AgentBalanceOut(
@@ -160,13 +184,19 @@ def _account(user: User) -> AgentAccountOut:
             for plan, briefings, features in ACCOUNT_PLANS
         ],
         top_up_url="https://portfonia.com/profile",
+        web_pages=dict(WEB_PAGES),
+        email_verified=user.email_verified_at is not None,
+        signup_credits_pending=f"{pending:.2f}" if pending is not None else None,
     )
 
 
 @router.get("/account", response_model=AgentAccountOut)
-def account(principal: AgentPrincipal = Depends(agent_principal)) -> AgentAccountOut:
+def account(
+    principal: AgentPrincipal = Depends(agent_principal),
+    session: Session = Depends(get_session),
+) -> AgentAccountOut:
     """Requires a personal API token, with no subscription requirement or data notice. Read balance, current subscription and monthly plan fees in credits. Rate-limit and quiet-window responses include Retry-After."""
-    return _account(principal.user)
+    return _account(session, principal.user)
 
 
 @router.post("/subscription", response_model=AgentAccountOut)
@@ -195,7 +225,7 @@ def set_subscription(
     )
     session.commit()
     subscription.maybe_send_low_balance_reminder(session, principal.user_id)
-    return _account(user)
+    return _account(session, user)
 
 
 @router.get("/calendar", response_model=AgentCalendarOut)
@@ -258,9 +288,8 @@ def _request_documentation(schema: TypeAdapter[object]) -> dict[str, object]:
 
 @router.get(
     "/snapshots",
-    response_model=SnapshotExportOut,
-    dependencies=[Depends(subscriber_access)],
-    summary="Read your complete daily holding snapshots (Basic, Advanced or Jade)",
+    response_model=AgentSnapshotExportOut,
+    summary="Read your complete daily holding snapshots (available without a paid subscription)",
 )
 def snapshots(
     request: Request,
@@ -268,8 +297,8 @@ def snapshots(
     end: Annotated[date, Query()],
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
-) -> SnapshotExportOut:
-    """Requires a personal API token and an active Basic, Advanced or Jade subscription. Rate-limit and quiet-window responses include Retry-After."""
+) -> AgentSnapshotExportOut:
+    """Requires a personal API token; available without a paid subscription. Rate-limit and quiet-window responses include Retry-After."""
     result = export_snapshot_range(session, principal.user_id, start, end)
     now = api_tokens.now_et()
     try:
@@ -281,7 +310,7 @@ def snapshots(
     if claimed:
         send_api_access_notice_task.delay(str(principal.user_id))
     request.state.agent_item_count = len(result.days)
-    return result
+    return AgentSnapshotExportOut(**result.model_dump(), web_pages=dict(WEB_PAGES))
 
 
 @router.get(
@@ -305,8 +334,7 @@ def reports(
 @router.get(
     "/intel",
     response_model=AgentIntelOut,
-    dependencies=[Depends(subscriber_access)],
-    summary="Read intelligence by date or ingestion cursor (Basic macro headlines; Advanced holding and macro headlines; Jade full detail)",
+    summary="Read intelligence by date or ingestion cursor (free and Basic macro headlines; Advanced holding and macro headlines; Jade full detail)",
 )
 def intel(
     request: Request,
@@ -315,8 +343,15 @@ def intel(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> AgentIntelOut:
-    """Requires a personal token and active subscription: Basic macro headlines only, Advanced holding and macro headlines, Jade summaries and included articles. Supply exactly one of date (last seven ET dates) or since (offset timestamp in the same range, at most 24 elapsed hours per response, ending five minutes before now). Store next_since and repeat while has_more. All active plans include stored macro headlines. Rate-limit and quiet-window responses include Retry-After."""
-    result = pull_intel(session, principal.user_id, date, since=since, full=is_jade(principal.user))
+    """Requires a personal token; available without a paid subscription for macro headlines only, Advanced adds holding headlines, Jade adds summaries and included articles. Supply exactly one of date (last seven ET dates) or since (offset timestamp in the same range, at most 24 elapsed hours per response, ending five minutes before now). Store next_since and repeat while has_more. Rate-limit and quiet-window responses include Retry-After."""
+    result = pull_intel(
+        session,
+        principal.user_id,
+        date,
+        since=since,
+        full=is_jade(principal.user),
+        access=_intel_access(principal.user),
+    )
     if not is_advanced(principal.user):
         result.holdings = []
     request.state.agent_item_count = (
@@ -411,7 +446,6 @@ def token_information(
     """Requires a personal API token; available without a paid subscription and sends no data notice. Change history follows holdings_read. Rate-limit and quiet-window responses include Retry-After."""
     token = session.get(ApiToken, principal.token_id)
     assert token is not None
-    subscribed = is_subscribed(principal.user)
     return AgentTokenOut(
         name=token.name,
         prefix=token.token_prefix,
@@ -420,8 +454,8 @@ def token_information(
         expires_at=token.expires_at.astimezone(ET) if token.expires_at else None,
         capabilities=AgentCapabilities(
             reports=True,
-            snapshots=subscribed,
-            intel=subscribed,
+            snapshots=True,
+            intel=True,
             holdings_read=True,
             holdings_write=principal.permission == "holdings_write",
             jade=is_jade(principal.user),

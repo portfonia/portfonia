@@ -18,6 +18,7 @@ from app.schemas.agent import (
     AgentArticleOut,
     AgentHeadlineOut,
     AgentHoldingIntelOut,
+    AgentIntelAccessOut,
     AgentIntelOut,
     AgentMacroOut,
     AgentMacroThemeOut,
@@ -73,7 +74,13 @@ def pull_reports(session: Session, user_id: UUID, start: date, end: date) -> Age
 
 
 def pull_intel(
-    session: Session, user_id: UUID, day: date | None, *, since: datetime | None, full: bool
+    session: Session,
+    user_id: UUID,
+    day: date | None,
+    *,
+    since: datetime | None,
+    full: bool,
+    access: AgentIntelAccessOut | None = None,
 ) -> AgentIntelOut:
     if (day is None) == (since is None):
         raise HTTPException(422, "provide exactly one of date or since")
@@ -201,7 +208,22 @@ def pull_intel(
         .order_by(Report.report_date.desc(), Report.created_at.desc())
         .limit(1)
     )
-    macro = None
+    pool_column = News.published_at if day is not None else News.created_at
+    items = macro_news_items(
+        session,
+        [
+            headline_from_row(row)
+            for row in session.scalars(
+                select(News)
+                .where(News.origin == "pool", pool_column >= start, pool_column < end)
+                .order_by(News.published_at.desc())
+            )
+        ],
+    )
+    detected = detect_macro_signals(items, max_articles_per_theme=max(len(items), 1)).hits
+    theme_headlines = {
+        hit.theme: [project_headline(item) for item in hit.articles] for hit in detected
+    }
     if report is not None:
         signals = (report.report_inputs or {}).get("macro_signals", {})
         hits = signals.get("hits", []) if isinstance(signals, dict) else []
@@ -216,34 +238,24 @@ def pull_intel(
             if isinstance(hits, list)
             else []
         )
-        pool_column = News.published_at if day is not None else News.created_at
-        items = macro_news_items(
-            session,
-            [
-                headline_from_row(row)
-                for row in session.scalars(
-                    select(News)
-                    .where(News.origin == "pool", pool_column >= start, pool_column < end)
-                    .order_by(News.published_at.desc())
-                )
-            ],
-        )
-        theme_headlines = {
-            hit.theme: [project_headline(item) for item in hit.articles]
-            for hit in detect_macro_signals(items, max_articles_per_theme=max(len(items), 1)).hits
-        }
-        macro = AgentMacroOut(
-            source_report_id=report.id,
-            source_report_date=report.report_date,
-            themes=[
-                AgentMacroThemeOut(
-                    theme=theme,
-                    headlines=theme_headlines.get(theme, []),
-                    articles=articles(theme=theme),
-                )
-                for theme in themes
-            ],
-        )
+        source_report_id = report.id
+        source_report_date = report.report_date
+    else:
+        themes = list(dict.fromkeys(hit.theme for hit in detected if hit.theme))
+        source_report_id = None
+        source_report_date = None
+    macro = AgentMacroOut(
+        source_report_id=source_report_id,
+        source_report_date=source_report_date,
+        themes=[
+            AgentMacroThemeOut(
+                theme=theme,
+                headlines=theme_headlines.get(theme, []),
+                articles=articles(theme=theme),
+            )
+            for theme in themes
+        ],
+    )
     return AgentIntelOut(
         detail="full" if full else "headlines",
         date=day,
@@ -253,4 +265,9 @@ def pull_intel(
         holdings=holdings,
         macro=macro,
         other=articles(theme=OTHER_THEME) if full else [],
+        access=access
+        or AgentIntelAccessOut(
+            level="full" if full else "macro_headlines",
+            available_with_plans=[],
+        ),
     )

@@ -57,7 +57,12 @@ def test_altcha_challenge_returns_a_solvable_challenge(app_client: TestClient) -
 def test_status_unknown_token_reports_not_found(app_client: TestClient) -> None:
     resp = app_client.get("/email-verifications/status", params={"token": "garbage"})
     assert resp.status_code == 200
-    assert resp.json() == {"found": False, "status": None, "email": None}
+    assert resp.json() == {
+        "found": False,
+        "status": None,
+        "email": None,
+        "needs_password": False,
+    }
 
 
 def test_status_pending_token_reports_email_and_status(
@@ -68,7 +73,12 @@ def test_status_pending_token_reports_email_and_status(
     )
     resp = app_client.get("/email-verifications/status", params={"token": token})
     assert resp.status_code == 200
-    assert resp.json() == {"found": True, "status": "pending", "email": "a@example.com"}
+    assert resp.json() == {
+        "found": True,
+        "status": "pending",
+        "email": "a@example.com",
+        "needs_password": False,
+    }
 
 
 def test_confirm_with_valid_token_and_altcha_succeeds(

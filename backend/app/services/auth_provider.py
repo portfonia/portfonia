@@ -193,6 +193,23 @@ def request_password_reset(email: str, redirect_to: str) -> None:
         raise AuthProviderError("password reset trigger failed")
 
 
+def set_auth_password(sub: str, password: str) -> None:
+    """Set an Auth user's password via the service-role admin API (#932)."""
+    url = f"{_issuer()}/admin/users/{sub}"
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.put(
+                url,
+                headers=_admin_headers(),
+                json={"password": password},
+            )
+    except httpx.HTTPError as exc:
+        raise AuthProviderError("set_password failed") from exc
+    if resp.status_code not in (200, 204):
+        logger.error("auth provider set_password failed status=%s", resp.status_code)
+        raise AuthProviderError("set_password failed")
+
+
 def delete_auth_user(sub: str) -> bool:
     """Compensation for a signup that created the Auth user then failed to
     commit; also the Auth-side half of the admin purge endpoint (issue #225).

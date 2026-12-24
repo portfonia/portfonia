@@ -175,12 +175,26 @@ def test_acceptance_05_snapshot_equivalence_and_entitlement(
     monkeypatch.setattr("app.core.agent_limits.quiet_retry_after", lambda _: None)
     agent = app_client.get(AGENT, params=params(), headers=bearer(body))
     assert agent.status_code == web.status_code == 200
-    assert agent.json() == web.json()
+    assert agent.json() == {
+        **web.json(),
+        "web_pages": {
+            "portfolio": "https://portfonia.com/portfolio",
+            "performance": "https://portfonia.com/portfolio/performance",
+            "account": "https://portfonia.com/profile",
+        },
+    }
     user.subscription_type = "weekly"
     db_session.commit()
     response = app_client.get(AGENT, params=params(), headers=bearer(body))
     assert response.status_code == 200
-    assert response.json() == web.json()
+    assert response.json() == {
+        **web.json(),
+        "web_pages": {
+            "portfolio": "https://portfonia.com/portfolio",
+            "performance": "https://portfonia.com/portfolio/performance",
+            "account": "https://portfonia.com/profile",
+        },
+    }
 
 
 @pytest.fixture
@@ -341,7 +355,7 @@ def test_acceptance_11_audit_all_statuses(
         {"id": TEST_USER_ID},
     )
     db_session.commit()
-    assert app_client.get(AGENT, params=params(), headers=headers).status_code == 403
+    assert app_client.get("/agent/v1/technical", headers=headers).status_code == 403
     get_backend().set_nx(f"agent:lock:{TEST_USER_ID}", 900)
     assert app_client.get(AGENT, params=params(), headers=headers).status_code == 429
     unknown = "pfa_unknown_secret_not_to_persist"
@@ -351,7 +365,9 @@ def test_acceptance_11_audit_all_statuses(
     for row in rows[:3]:
         assert row["user_id"] == TEST_USER_ID and str(row["token_id"]) == advanced["id"]
         assert row["client_ip"] == "203.0.113.7" and row["user_agent"] == "test-agent"
-        assert row["params"] == params() and row["endpoint"] == AGENT
+    assert rows[0]["params"] == params() and rows[0]["endpoint"] == AGENT
+    assert rows[1]["endpoint"] == "/agent/v1/technical"
+    assert rows[2]["params"] == params() and rows[2]["endpoint"] == AGENT
     assert rows[0]["item_count"] == 0
     assert rows[1]["item_count"] is rows[2]["item_count"] is None
     assert rows[3]["user_id"] is rows[3]["token_id"] is None

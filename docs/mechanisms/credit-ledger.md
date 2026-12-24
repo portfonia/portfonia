@@ -134,3 +134,9 @@ Migration `d67500000001` removes `ck_users_credit_cash_balance`, allows negative
 cash `credit_ledger.balance_after`, and adds the two reasons. Gift CHECKs
 remain. Downgrade fails while negative cash values or retained rows with the
 new reasons exist; retained history must not be erased to force rollback.
+
+## Signup grant moved to account-email verification (#932, PR A)
+
+- `grant_signup_credits` is no longer called during web or agent signup. It is called in `confirm_verification` after setting `email_verified_at` (and flushing) for `purpose="account_email"`.
+- The existing `signup_grant:<sha256(email)>` idempotency key prevents double grants for accounts that already received credits at signup. `delivery_email` verification posts nothing.
+- `signup_credits_pending(session, user)` reports the pending grant amount when `SIGNUP_GRANT_CREDITS > 0`, `email_verified_at` is null, and no grant row exists for the email.

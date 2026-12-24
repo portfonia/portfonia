@@ -678,3 +678,11 @@ Shipped and removed in December 2026 (#931). OpenAI only supports custom MCP
 connectors in ChatGPT Business and Enterprise/Edu workspaces on the web, and
 no real user connected (all three `oauth_clients` rows were internal checks).
 The removed code remains in PR #929 and PR #930; migration `k93100000001` drops the tables.
+
+## One-call agent signup and free access (#932, PR A)
+
+- `POST /agent/v1/signup` (unauthenticated, `rate_limit_signup`, unknown fields rejected, `security: []` in `/agent/openapi.json`) creates an account with a random password (`password_set=false`), one `holdings_write` token named `"AI agent"`, and a `user_activity` `token` row in one transaction via `auth.create_account`. Sets `request.state.agent_user_id` and `request.state.agent_token_id` for audit linkage, enqueues account-email verification best-effort, and returns 201 with `Cache-Control: no-store`, `web_pages`, and `next_steps`.
+- Existing email returns 409 `email_unavailable` with no token created. DB failure after Auth user creation deletes the Auth user.
+- `/agent/v1/snapshots` and `/agent/v1/intel` no longer require a subscription (`subscriber_access` removed). `intel` returns empty `holdings`, no summary and no article below Advanced/Jade; with no report, `macro` derives themes from the item pool with null `source_report_id` and `source_report_date`.
+- `GET /agent/v1/token` always reports `snapshots: true` and `intel: true`.
+- `GET /agent/v1/account` and `POST /agent/v1/subscription` add `web_pages`, `email_verified`, and `signup_credits_pending`. `GET /agent/v1/snapshots` uses `AgentSnapshotExportOut` with `web_pages` (`GET /portfolio/snapshots` is unchanged). `GET /agent/v1/intel` adds `access` (`level` and `available_with_plans`).

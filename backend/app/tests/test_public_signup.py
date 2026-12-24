@@ -65,7 +65,7 @@ def test_public_signup(
                 )
             )
         )
-        == 1
+        == 0
     )
     delay.assert_called_once_with(str(user.id))
 
@@ -134,7 +134,10 @@ def test_public_taken_email(app_client: TestClient, db_session: Session, auth: M
 def test_upload_limit(
     app_client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seed_user(db_session, TEST_USER_ID)
+    user = seed_user(db_session, TEST_USER_ID)
+    user.subscription_status = "active"
+    user.subscription_type = "weekly"
+    db_session.flush()
     monkeypatch.setattr("app.routers.holdings.parse_holdings_upload.delay", MagicMock())
     for _ in range(10):
         assert (
@@ -152,6 +155,9 @@ def test_upload_limit(
     )
     assert list(db_session.scalars(select(UploadJob.id))) == before
     other = seed_user(db_session, uuid.uuid4())
+    other.subscription_status = "active"
+    other.subscription_type = "weekly"
+    db_session.flush()
     app.dependency_overrides[current_principal] = lambda: Principal(user_id=other.id)
     assert (
         app_client.post(

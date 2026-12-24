@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request
 router = APIRouter()
 
 OPERATIONS = {
+    "/agent/v1/signup": {"post"},
     "/agent/v1/account": {"get"},
     "/agent/v1/subscription": {"post"},
     "/agent/v1/calendar": {"get"},
@@ -71,9 +72,9 @@ def agent_schema(request: Request) -> dict[str, object]:
         path: {method: deepcopy(source["paths"][path][method]) for method in methods}
         for path, methods in OPERATIONS.items()
     }
-    for operations in paths.values():
+    for path, operations in paths.items():
         for operation in operations.values():
-            operation["security"] = [{"bearerAuth": []}]
+            operation["security"] = [] if path == "/agent/v1/signup" else [{"bearerAuth": []}]
     schemas: dict[str, object] = {}
     pending = list(_refs(paths))
     while pending:
