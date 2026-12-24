@@ -19,7 +19,10 @@ from app.core.timezones import ET, today_et
 from app.models.api_audit_log import ApiAuditLog
 from app.models.api_token import ApiToken
 from app.models.credit_ledger import CreditLedgerEntry
+from app.models.holding import Holding
+from app.models.intel import IntelSlotRun, NewsInstrument
 from app.models.news import News
+from app.models.paid_intel import IntelArticle, IntelArticleLink
 from app.models.upload_job import UploadJob
 from app.models.user import User
 from app.models.user_activity import UserActivity
@@ -71,8 +74,17 @@ def test_932_a1_agent_signup_creates_account_and_token(
     )
     monkeypatch.setattr("app.core.agent_limits.quiet_retry_after", lambda _: None)
 
+    unrelated_user = seed_user(db_session, uuid.uuid4(), "other@example.com")
+    from app.services.api_tokens import new_token as create_api_token
+
+    _other_token, other_plaintext = create_api_token(
+        db_session, unrelated_user.id, "other", None, permission="read_only"
+    )
+    db_session.commit()
+
     resp = app_client.post(
         "/agent/v1/signup",
+        headers={"Authorization": f"Bearer {other_plaintext}"},
         json={"email": "  AgentUser@Example.COM ", "terms_accepted": True, "locale": "en"},
     )
     assert resp.status_code == 201, resp.text
@@ -115,9 +127,12 @@ def test_932_a1_agent_signup_creates_account_and_token(
     }
 
     audit = db_session.scalar(
-        select(ApiAuditLog).where(ApiAuditLog.user_id == user.id).order_by(ApiAuditLog.id.desc())
+        select(ApiAuditLog)
+        .where(ApiAuditLog.endpoint == "/agent/v1/signup")
+        .order_by(ApiAuditLog.id.desc())
     )
     assert audit is not None
+    assert audit.user_id == user.id
     assert audit.token_id is not None
 
     holding_resp = app_client.post(
@@ -185,7 +200,7 @@ def test_932_a3_agent_signup_db_failure_compensates_auth_user(
     monkeypatch.setattr("app.routers.auth.create_auth_user", create_auth)
     monkeypatch.setattr("app.routers.auth.delete_auth_user", delete_auth)
     monkeypatch.setattr(
-        "app.routers.agent_signup.new_token",
+        "app.routers.agent_signup.user_activity.record",
         MagicMock(side_effect=RuntimeError("boom")),
     )
 
@@ -360,6 +375,61 @@ def test_932_a6_unsubscribed_snapshots_and_intel(
             },
         )
     )
+    db_session.add(
+        Holding(
+            user_id=TEST_USER_ID,
+            name="Apple",
+            ticker="AAPL",
+            currency="USD",
+            pricing_mode="auto",
+            shares=Decimal("10"),
+            market="US",
+            position=0,
+        )
+    )
+    instrument_title = "Apple announces quarterly earnings date"
+    instrument_news = News(
+        url_hash=f"inst-{uuid.uuid4()}",
+        origin="instrument",
+        published_at=published_at,
+        created_at=published_at,
+        record={
+            "title": instrument_title,
+            "summary": "Instrument summary that must not leak.",
+            "url": "https://example.com/aapl",
+            "source": "wire",
+        },
+    )
+    db_session.add(instrument_news)
+    db_session.flush()
+    db_session.add(NewsInstrument(news_id=instrument_news.id, identifier="AAPL"))
+    slot_run = IntelSlotRun(
+        slot="post_close",
+        run_date=day,
+        started_at=published_at,
+        status="ok",
+    )
+    db_session.add(slot_run)
+    db_session.flush()
+    article_body = "Secret paid article body that must not leak."
+    article = IntelArticle(
+        slot_run_id=slot_run.id,
+        provider="tavily",
+        url_key=f"paid-{uuid.uuid4()}",
+        status="accepted",
+        fetched_at=published_at,
+        record={
+            "title": "Paid article title",
+            "body": article_body,
+            "published_at": None,
+            "url": "https://example.com/paid",
+            "provider": "Excluded",
+        },
+    )
+    db_session.add(article)
+    db_session.flush()
+    db_session.add(IntelArticleLink(article_id=article.id, identifier="AAPL", role="mover"))
+    db_session.add(IntelArticleLink(article_id=article.id, theme="货币政策", role="macro"))
     db_session.commit()
     monkeypatch.setattr("app.core.agent_limits.quiet_retry_after", lambda _: None)
     headers = _agent_token(app_client, db_session)
@@ -379,6 +449,10 @@ def test_932_a6_unsubscribed_snapshots_and_intel(
     )
     assert intel_resp.status_code == 200, intel_resp.text
     intel_body = intel_resp.json()
+    raw_text = intel_resp.text
+    assert instrument_title not in raw_text
+    assert article_body not in raw_text
+    assert "Paid article title" not in raw_text
     assert intel_body["holdings"] == []
     assert intel_body["other"] == []
     assert intel_body["macro"] is not None
@@ -490,3 +564,41 @@ def test_932_a9_signup_credits_pending_in_account(
     assert after.status_code == 200
     assert after.json()["email_verified"] is True
     assert after.json()["signup_credits_pending"] is None
+
+
+def test_932_forgot_password_routes_by_password_set(
+    app_client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.routers.auth.verify_forgot_password_solution", lambda _: True)
+    recover = MagicMock()
+    monkeypatch.setattr("app.routers.auth.request_password_reset", recover)
+    verify_create = MagicMock()
+    monkeypatch.setattr("app.routers.auth.create_verification", verify_create)
+
+    no_pw = seed_user(db_session, uuid.uuid4(), "nopw@example.com")
+    no_pw.password_set = False
+    with_pw = seed_user(db_session, uuid.uuid4(), "haspw@example.com")
+    with_pw.password_set = True
+    db_session.commit()
+
+    resp1 = app_client.post(
+        "/auth/forgot-password",
+        json={"email": no_pw.email, "altcha": "valid"},
+    )
+    assert resp1.status_code == 200
+    assert resp1.json() == {"account_found": True}
+    verify_create.assert_called_once()
+    assert verify_create.call_args.kwargs["email"] == no_pw.email
+    assert verify_create.call_args.kwargs["purpose"] == "account_email"
+    assert verify_create.call_args.kwargs["user_id"] == no_pw.id
+    recover.assert_not_called()
+
+    verify_create.reset_mock()
+    resp2 = app_client.post(
+        "/auth/forgot-password",
+        json={"email": with_pw.email, "altcha": "valid"},
+    )
+    assert resp2.status_code == 200
+    assert resp2.json() == {"account_found": True}
+    recover.assert_called_once()
+    verify_create.assert_not_called()

@@ -365,9 +365,12 @@ def confirm_verification(
         raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
 
     record = session.execute(
-        select(EmailVerification).where(EmailVerification.token_hash == _hash_token(token))
+        select(EmailVerification)
+        .where(EmailVerification.token_hash == _hash_token(token))
+        .with_for_update()
     ).scalar_one_or_none()
     if record is None or record.status != "pending":
+        session.rollback()
         raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
 
     now = datetime.now(UTC)
@@ -395,15 +398,22 @@ def confirm_verification(
         # created, or a caller probed the wrong address for this user_id)
         # is rejected with the same generic error as every other failure
         # here, not a distinct message.
+        session.rollback()
         raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
 
     needs_password = field == "email" and user is not None and not user.password_set
     if needs_password:
         if password is None:
+            session.rollback()
             raise PasswordRequired("password_required")
         if user.auth_subject is None:  # type: ignore[union-attr]
+            session.rollback()
             raise AuthProviderError("missing auth subject")
-        set_auth_password(user.auth_subject, password)  # type: ignore[union-attr]
+        try:
+            set_auth_password(user.auth_subject, password)  # type: ignore[union-attr]
+        except AuthProviderError:
+            session.rollback()
+            raise
 
     # The one write that actually matters for the race: claim the
     # pending->verified transition atomically. rowcount==0 means some

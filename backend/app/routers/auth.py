@@ -39,6 +39,11 @@ from app.services.auth_provider import (
     request_password_reset,
 )
 from app.services.email_sender import send_ops_alert
+from app.services.email_verification import (
+    ResendTooSoon,
+    VerificationSendFailed,
+    create_verification,
+)
 from app.services.invites import (
     INVITE_REJECTED_MESSAGE,
     InviteRejected,
@@ -300,18 +305,31 @@ def forgot_password(
     if not verify_forgot_password_solution(req.altcha):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid captcha")
     rate_limit_forgot_password(request, email)
-    exists = session.execute(select(User.id).where(User.email == email)).first() is not None
-    if exists:
-        try:
-            request_password_reset(
-                email, redirect_to=f"{get_settings().FRONTEND_URL}/reset-password"
-            )
-        except AuthProviderError:
-            logger.exception("forgot-password: failed to trigger Supabase reset email")
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=UNAVAILABLE_DETAIL
-            ) from None
-    return ForgotPasswordResponse(account_found=exists)
+    user = session.scalar(select(User).where(User.email == email))
+    if user is not None:
+        if not user.password_set:
+            try:
+                create_verification(
+                    session, email=user.email, purpose="account_email", user_id=user.id
+                )
+            except ResendTooSoon:
+                pass
+            except VerificationSendFailed:
+                logger.exception("forgot-password: failed to send account-email confirmation")
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=UNAVAILABLE_DETAIL
+                ) from None
+        else:
+            try:
+                request_password_reset(
+                    email, redirect_to=f"{get_settings().FRONTEND_URL}/reset-password"
+                )
+            except AuthProviderError:
+                logger.exception("forgot-password: failed to trigger Supabase reset email")
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=UNAVAILABLE_DETAIL
+                ) from None
+    return ForgotPasswordResponse(account_found=user is not None)
 
 
 class SessionStatusOut(BaseModel):

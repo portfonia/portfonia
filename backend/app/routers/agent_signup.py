@@ -116,6 +116,7 @@ def agent_signup(
 
     assert created_token is not None
     token_row, plaintext = created_token
+    request.state.agent_identity_checked = True
     request.state.agent_user_id = user.id
     request.state.agent_token_id = token_row.id
     enqueue_account_verification(user.id)
