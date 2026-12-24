@@ -390,7 +390,12 @@ def confirm_verification(
     # Business-rule check on the as-read state — no DB write yet, so a
     # rejection here never touches this record's status at all.
     field = _target_field(record.purpose)
-    user = session.get(User, record.user_id) if record.user_id is not None else None
+    # Lock the user too: two links of one account must not both set a first password.
+    user = (
+        session.get(User, record.user_id, with_for_update=True, populate_existing=True)
+        if record.user_id is not None
+        else None
+    )
     if field == "email" and (user is None or user.email != record.email):
         # account_email confirms reachability of the address already on
         # file — never assign users.email (see _target_field's docstring).
