@@ -93,7 +93,6 @@ All six tools use historical data and say so. They describe the past and do not 
 
 Create a personal API token, and the agent you already use can work with your Portfonia data:
 
-- **Connect through MCP** at `https://api.portfonia.com/mcp` as a custom connector using OAuth sign-in and consent, or use a personal API token as a bearer token.
 - **Read** report history, daily holding snapshots, intelligence headlines, technical position and Jade risk results. What each plan can read is listed on the Pricing page.
 - **Manage current holdings** with or without a subscription, using strict JSON APIs:
   - validation before anything is written;

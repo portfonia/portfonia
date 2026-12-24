@@ -337,10 +337,3 @@ it("828 preserves the protected page and query through login", async () => {
   const res = await proxy(makeRequest("/portfolio?focus=currency"));
   expect(res.headers.get("location")).toBe("https://portfonia.com/login?next=%2Fportfolio%3Ffocus%3Dcurrency");
 });
-
-it("927 redirects unauthenticated /connect requests to /login with next", async () => {
-  getUser.mockResolvedValue({ data: { user: null } });
-  const res = await proxy(makeRequest("/connect?request=x"));
-  expect(res.status).toBe(307);
-  expect(res.headers.get("location")).toBe("https://portfonia.com/login?next=%2Fconnect%3Frequest%3Dx");
-});

@@ -3,7 +3,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 import { catalogs, DEFAULT_LOCALE, isLocale, type Locale } from "@/locales";
 
@@ -99,18 +98,11 @@ export async function signup(
   // credentials so sign-up is one step for the user, not two.
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  // Only the consent page itself, so no other path can skip onboarding.
-  const next = safeNext(formData.get("next"));
-  const connectTarget = /^\/connect\/?(?:\?|$)/.test(next) ? next : null;
   if (error) {
-    redirect(connectTarget ? `/login?next=${encodeURIComponent(connectTarget)}` : "/login");
+    redirect("/login");
   }
 
   // Onboarding entry point (Ring 1-Onboarding.md §2.1): the ONLY place
-  // mode="onboarding" is ever triggered from, except returning to /connect
-  // during an agent connection flow (#927).
-  if (connectTarget) {
-    redirect(connectTarget);
-  }
+  // mode="onboarding" is ever triggered from.
   redirect("/questionnaire?onboarding=1");
 }

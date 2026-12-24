@@ -31,16 +31,6 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/unsubscribe/status"),  # HMAC-signed unsubscribe token
         ("POST", "/unsubscribe/confirm"),  # HMAC-signed unsubscribe token
         ("GET", "/agent/openapi.json"),  # public Agent API description, no user data
-        ("GET", "/.well-known/oauth-protected-resource"),  # RFC 9728 metadata, no user data
-        ("GET", "/.well-known/oauth-protected-resource/mcp"),  # RFC 9728 metadata, no user data
-        ("GET", "/.well-known/oauth-authorization-server"),  # RFC 8414 metadata, no user data
-        ("POST", "/oauth/register"),  # RFC 7591 dynamic client registration, IP rate-limited
-        (
-            "GET",
-            "/oauth/authorize",
-        ),  # OAuth authorize entry, redirects to /connect, IP rate-limited
-        ("POST", "/oauth/token"),  # OAuth token exchange, authenticates registered client
-        ("POST", "/oauth/revoke"),  # OAuth token revocation, authenticates registered client
         ("GET", "/"),  # public Agent documentation discovery, no user data
         ("GET", "/health"),  # liveness probe, no user data
     }

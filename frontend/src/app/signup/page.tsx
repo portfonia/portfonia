@@ -10,9 +10,9 @@ import { SignupLang } from "./signup-lang";
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ invite?: string; lang?: string; next?: string }>;
+  searchParams: Promise<{ invite?: string; lang?: string }>;
 }) {
-  const { invite, lang, next } = await searchParams;
+  const { invite, lang } = await searchParams;
   let lockedEmail: string | null = null;
   if (invite) {
     try {
@@ -41,7 +41,7 @@ export default async function SignupPage({
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-8 px-4 py-24">
       <SignupHeading />
-      <SignupForm inviteToken={invite ?? ""} lockedEmail={lockedEmail} next={next} />
+      <SignupForm inviteToken={invite ?? ""} lockedEmail={lockedEmail} />
       <SignupLang initialLang={lang ?? null} />
     </main>
   );
