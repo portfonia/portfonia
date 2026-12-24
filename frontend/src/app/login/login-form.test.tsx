@@ -15,10 +15,10 @@ import { LocaleProvider } from "@/app/_components/locale-provider";
 import { catalogs } from "@/locales";
 import { LoginForm } from "./login-form";
 
-function renderForm(next?: string) {
+function renderForm() {
   return render(
     <LocaleProvider routeLocale={null}>
-      <LoginForm next={next} />
+      <LoginForm />
     </LocaleProvider>,
   );
 }
@@ -102,15 +102,6 @@ describe("LoginForm", () => {
 
     expect(screen.getByText(catalogs.en.auth.signupHint.trimEnd())).toBeInTheDocument();
     expect(screen.getByRole("link", { name: catalogs.en.auth.signupLink })).toHaveAttribute("href", "/signup");
-  });
-
-  it("carries next on the signup link when present (#927)", () => {
-    renderForm("/connect?request=x");
-
-    expect(screen.getByRole("link", { name: catalogs.en.auth.signupLink })).toHaveAttribute(
-      "href",
-      "/signup?next=%2Fconnect%3Frequest%3Dx",
-    );
   });
 
   it("joins the signup hint and link with one space in English", () => {

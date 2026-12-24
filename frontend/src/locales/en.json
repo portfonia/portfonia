@@ -89,8 +89,8 @@
     "exportButton": "Export current holdings",
     "downloadTemplate": "Download template",
     "agentCardTitle": "Let your AI agent manage your holdings",
-    "agentCardBody": "No subscription needed. Add Portfonia as a connector in your agent, sign in and choose Allow. It can enter your holdings and keep them up to date.",
-    "agentCardCreate": "Connect an agent",
+    "agentCardBody": "No subscription needed. Create a holdings-write token, then give your agent the token and https://portfonia.com/llms.txt. It can enter your holdings and keep them up to date.",
+    "agentCardCreate": "Create a token",
     "agentCardGuide": "How it works",
     "uploadHeading": "Bulk import from a file",
     "uploadHint": "Accepted: .md, .txt, .csv, .xlsx, .xls. One sheet per Excel file. Add .HK for Hong Kong tickers, .SS / .SZ for A-shares, .L for UK, .AS / .PA / .DE for Europe, .T for Japan, .KS / .KQ for Korea; US tickers need no suffix. Chinese public funds: enter the 6-digit fund code.",
@@ -1426,7 +1426,7 @@
         {
           "heading": "7. AI Agent access",
           "body": [
-            "If you create an API token, we store a one-way hash of it together with its name, its permission (read-only or holdings-write), and its creation, expiry and last-use times. Each request made with a token is logged with the time, the token used, the endpoint and dates requested, the result, and the IP address and User-Agent of the caller. We keep these logs for 90 days to protect your account and to detect misuse. Every successful Agent holdings write request, including unchanged writes, may trigger a separate daily modification notice. Only POST creation uses an idempotency key, and a retry within 24 hours returns the original result; these results are encrypted, and request bodies and idempotency keys are not stored in the request audit. Data returned through the API is delivered to the agent you chose; how that agent stores or uses it is under your control. An Agent write or file upload that sharply reduces holdings rows or changes total value may trigger a separate alert email, at most one per Eastern Time date of the write. If you connect an agent by signing in and allowing access, we also store the name and return address that the agent's platform registered.",
+            "If you create an API token, we store a one-way hash of it together with its name, its permission (read-only or holdings-write), and its creation, expiry and last-use times. Each request made with a token is logged with the time, the token used, the endpoint and dates requested, the result, and the IP address and User-Agent of the caller. We keep these logs for 90 days to protect your account and to detect misuse. Every successful Agent holdings write request, including unchanged writes, may trigger a separate daily modification notice. Only POST creation uses an idempotency key, and a retry within 24 hours returns the original result; these results are encrypted, and request bodies and idempotency keys are not stored in the request audit. Data returned through the API is delivered to the agent you chose; how that agent stores or uses it is under your control. An Agent write or file upload that sharply reduces holdings rows or changes total value may trigger a separate alert email, at most one per Eastern Time date of the write.",
             "Holding change history from web, file upload, Agent writes and rollbacks is stored encrypted for 30 days. You can view it on the web; your Agent can read it with or without an active subscription. Successful reads of current holdings, holding change history, snapshots and Jade risk results share at most one access notice per Eastern Time day."
           ]
         },
@@ -1604,8 +1604,6 @@
   },
   "agent": {
     "title": "AI Agent",
-    "connectTitle": "Connect your agent",
-    "connectBody": "In your agent's settings, add a custom connector. Some agents call it a custom app or an MCP server. Use this address, then sign in and choose Allow. You do not need a token, and you can create your account in the same window.",
     "intro": "Your own AI agent can read reports and manage current holdings through a personal API token, with or without a subscription. Every active plan adds daily snapshots and macro headlines; Advanced adds holding-related headlines and technical position, and Jade adds full intelligence and five risk tools. With a holdings-write token, your agent can manage current holdings without a subscription and subscribe or change plan from your credit balance. New tokens default to read-only.",
     "limitsTitle": "Access limits and notices",
     "limits": "Limits combine all your tokens. Single-row holdings POST/PUT/PATCH/DELETE share 30 requests per minute and 100 per hour; request 31 in one minute locks all Agent access for 15 minutes. Other calls, including GET, whole PUT and validate, allow 20 per endpoint per hour and 10 across endpoints per minute; request 11 locks access for 15 minutes. A refusal returns Retry-After.",
@@ -2696,9 +2694,7 @@
     "title": "Automate your holdings updates with your own agent",
     "whatHeading": "What the pipeline does",
     "what": "With or without a subscription, your own agent can turn an institution's holdings export into an updated current book in Portfonia. It checks the source, reads your book, prepares and validates changes, writes them, and checks change history. Your agent and tooling handle institution access, exports and scheduling. Portfonia does not log in to institutions, download statements or schedule these runs; it stores and updates your holdings records and does not execute trades.",
-    "connectHeading": "Easiest way: connect and allow",
-    "connectBody": "In your agent's settings, add a custom connector. Some agents call it a custom app or an MCP server. Use this address, then sign in and choose Allow. You do not need a token, and you can create your account in the same window.",
-    "howHeading": "Set up once with a token",
+    "howHeading": "Set up once",
     "how": "On the AI Agent page, create a holdings-write token for an agent that updates holdings, or a read-only token for one that only reads. Give your agent the token and https://portfonia.com/llms.txt. It first calls GET /agent/v1/token (Verify token permissions). An updating agent stops if capabilities.holdings_write is false; a read-only agent stops if capabilities.holdings_read is false.",
     "dailyHeading": "Everyday updates in plain words",
     "dailyIntro": "Tell your agent what changed. For example:",
@@ -2771,19 +2767,5 @@
     "signOff": "Thank you for your trust. — The Portfonia Team, December 6, 2026 (ET)",
     "dontShowAgain": "Don't show this again",
     "acknowledge": "Got it"
-  },
-  "connect": {
-    "title": "Connect {client} to Portfonia",
-    "intro": "This lets {client} use your Portfonia account until you disconnect it.",
-    "permissionWrite": "Read and manage my holdings",
-    "permissionWriteNote": "It can add, change and remove holdings, read the reports, news and risk results your plan includes, and change your plan with credits already in your account. It cannot see your password, add money or trade.",
-    "permissionRead": "Read only",
-    "hostNotice": "Access goes to: {host}. Continue only if you started this from your agent.",
-    "allow": "Allow",
-    "cancel": "Cancel",
-    "disconnectNote": "You can disconnect it at any time on the AI Agent page.",
-    "loading": "Loading...",
-    "expired": "This request has expired. Start again from your agent.",
-    "agentPageLink": "Go to AI Agent page"
   }
 }

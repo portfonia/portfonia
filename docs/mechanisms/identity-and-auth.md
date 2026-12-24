@@ -1309,3 +1309,4 @@ check and frontend behavior are unchanged.
 - #926 (2026-12-23): The signup Altcha widget sets `auto="onload"` so it completes without a click and refreshes on expiry; server-side Altcha verification, expiry and signup rate limits are unchanged.
 - #927 (2026-12-23): Added OAuth 2.1 dynamic registration, PKCE authorization, session-only `/me/agent-connections/*` consent and revocation backed by `oauth_clients`/`oauth_requests` and a stateless `/mcp` server; `/mcp` rejects session JWTs and personal tokens remain rejected by session-only routes.
 - #927 (2026-12-23): Added `/connect` to `PROTECTED_PATH_PREFIXES` with `frame-ancestors 'none'` and preserved `next` from `/login` through `/signup` when it resolves to `/connect`.
+- #931 (2026-12-23): Removed the OAuth 2.1 flow, `/me/agent-connections/*`, `/mcp`, `/connect` and `next` forwarding for `/connect`, and dropped `oauth_requests` and `oauth_clients` in migration `k93100000001`.

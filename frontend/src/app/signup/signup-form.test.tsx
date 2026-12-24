@@ -15,10 +15,10 @@ import { LocaleProvider } from "@/app/_components/locale-provider";
 import { SignupForm } from "./signup-form";
 import { catalogs } from "@/locales";
 
-function renderForm(inviteToken: string, lockedEmail: string | null = null, next?: string) {
+function renderForm(inviteToken: string, lockedEmail: string | null = null) {
   return render(
     <LocaleProvider routeLocale={null}>
-      <SignupForm inviteToken={inviteToken} lockedEmail={lockedEmail} next={next} />
+      <SignupForm inviteToken={inviteToken} lockedEmail={lockedEmail} />
     </LocaleProvider>,
   );
 }
@@ -198,18 +198,5 @@ describe("SignupForm", () => {
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
     await waitFor(() => expect(clearPendingLogin).toHaveBeenCalled());
-  });
-
-  it("submits the hidden next field when provided (#927)", async () => {
-    signup.mockResolvedValue({ error: null });
-    const user = userEvent.setup();
-    renderForm("", null, "/connect?request=x");
-
-    await fillForm(user, "correcthorse");
-    await user.click(screen.getByRole("button", { name: /create account/i }));
-
-    await waitFor(() => expect(signup).toHaveBeenCalled());
-    const submittedForm = signup.mock.calls[0][1] as FormData;
-    expect(submittedForm.get("next")).toBe("/connect?request=x");
   });
 });

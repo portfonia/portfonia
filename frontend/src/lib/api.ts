@@ -168,9 +168,9 @@ async function readError(res: Response): Promise<string> {
 // looking authenticated while every fetch quietly 401s. logout() always
 // calls redirect(), which always throws — the ApiError below is an
 // unreachable fallback, kept only in case that ever stops being true.
-async function throwOnHttpError(res: Response, next?: string): Promise<never> {
+async function throwOnHttpError(res: Response): Promise<never> {
   if (res.status === 401) {
-    await (next ? logout("expired", next) : logout("expired"));
+    await logout("expired");
   }
   throw new ApiError(res.status, await readError(res));
 }
@@ -965,56 +965,6 @@ export async function createApiToken(
 export async function revokeApiToken(id: string): Promise<void> {
   const response = await fetch(`/api/me/api-tokens/${encodeURIComponent(id)}`, { method: "DELETE" });
   if (!response.ok) await throwOnHttpError(response);
-}
-
-export interface AgentConnectionInfo {
-  client_name: string;
-  redirect_host: string;
-}
-
-export interface AgentConnectionRedirect {
-  redirect_url: string;
-}
-
-// A returning user often has an idle-expired session here: sign in again, then
-// come back to the same request instead of losing it.
-function connectPath(requestId: string): string {
-  return `/connect?request=${encodeURIComponent(requestId)}`;
-}
-
-export async function getAgentConnection(requestId: string): Promise<AgentConnectionInfo> {
-  const response = await fetch(`/api/me/agent-connections/${encodeURIComponent(requestId)}`, {
-    cache: "no-store",
-  });
-  if (!response.ok) await throwOnHttpError(response, connectPath(requestId));
-  return response.json() as Promise<AgentConnectionInfo>;
-}
-
-export async function approveAgentConnection(
-  requestId: string,
-  permission: ApiTokenPermission,
-): Promise<AgentConnectionRedirect> {
-  const response = await fetch(
-    `/api/me/agent-connections/${encodeURIComponent(requestId)}/approve`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ permission }),
-    },
-  );
-  if (!response.ok) await throwOnHttpError(response, connectPath(requestId));
-  return response.json() as Promise<AgentConnectionRedirect>;
-}
-
-export async function denyAgentConnection(
-  requestId: string,
-): Promise<AgentConnectionRedirect> {
-  const response = await fetch(
-    `/api/me/agent-connections/${encodeURIComponent(requestId)}/deny`,
-    { method: "POST" },
-  );
-  if (!response.ok) await throwOnHttpError(response, connectPath(requestId));
-  return response.json() as Promise<AgentConnectionRedirect>;
 }
 
 

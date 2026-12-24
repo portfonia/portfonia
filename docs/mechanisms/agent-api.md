@@ -672,59 +672,9 @@ without a subscription check. Report section 4.4 links to the web page.
 - #921 (2026-12-23): Add everyday plain-word prompts to `/agent/guide`, add the trade-recording subsection to `agent.md` and `llms.txt`, and present agent-managed holdings first across public surfaces and `/holdings`.
 - #926 (2026-12-23): Expand `llms.txt` onboarding to cover account creation, post-signup questionnaire/email notes, token creation and the browser fallback, and add a pointer from `agent.md`.
 
-## OAuth connection and MCP server (#927)
+## Removed: OAuth connection and MCP server (#927)
 
-Migration `k92700000001`, after `k89900000001`, adds `oauth_clients` and
-`oauth_requests` for dynamic client registration and PKCE (`S256`)
-authorization requests. Client secrets and authorization codes are stored only
-as SHA-256 hashes; code hashes are looked up by equality in the database, and
-client secrets and the PKCE challenge are compared with `hmac.compare_digest`.
-The 60-minute request deadline and 5-minute code deadline are computed and
-compared on the UTC timeline.
-
-`app/routers/oauth.py` serves:
-
-- `GET /.well-known/oauth-protected-resource` and
-  `GET /.well-known/oauth-protected-resource/mcp`
-- `GET /.well-known/oauth-authorization-server`
-- `POST /oauth/register` (60/hour/IP; supports `none`, `client_secret_post`
-  and `client_secret_basic`; ignores unknown fields, grant types and scopes;
-  allows `https` with host and `http` on loopback only; strips Unicode
-  control/format characters and collapses whitespace in `client_name`)
-- `GET /oauth/authorize` (120/hour/IP; exact registered `redirect_uri` except
-  RFC 8252 section 7.3 loopback `http` port variation, `response_type=code`,
-  `S256` challenge, optional `resource` matching `{APP_BASE_URL}/mcp`, `state`
-  up to 8,192 characters; redirects to `{FRONTEND_URL}/connect?request=<id>`)
-- `POST /oauth/token` (`authorization_code` only; single conditional update
-  consumes the 5-minute code; re-checks the five-active-token cap via
-  `api_tokens.active_token_count`; issues a `pfa_` token with no `expires_in`
-  and `Cache-Control: no-store`)
-- `POST /oauth/revoke` (authenticated client revokes the presented token and
-  always returns 200)
-- Session-only `GET /me/agent-connections/{request_id}`,
-  `POST /me/agent-connections/{request_id}/approve` (enforces the five-token
-  cap, records `token` activity with `action: "connect"`, returns redirect URL)
-  and `POST /me/agent-connections/{request_id}/deny`
-
-`app/mcp_server.py` mounts a stateless JSON-response `FastMCP` server
-(`mcp==1.30.0`) at exact path `/mcp` with DNS-rebinding protection allowing
-the API host, `localhost` and `127.0.0.1`. `app/main.py` runs its session manager in the FastAPI lifespan and suppresses
-`mcp` INFO logs alongside `httpx` and `httpcore`. Without a running lifespan,
-`/mcp` returns 503. Every `/mcp` request requires an active
-`pfa_` bearer token (returning 401 with `WWW-Authenticate` pointing to the
-protected-resource metadata otherwise). Ten tools call `/agent/v1/*` inside
-the process via `httpx.ASGITransport` with the caller's bearer token, IP and
-User-Agent so all limits, quiet windows, plan gates, permissions, notices and
-audit rows apply unchanged.
-
-`cleanup_operational_events` also deletes `oauth_requests` older than 1 day
-and unapproved `oauth_clients` older than 7 days.
-
-On the frontend, `/connect` is protected via `PROTECTED_PATH_PREFIXES`, not indexed,
-and served with `Content-Security-Policy: frame-ancestors 'none'` from `next.config.ts`.
-It calls the session-only `/me/agent-connections/{request_id}` endpoints and navigates
-only with `window.location.assign(redirect_url)`. `/login` forwards `next` to `/signup`,
-which keeps it in a hidden field and redirects back only to the consent page itself
-(`/connect` with an optional trailing slash and query), also when the automatic sign-in
-after signup fails and the visitor signs in on `/login`. `/agent` and `/agent/guide` display
-`MCP_URL` (`https://api.portfonia.com/mcp`) from `src/lib/agent.ts`.
+Shipped and removed in December 2026 (#931). OpenAI only supports custom MCP
+connectors in ChatGPT Business and Enterprise/Edu workspaces on the web, and
+no real user connected (all three `oauth_clients` rows were internal checks).
+The removed code remains in PR #929 and PR #930; migration `k93100000001` drops the tables.

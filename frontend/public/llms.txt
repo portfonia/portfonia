@@ -1,6 +1,6 @@
 # Portfonia
 
-> Portfonia provides a personal data API for a user's own AI agent: reports, complete daily holding snapshots, technical position, holding-related intelligence and strict current-holdings management. Access uses personal API tokens and subscription entitlements. A user's agent can enter and manage current holdings without a subscription (up to 30 rows). Portfonia provides information and context, not investment advice. The simplest way to connect is the MCP server at https://api.portfonia.com/mcp: the user adds it as a custom connector, signs in or creates an account, and allows access. To set up a new user, follow Onboarding a new user below; it starts with creating an account.
+> Portfonia provides a personal data API for a user's own AI agent: reports, complete daily holding snapshots, technical position, holding-related intelligence and strict current-holdings management. Access uses personal API tokens and subscription entitlements. A user's agent can enter and manage current holdings without a subscription (up to 30 rows). Portfonia provides information and context, not investment advice. To set up a new user, follow Onboarding a new user below; it starts with creating an account.
 
 ## Docs
 
@@ -26,8 +26,6 @@ and 100 on Jade, including cash and watched rows. All existing rate limits and
 quiet windows apply.
 
 ## Onboarding a new user
-
-If your platform supports custom connectors (MCP servers), use https://api.portfonia.com/mcp instead: the user adds it as a custom connector, signs in or creates an account in the same window, and allows access. The numbered steps below are for agents that cannot add a custom connector.
 
 1. **No account yet.** Open https://portfonia.com/signup in a browser that the user can also control. Go there directly: "Get started" on the homepage leads to the login page. Fill in the user's email. Let the user type the password, or generate one only if the user agrees and can save it. Give the user the links to https://portfonia.com/terms and https://portfonia.com/privacy, and tick the box only after the user says they accept both. The verification box completes by itself. Submit the form. No invitation is needed. If signup is refused, the email may already have an account: use https://portfonia.com/login.
 2. **After signup** the browser is signed in and opens the investment questionnaire. Skip it unless the user wants to answer it now; it is available later at https://portfonia.com/questionnaire. A verification email is sent to the user. Scheduled briefings need a verified address; managing holdings does not.

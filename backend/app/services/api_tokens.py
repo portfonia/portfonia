@@ -36,14 +36,6 @@ def lookup_token(session: Session, plaintext: str) -> ApiToken | None:
     return session.scalar(select(ApiToken).where(ApiToken.token_hash == token_hash(plaintext)))
 
 
-def active_token_count(session: Session, user_id: UUID, now: datetime | None = None) -> int:
-    moment = now if now is not None else now_et()
-    rows = session.scalars(
-        select(ApiToken).where(ApiToken.user_id == user_id, ApiToken.revoked_at.is_(None))
-    )
-    return sum(token_status(row, moment) == "active" for row in rows)
-
-
 def new_token(
     session: Session,
     user_id: UUID,

@@ -65,12 +65,4 @@ describe("signup page invite-email lookup", () => {
     const children = page.props.children as ReactElement<{ initialLang: string }>[];
     expect(children[2].props.initialLang).toBe("zh-Hant");
   });
-
-  it("passes next to SignupForm (#927)", async () => {
-    const page = await SignupPage({
-      searchParams: Promise.resolve({ next: "/connect?request=x" }),
-    });
-    const children = page.props.children as ReactElement<{ next?: string }>[];
-    expect(children[1].props.next).toBe("/connect?request=x");
-  });
 });
