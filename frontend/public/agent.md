@@ -12,8 +12,8 @@ Authorization: Bearer pfa_...
 If the user has no account yet, follow [Onboarding a new user](https://portfonia.com/llms.txt).
 
 Personal tokens authenticate only `/agent/v1/*`. Browser session JWTs do
-not authenticate these endpoints. All endpoints share the authentication,
-limits and request audit described below. No request generates a report,
+not authenticate these endpoints. All endpoints except signup share the
+authentication and limits described below, and every request is audited. No request generates a report,
 collects intelligence or calls an LLM.
 
 ## Access by plan
@@ -67,7 +67,7 @@ Response 201 (`Cache-Control: no-store`):
 `next_steps` instructs the agent to save the one-time token without repeating
 it in chat, enter the user's holdings, send the user to the confirmation email
 (which confirms the address, lets them choose a password, opens their portfolio
-charts and adds complimentary credits when configured), warn that an unreachable
+charts and adds complimentary credits, once per email address), warn that an unreachable
 mailbox may cost them access (`info@portfonia.com` for help), and give the
 Terms and Privacy links.
 
@@ -77,7 +77,8 @@ an account may already exist (no token is created; the user signs in at
 `https://portfonia.com/forgot-password` and creates a token at
 `https://portfonia.com/agent`); 400 `signup rejected` for other signup
 failures; 422 for invalid input (including missing or false `terms_accepted`);
-429 for signup rate limits.
+429 for signup rate limits: 5 requests per minute and 20 per hour from one IP
+address. The account limits and quiet windows below do not apply to signup.
 
 ## Account (any token)
 
@@ -344,7 +345,9 @@ Advanced example, `GET /agent/v1/intel?date=2026-10-15`:
 ```json
 {"detail":"headlines","date":"2026-10-15","since":null,"next_since":null,"has_more":null,
  "holdings":[{"identifier":"NVDA","headlines":[{"title":"Company update","published_at":"2026-10-15T12:00:00-04:00","summary":null}],"articles":[]}],
- "macro":{"source_report_id":"00000000-0000-0000-0000-000000000001","source_report_date":"2026-10-15","themes":[{"theme":"Monetary policy","headlines":[],"articles":[]}]}}
+ "macro":{"source_report_id":"00000000-0000-0000-0000-000000000001","source_report_date":"2026-10-15","themes":[{"theme":"Monetary policy","headlines":[],"articles":[]}]},
+ "other":[],
+ "access":{"level":"holding_headlines","available_with_plans":[{"plan":"jade","adds":"Headline summaries, included article text and five risk tools."}]}}
 ```
 
 Jade example, same request:
@@ -352,7 +355,9 @@ Jade example, same request:
 ```json
 {"detail":"full","date":"2026-10-15","since":null,"next_since":null,"has_more":null,
  "holdings":[{"identifier":"NVDA","headlines":[{"title":"Company update","published_at":"2026-10-15T12:00:00-04:00","summary":"Provider snippet"}],"articles":[{"title":"Company development","published_at":null,"body":"Included article text"}]}],
- "macro":{"source_report_id":"00000000-0000-0000-0000-000000000001","source_report_date":"2026-10-15","themes":[{"theme":"Monetary policy","headlines":[],"articles":[{"title":"Policy development","published_at":null,"body":"Included macro article text"}]}]}}
+ "macro":{"source_report_id":"00000000-0000-0000-0000-000000000001","source_report_date":"2026-10-15","themes":[{"theme":"Monetary policy","headlines":[],"articles":[{"title":"Policy development","published_at":null,"body":"Included macro article text"}]}]},
+ "other":[],
+ "access":{"level":"full","available_with_plans":[]}}
 ```
 
 Intelligence carries no source links, URL keys, provider or publisher fields.
@@ -805,7 +810,7 @@ and their Agent. The signed-in `/holdings` page links to the history page.
 
 ## Limits, errors and token security
 
-Limits apply per account across all of its tokens, only to agent endpoints:
+Limits apply per account across all of its tokens, only to agent endpoints that use a token:
 
 - 20 requests per endpoint per hour (fixed window).
 - More than 10 requests across endpoints within one minute locks token
@@ -833,8 +838,9 @@ attempt to bypass account limits by switching tokens.
 | 503 | Rate-limit protection is unavailable; access fails closed (`temporarily unavailable`). |
 
 At most five active tokens are allowed. A token unused for 60 days expires
-automatically; optional chosen expiry dates end at 23:59:59 ET. Each new token
-is read-only unless holdings write is chosen at creation. That choice is fixed.
+automatically; optional chosen expiry dates end at 23:59:59 ET. A token
+created on the AI Agent page is read-only unless holdings write is chosen; signup
+always issues a holdings-write token. The permission of a token is fixed.
 Tokens are shown only once when created.
 Keep them secret and revoke any token at the
 [AI Agent page](https://portfonia.com/agent).

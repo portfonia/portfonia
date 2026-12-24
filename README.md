@@ -115,8 +115,8 @@ Plans are paid monthly with prepaid service credits. See [Pricing](https://portf
 | | No subscription | Basic | Advanced | Jade |
 |---|---|---|---|---|
 | Briefing schedule | None | Weekly or Mon / Wed / Fri | Every weekday | Your choice, changeable at any time |
-| Holdings management (AI agent, web editor), portfolio overview | Yes (up to 30 rows) | Yes | Yes | Yes |
-| File import (web) and report history | | Yes | Yes | Yes |
+| Holdings management (AI agent, web editor), portfolio overview, report history | Yes (up to 30 rows) | Yes | Yes | Yes |
+| File import (web) | | Yes | Yes | Yes |
 | Agent: reports, snapshots, macro headlines, holdings management | Yes | Yes | Yes | Yes |
 | Agent: holding-related headlines and technical position | | | Yes | Yes |
 | Six Jade risk tools (five readable by your agent) and fuller agent intelligence | | | | Yes |

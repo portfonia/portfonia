@@ -1335,7 +1335,7 @@
           "heading": "6. Acceptable Use",
           "body": [
             "You agree not to misuse the Service — including attempting to access another user's data, interfering with the Service's operation, or using the Service to build a competing product from its outputs.",
-            "API tokens let software you choose read your data. New tokens are read-only unless you choose holdings write. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service.",
+            "API tokens let software you choose read your data. A token you create on the AI Agent page is read-only unless you choose holdings write. An agent that creates an account for you receives a holdings-write token. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service.",
             "You may not create accounts repeatedly, yourself or through an agent, to obtain complimentary credits or other benefits."
           ]
         },
@@ -1615,7 +1615,7 @@
   },
   "agent": {
     "title": "AI Agent",
-    "intro": "Your own AI agent can read reports, daily snapshots, macro headline titles and manage current holdings through a personal API token, with or without a subscription. Advanced adds holding-related headlines and technical position, and Jade adds full intelligence and five risk tools. With a holdings-write token, your agent can manage current holdings without a subscription and subscribe or change plan from your credit balance. New tokens default to read-only.",
+    "intro": "Your own AI agent can read reports, daily snapshots, macro headline titles and manage current holdings through a personal API token, with or without a subscription. Advanced adds holding-related headlines and technical position, and Jade adds full intelligence and five risk tools. With a holdings-write token, your agent can manage current holdings without a subscription and subscribe or change plan from your credit balance. Tokens you create here are read-only by default; an agent that creates your account receives a holdings-write token.",
     "limitsTitle": "Access limits and notices",
     "limits": "Limits combine all your tokens. Single-row holdings POST/PUT/PATCH/DELETE share 30 requests per minute and 100 per hour; request 31 in one minute locks all Agent access for 15 minutes. Other calls, including GET, whole PUT and validate, allow 20 per endpoint per hour and 10 across endpoints per minute; request 11 locks access for 15 minutes. A refusal returns Retry-After.",
     "quiet": "Requests pause from five minutes before a heavy scheduled job’s scheduled time until five minutes after it finishes, including intelligence collection and scheduled briefings.",
