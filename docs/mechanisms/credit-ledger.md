@@ -34,7 +34,7 @@ See [Subscription core](subscription.md) for the billing and cancellation rules.
 
 ## Idempotency and deletion
 
-Signup uses `signup_grant:<sha256(normalized email)>`, where normalization is the existing invite normalizer (strip and lowercase). A prior row with this key blocks a new grant, including after purge and re-registration. The default grant is `SIGNUP_GRANT_CREDITS=5.00`; zero disables it. Admin adjustments prepend `admin_adjustment:` to the caller's key. Consumption callers supply their own namespaced key (for example, `qa:<id>`); a split consumption shares that key across both rows. Matching replays return the original entries without another balance change; conflicting user, reason, or amount raises an idempotency conflict. Admin adjustment replays also require the same bucket; reusing a key for another bucket returns 409 even though ledger uniqueness is per bucket.
+The signup grant (posted at account-email verification, #932) uses `signup_grant:<sha256(normalized email)>`, where normalization is the existing invite normalizer (strip and lowercase). A prior row with this key blocks a new grant, including after purge and re-registration. The default grant is `SIGNUP_GRANT_CREDITS=5.00`; zero disables it. Admin adjustments prepend `admin_adjustment:` to the caller's key. Consumption callers supply their own namespaced key (for example, `qa:<id>`); a split consumption shares that key across both rows. Matching replays return the original entries without another balance change; conflicting user, reason, or amount raises an idempotency conflict. Admin adjustment replays also require the same bucket; reusing a key for another bucket returns 409 even though ledger uniqueness is per bucket.
 
 Hard purge marks this user's unmarked rows with `user_deleted_at`, reports the count as `deleted.credit_ledger_flagged`, and deletes the user row. The ledger's `user_id` remains intact for historical reconstruction. The Ops endpoint `POST /admin/users/by-email/credit-adjustments` accepts `bucket` (`gift` or `cash`, default `gift`) since issue #599. Omitting it preserves the existing gift adjustment behavior. It requires a signed nonzero two-decimal amount, a non-blank note, and an idempotency key. For cash adjustments, the note records where the value went, such as an explicit user waiver after the refund window. An overdraft returns 409 `insufficient balance`; a key conflict returns 409 `idempotency_key already used for a different adjustment`. The response shape is unchanged, with `entry.bucket` showing the selected bucket. Cash adjustments do not change a purchase's refundable remainder, which is computed from purchase and refund rows only. A later refund exceeding the available cash balance is still refused with 409 `insufficient cash balance`.
 
@@ -134,3 +134,9 @@ Migration `d67500000001` removes `ck_users_credit_cash_balance`, allows negative
 cash `credit_ledger.balance_after`, and adds the two reasons. Gift CHECKs
 remain. Downgrade fails while negative cash values or retained rows with the
 new reasons exist; retained history must not be erased to force rollback.
+
+## Signup grant moved to account-email verification (#932, PR A)
+
+- `grant_signup_credits` is no longer called during web or agent signup. It is called in `confirm_verification` after setting `email_verified_at` (and flushing) for `purpose="account_email"`.
+- The existing `signup_grant:<sha256(email)>` idempotency key prevents double grants for accounts that already received credits at signup. `delivery_email` verification posts nothing.
+- `signup_credits_pending(session, user)` reports the pending grant amount when `SIGNUP_GRANT_CREDITS > 0`, `email_verified_at` is null, and no grant row exists for the email.

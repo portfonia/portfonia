@@ -31,7 +31,10 @@ def _seed_test_user(db_session: Session) -> None:
     `users` row (see conftest.seed_user's docstring) — issue #129 B7's new
     FKs on holdings/upload_jobs.user_id need one to exist before any test
     in this file writes a row under that id."""
-    seed_user(db_session, TEST_USER_ID)
+    user = seed_user(db_session, TEST_USER_ID)
+    user.subscription_status = "active"
+    user.subscription_type = "weekly"
+    db_session.flush()
 
 
 _PARSED_APPLE: dict[str, object] = {

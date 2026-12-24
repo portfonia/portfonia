@@ -29,6 +29,7 @@ from app.schemas.holdings import (
 from app.services import holding_changes, holding_parser, holdings_write, user_activity
 from app.services.holding_ordering import sorted_holdings as _sorted_holdings
 from app.services.holdings_export import holdings_export_filename, render_export, render_template
+from app.services.subscription import is_subscribed
 from app.tasks.holdings_tasks import parse_holdings_upload
 
 logger = logging.getLogger(__name__)
@@ -80,6 +81,9 @@ async def upload_holdings(
     meantime — the backend finished and returned 200, but the client never
     saw it because the connection had already dropped.
     """
+    user = session.get(User, principal.user_id)
+    if user is None or not is_subscribed(user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="subscription_required")
     rate_limit_holdings_upload(user_id=str(principal.user_id))
     if not file.filename:
         raise HTTPException(

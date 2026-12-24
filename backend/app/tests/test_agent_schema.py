@@ -55,8 +55,9 @@ def test_schema_operation_inventory_security_and_references(app_client: TestClie
         for method in route.methods
     }
     assert operations == inventory
-    assert len(operations) == 22
+    assert len(operations) == 23
     assert {
+        ("POST", "/agent/v1/signup"),
         ("GET", "/agent/v1/account"),
         ("POST", "/agent/v1/subscription"),
         ("GET", "/agent/v1/calendar"),
@@ -65,9 +66,12 @@ def test_schema_operation_inventory_security_and_references(app_client: TestClie
     assert schema["components"]["securitySchemes"] == {
         "bearerAuth": {"type": "http", "scheme": "bearer"}
     }
-    for methods in schema["paths"].values():
+    for path, methods in schema["paths"].items():
         for operation in methods.values():
-            assert operation["security"] == [{"bearerAuth": []}]
+            expected_security: list[dict[str, list[str]]] = (
+                [] if path == "/agent/v1/signup" else [{"bearerAuth": []}]
+            )
+            assert operation["security"] == expected_security
     reachable = set()
     pending = list(refs(schema["paths"]))
     while pending:
@@ -98,7 +102,9 @@ def test_schema_documents_existing_holdings_rules(app_client: TestClient) -> Non
     assert "completeness" in body["properties"]["delete_ids"]["description"]
     assert "decimal string" in str(schema)
     assert "last" in paths["/agent/v1/holdings/{holding_id}"]["delete"]["description"]
-    for methods in paths.values():
+    for path, methods in paths.items():
+        if path == "/agent/v1/signup":
+            continue
         for operation in methods.values():
             assert "Retry-After" in operation["description"]
             assert "token" in operation["description"]
@@ -106,10 +112,11 @@ def test_schema_documents_existing_holdings_rules(app_client: TestClient) -> Non
 
 
 def test_production_exposes_only_agent_schema() -> None:
-    from app.routers import agent_schema
+    from app.routers import agent_schema, agent_signup
 
     production = FastAPI(**_api_doc_urls("production"))
     production.include_router(agent.router, prefix="/agent/v1")
+    production.include_router(agent_signup.router, prefix="/agent/v1")
     production.include_router(agent_schema.router)
     production.openapi = agent_schema.with_body_components(production.openapi)  # type: ignore[method-assign]
     production.middleware("http")(audit_agent_request)

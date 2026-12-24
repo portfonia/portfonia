@@ -434,6 +434,9 @@ def test_signup_purge_and_resignup(
 
     old_user = signup("alice@example.com")
     assert old_user is not None
+    assert old_user.credit_gift_balance == Decimal("0.00")
+    assert grant_signup_credits(db_session, old_user) is not None
+    db_session.commit()
     assert_balanced(db_session, old_user)
     assert old_user.credit_gift_balance == Decimal("5.00")
     assert old_user.credit_cash_balance == Decimal("0.00")

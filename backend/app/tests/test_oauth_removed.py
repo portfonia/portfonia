@@ -21,16 +21,14 @@ from app.core.config import get_settings
         ("POST", "/mcp"),
     ],
 )
-def test_oauth_and_mcp_endpoints_return_404(
-    app_client: TestClient, method: str, path: str
-) -> None:
+def test_oauth_and_mcp_endpoints_return_404(app_client: TestClient, method: str, path: str) -> None:
     resp = app_client.request(method, path)
     assert resp.status_code == 404
 
 
 def test_drop_oauth_migration_removes_tables(alembic_cfg: Config) -> None:
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["k93100000001"]
+    assert script.get_heads() == ["k93200000001"]
     command.upgrade(alembic_cfg, "head")
     engine = create_engine(get_settings().database_url)
     try:

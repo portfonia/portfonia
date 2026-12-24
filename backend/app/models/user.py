@@ -128,6 +128,9 @@ class User(Base):
     # gate existed" — never surfaced as a fixable gap; #221's signup flow is
     # the only writer, not implemented yet as of this column landing.
     tos_accepted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    password_set: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true"), default=True
+    )
     invited_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     grand_invited_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     last_login_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
