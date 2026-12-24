@@ -52,17 +52,11 @@ export async function confirmEmailVerification(
 
   if (password !== null) {
     const { email } = (await res.json()) as { email: string };
-    try {
-      const supabase = await createClient();
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        redirect("/login");
-      }
-    } catch (err) {
-      if (err instanceof Error && err.message === "NEXT_REDIRECT") throw err;
-      redirect("/login");
-    }
-    redirect("/portfolio");
+    const signedIn = await createClient()
+      .then((supabase) => supabase.auth.signInWithPassword({ email, password }))
+      .then(({ error }) => error === null)
+      .catch(() => false);
+    redirect(signedIn ? "/portfolio" : "/login");
   }
 
   redirect("/profile");

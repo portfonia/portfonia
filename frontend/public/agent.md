@@ -301,7 +301,7 @@ order. Holdings with neither headlines nor articles are omitted.
 Macro themes come from the caller's latest `success` or `skipped` report on
 or before the requested date (or the window end's ET date in since mode),
 with latest creation time breaking ties. Themes keep their stored order.
-All active plans receive stored pool headlines matched by the report macro
+Every account, with or without a subscription, receives stored pool headlines matched by the report macro
 detector, using title and provider snippet keywords. Rows labeled `commentary`
 or `off_topic` are excluded; `development` and unlabeled rows are eligible.
 Date mode uses publication date; since mode uses pool ingestion time,

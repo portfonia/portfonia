@@ -479,8 +479,8 @@
       "jade": "Jade"
     },
     "subscriptionDescription": {
-      "weekly": "A briefing on your portfolio every Saturday. Without a subscription, your AI agent already has daily snapshots, macro headline titles, and reading or managing current holdings (changes require a holdings-write token).",
-      "mwf": "A briefing on your portfolio every Monday, Wednesday and Friday. Without a subscription, your AI agent already has daily snapshots, macro headline titles, and reading or managing current holdings (changes require a holdings-write token).",
+      "weekly": "A briefing on your portfolio every Saturday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
+      "mwf": "A briefing on your portfolio every Monday, Wednesday and Friday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
       "daily": "A briefing on your portfolio every weekday, Monday to Friday. Advanced plan: adds holding-related headlines and technical position for your AI agent.",
       "jade": "Portfolio risk tools including holdings rebalancing what-if, everything in Advanced, a briefing schedule you choose, full intelligence, and Agent reads of the five risk tools."
     },
@@ -1682,7 +1682,7 @@
       "intelPath": "GET /agent/v1/intel",
       "intelAccess": "Available with or without an active subscription, using either token permission. Without a subscription or on Basic, receives macro headline titles only; Advanced receives holding and macro headline titles; Jade also receives headline summaries and included article text for holdings and macro themes.",
       "intelAction": "Read macro intelligence and, on Advanced or Jade, intelligence related to your holdings.",
-      "intelNote": "Choose an Eastern Time date within the last 7 days, including today, or an offset timestamp in since mode within the same range. Since mode returns at most 24 hours of newly ingested material, ending 5 minutes before now; store next_since and repeat while has_more. Macro headline titles are included without a subscription and on all plans, using the latest briefing’s themes or detected pool themes when no report is available. Source links are not included.",
+      "intelNote": "Choose an Eastern Time date within the last 7 days, including today, or an offset timestamp in since mode within the same range. Since mode returns at most 24 hours of newly ingested material, ending 5 minutes before now; store next_since and repeat while has_more. With or without a subscription, macro headline titles follow the themes of your latest briefing, or the themes found in that period’s news if you have no briefing. Source links are not included.",
       "holdingsReadHeading": "Read current holdings",
       "holdingsReadPath": "GET /agent/v1/holdings",
       "holdingsReadAccess": "Available with or without a subscription. Read-only tokens and holdings-write tokens are both accepted.",
@@ -1830,7 +1830,7 @@
       },
       "agentGuide": {
         "title": "Automate your holdings updates with your own agent",
-        "description": "Guide to managing holdings with your AI agent: one-call signup, free snapshots and macro headlines, validation, limits and change history."
+        "description": "A complete guide to automating current-holdings updates through your own AI agent, with or without a subscription, from tokens to change history."
       }
     },
     "ogImageAlt": "Portfonia: holdings ingestion and market and macro tracking, summarized into the sections of a sample briefing",
