@@ -1845,7 +1845,13 @@
         "Europe",
         "Japan",
         "Korea"
-      ]
+      ],
+      "share": {
+        "agent": "Works with your AI agent",
+        "news": "News on what you own",
+        "risk": "Portfolio risk analysis",
+        "alt": "Portfonia: works with your AI agent, news on what you own, and portfolio risk analysis"
+      }
     }
   },
   "about": {

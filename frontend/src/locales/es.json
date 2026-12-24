@@ -1845,7 +1845,13 @@
         "Europa",
         "Japón",
         "Corea"
-      ]
+      ],
+      "share": {
+        "agent": "Con su agente de IA",
+        "news": "Noticias de lo que tiene",
+        "risk": "Análisis de riesgo",
+        "alt": "Portfonia: funciona con su agente de IA, noticias de lo que tiene y análisis de riesgo de su cartera"
+      }
     }
   },
   "about": {

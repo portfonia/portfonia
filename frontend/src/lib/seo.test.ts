@@ -24,7 +24,7 @@ describe("issue #702 SEO helpers", () => {
   });
   it("matches the complete Traditional pricing metadata example", () => {
     const { title, description } = catalogs["zh-Hant"].seo.pages.pricing;
-    const image = "https://portfonia.com/og/zh-Hant";
+    const image = "https://portfonia.com/og/zh-Hant/share";
     expect(buildPageMetadata("pricing", "zh-Hant")).toEqual({ title, description,
       alternates: { canonical: "https://portfonia.com/zh-Hant/pricing", languages: {
         en: "https://portfonia.com/pricing", es: "https://portfonia.com/es/pricing", "es-419": "https://portfonia.com/es/pricing", "es-US": "https://portfonia.com/es/pricing", "es-MX": "https://portfonia.com/es/pricing", "zh-Hans": "https://portfonia.com/zh-Hans/pricing", "zh-CN": "https://portfonia.com/zh-Hans/pricing",
@@ -34,7 +34,7 @@ describe("issue #702 SEO helpers", () => {
       } },
       openGraph: { type: "website", siteName: "Portfonia", url: "https://portfonia.com/zh-Hant/pricing",
         title, description, locale: "zh_TW", alternateLocale: ["en_US", "es_LA", "zh_CN"],
-        images: [{ url: image, width: 1200, height: 630, alt: catalogs["zh-Hant"].seo.ogImageAlt }] },
+        images: [{ url: image, width: 1200, height: 630, alt: catalogs["zh-Hant"].seo.og.share.alt }] },
       twitter: { card: "summary_large_image", title, description, images: [image] },
     });
   });

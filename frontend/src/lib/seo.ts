@@ -49,7 +49,7 @@ export function languageAlternates(path: string): Record<string, string> {
 export function buildPageMetadata(page: SeoPageKey, locale: Locale): Metadata {
   const { title, description } = catalogs[locale].seo.pages[page];
   const canonical = SITE_URL + localizedPath(SEO_PAGES[page], locale);
-  const image = `${SITE_URL}/og/${locale}`;
+  const image = `${SITE_URL}/og/${locale}/share`;
   return {
     title, description,
     alternates: { canonical, languages: languageAlternates(SEO_PAGES[page]) },
@@ -57,7 +57,7 @@ export function buildPageMetadata(page: SeoPageKey, locale: Locale): Metadata {
       type: "website", siteName: "Portfonia", url: canonical, title, description,
       locale: OG_LOCALE[locale],
       alternateLocale: (Object.keys(OG_LOCALE) as Locale[]).filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
-      images: [{ url: image, width: 1200, height: 630, alt: catalogs[locale].seo.ogImageAlt }],
+      images: [{ url: image, width: 1200, height: 630, alt: catalogs[locale].seo.og.share.alt }],
     },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };

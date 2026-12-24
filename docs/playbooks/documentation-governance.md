@@ -101,7 +101,7 @@ invitation emails and the invitation unsubscribe page have no `es` copy).
 | Guides index and guide pages | `frontend/src/app/guides`; guide catalogs in `frontend/src/locales/{en,es,zh-Hans,zh-Hant}.json`. |
 | Public agent documentation | `frontend/src/app/agent`, `frontend/public/agent.md`, `frontend/public/llms.txt`. |
 | Login, signup, forgot-password, reset-password, verify-email, unsubscribe, and localized 404 | `frontend/src/app/{login,signup,forgot-password,reset-password,verify-email,unsubscribe}`, `frontend/src/app/not-found.tsx`; catalogs in `frontend/src/locales/{en,es,zh-Hans,zh-Hant}.json`. |
-| OG / social preview images | `frontend/src/app/og/[locale]/route.tsx`; `home` and `seo.og` in `frontend/src/locales/{en,es,zh-Hans,zh-Hant}.json`. |
+| OG / social preview images | `frontend/src/app/og/[locale]/share/route.tsx` (link previews), `frontend/src/app/og/[locale]/route.tsx` and `light/route.tsx` (homepage image); `home` and `seo.og` in `frontend/src/locales/{en,es,zh-Hans,zh-Hant}.json`. |
 | SEO metadata | `frontend/src/lib/seo.ts`; `seo.pages` in `frontend/src/locales/{en,es,zh-Hans,zh-Hant}.json`. |
 | Pre-subscription emails (waitlist and invitation letters, verification email) and invitation unsubscribe page | `_INVITATION_LETTER_COPY` and `_VERIFICATION_EMAIL_COPY` in `backend/app/services/email_sender.py`; page copy in `backend/app/routers/invitation_letters.py`. |
 

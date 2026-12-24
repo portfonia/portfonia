@@ -558,7 +558,13 @@ The IndexNow key is the 32-hex `.txt` file in `frontend/public/`;
 `scripts/indexnow_submit.py` submits changed URLs after a deploy (procedure in
 `docs/deployment.md`).
 
-`/og/en`, `/og/es`, `/og/zh-Hans` and `/og/zh-Hant` are static 1200x630 PNG route outputs.
+Share metadata (OpenGraph and X) uses `/og/{locale}/share`, a static 1200x630
+PNG for each of the four locales (issue #936): brand, `seo.og.headline` and three
+tiles from `seo.og.share`, always dark. Its bottom 115px stays empty because X
+overlays the page title there. Give a redesigned share image a new URL so X does not
+serve the old file.
+
+`/og/en`, `/og/es`, `/og/zh-Hans` and `/og/zh-Hant` are static 1200x630 PNG route outputs, used by the home page only.
 Issue #706 shows holdings ingestion and market/macro tracking inputs, a gold
 brace, and sample briefing sections with confidence labels from existing
 catalog fields, never user data. At build time the font loader makes three
@@ -726,7 +732,7 @@ is (accepted by the owner, #911).
 
 Both themes use CSS tokens for page surfaces, series, gauges and asset colors.
 The home page embeds `/og/{locale}/light` in light mode and `/og/{locale}` in
-dark mode. Share metadata keeps the dark image. Report print colors, fixed
+dark mode. Share metadata uses the separate `/og/{locale}/share` image. Report print colors, fixed
 plan surfaces, Paddle checkout and Altcha keep their existing appearance.
 
 ## Chart styling convention (#850)
