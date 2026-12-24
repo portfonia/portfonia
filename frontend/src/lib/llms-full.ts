@@ -32,7 +32,15 @@ function about(m: Messages): string {
 function pricing(m: Messages): string {
   const doc = m.legal.pricing;
   const fill = (text: string) => text.replaceAll("{resellerNotice}", m.legal.resellerNotice);
-  const lines = [`# ${doc.title}`, `Source: ${SITE}/pricing`, doc.lastUpdated, fill(doc.intro), `## ${m.pricingPlans.heading}`];
+  const lines = [
+    `# ${doc.title}`,
+    `Source: ${SITE}/pricing`,
+    doc.lastUpdated,
+    fill(doc.intro),
+    `## ${m.pricingPlans.heading}`,
+    `### ${m.pricingPlans.withoutSubscriptionHeading}`,
+    m.pricingPlans.withoutSubscriptionBody,
+  ];
   for (const plan of m.pricingPlans.plans) {
     lines.push(`### ${plan.name}`, plan.prices.join("\n"));
     if (plan.lead) lines.push(plan.lead);

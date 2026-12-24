@@ -2,6 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/server-api", () => ({ forwardedClientHeaders: async () => ({}) }));
+const { signInWithPassword } = vi.hoisted(() => ({ signInWithPassword: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ auth: { signInWithPassword } }),
+}));
 
 import { confirmEmailVerification } from "./actions";
 
@@ -91,5 +95,45 @@ describe("confirmEmailVerification action", () => {
     );
 
     expect(state?.error).toBe("genericError");
+  });
+
+  it("posts password, signs in, and redirects to /portfolio when password is provided (#932)", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ email: "a@b.com" }), { status: 200 }));
+    global.fetch = fetchMock;
+    signInWithPassword.mockResolvedValue({ error: null });
+
+    await expect(
+      confirmEmailVerification(
+        undefined,
+        formData({ token: "tok-1", altcha: "solved", password: "new-password-123" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string) as Record<string, unknown>;
+    expect(body.password).toBe("new-password-123");
+    expect(signInWithPassword).toHaveBeenCalledExactlyOnceWith({
+      email: "a@b.com",
+      password: "new-password-123",
+    });
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/portfolio");
+  });
+
+  it("redirects to /login when confirmation succeeds but sign-in fails (#932)", async () => {
+    global.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ email: "a@b.com" }), { status: 200 }));
+    signInWithPassword.mockResolvedValue({ error: { message: "bad credentials" } });
+
+    await expect(
+      confirmEmailVerification(
+        undefined,
+        formData({ token: "tok-1", altcha: "solved", password: "new-password-123" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/login");
   });
 });

@@ -85,11 +85,11 @@
     "errorHoldingCap": "This save would exceed your plan's holdings limit. Delete rows or replace the book with fewer rows, then try again. Existing rows were kept.",
     "viewPortfolioLink": "View portfolio overview",
     "currentHeading": "Current holdings",
-    "emptyState": "No holdings yet. Connect your AI agent, add a row yourself, or import a file.",
+    "emptyState": "No holdings yet. Connect your AI agent, add a row yourself, or import a file (requires a plan).",
     "exportButton": "Export current holdings",
     "downloadTemplate": "Download template",
     "agentCardTitle": "Let your AI agent manage your holdings",
-    "agentCardBody": "No subscription needed. Create a holdings-write token, then give your agent the token and https://portfonia.com/llms.txt. It can enter your holdings and keep them up to date.",
+    "agentCardBody": "No subscription needed. Tell your agent to read https://portfonia.com/llms.txt and give it a holdings-write token. It can enter your holdings and keep them up to date.",
     "agentCardCreate": "Create a token",
     "agentCardGuide": "How it works",
     "uploadHeading": "Bulk import from a file",
@@ -216,7 +216,7 @@
     "marketKorea": "Korea",
     "marketAuto": "Auto-detect from ticker",
     "marketOther": "Other",
-    "emptyEditState": "No holdings yet. Add one, or import a file from the Holdings page.",
+    "emptyEditState": "No holdings yet. Add one, or import a file from the Holdings page (requires a plan).",
     "issueNotes": {
       "unrecognized_asset_type": "Unrecognized type {asset_type} was dropped. Current handling: type left empty. Suggestion: pick stock, ETF, fund, cash, or wealth-management product.",
       "currency_normalized": "Currency was normalized to {currency}. Current handling: using {currency}.",
@@ -238,7 +238,9 @@
     "exportDescription": "Current holdings export (re-importable)",
     "templateDescription": "Holdings upload template",
     "changeHistoryLink": "Change history",
-    "uploadTooMany": "Too many uploads. Please try again later."
+    "uploadTooMany": "Too many uploads. Please try again later.",
+    "uploadSubscriptionRequired": "File import is part of every plan. Without a plan, give the file to your AI agent, or add rows on the web.",
+    "uploadChoosePlan": "Choose a plan"
   },
   "questionnaire": {
     "pageTitle": "Report preferences",
@@ -477,8 +479,8 @@
       "jade": "Jade"
     },
     "subscriptionDescription": {
-      "weekly": "A briefing on your portfolio every Saturday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
-      "mwf": "A briefing on your portfolio every Monday, Wednesday and Friday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
+      "weekly": "A briefing on your portfolio every Saturday. Without a subscription, your AI agent already has daily snapshots, macro headline titles, and reading or managing current holdings (changes require a holdings-write token).",
+      "mwf": "A briefing on your portfolio every Monday, Wednesday and Friday. Without a subscription, your AI agent already has daily snapshots, macro headline titles, and reading or managing current holdings (changes require a holdings-write token).",
       "daily": "A briefing on your portfolio every weekday, Monday to Friday. Advanced plan: adds holding-related headlines and technical position for your AI agent.",
       "jade": "Portfolio risk tools including holdings rebalancing what-if, everything in Advanced, a briefing schedule you choose, full intelligence, and Agent reads of the five risk tools."
     },
@@ -800,7 +802,7 @@
       "cards": [
         {
           "title": "Holdings, kept current",
-          "body": "Tell your own AI agent what you own or what you traded, and it updates your holdings through our API. You can also edit rows on the web, or import a whole file.",
+          "body": "Tell your own AI agent what you own or what you traded, and it updates your holdings through our API. You can also edit rows on the web, or import a file with any plan.",
           "tags": [
             "AI agent",
             "Web editor",
@@ -1183,7 +1185,7 @@
         },
         {
           "q": "What does it cost?",
-          "a": "Plans start at 0.99 credits per month for a weekly briefing, 1.99 for Monday / Wednesday / Friday briefings, and 2.49 for the Advanced Daily plan with Agent holding-related headlines and technical position, and 9.99 for Jade, which adds portfolio risk tools to everything in the Advanced plan. Credits are sold in US$10 and US$20 packs — see Pricing. Every active plan supports Agent daily snapshots and macro headlines; current-holdings management works with or without a subscription using a holdings-write token (up to 30 rows without a subscription)."
+          "a": "Plans start at 0.99 credits per month for a weekly briefing, 1.99 for Monday / Wednesday / Friday briefings, and 2.49 for the Advanced Daily plan with Agent holding-related headlines and technical position, and 9.99 for Jade, which adds portfolio risk tools to everything in the Advanced plan. Credits are sold in US$10 and US$20 packs — see Pricing. Without a subscription, your AI agent can manage up to 30 holding rows using a holdings-write token, read daily snapshots and read macro headline titles. File import on the web requires an active plan."
         }
       ]
     },
@@ -1243,7 +1245,7 @@
     "deliveryVerified": "Reports will be sent to {deliveryEmail}.",
     "deliveryUnverified": "Reports will not be sent until {deliveryEmail} is verified.",
     "errorLoadFailed": "Could not load your account.",
-    "subscriptionPlans": "Portfonia sends scheduled briefings to subscribers. There are four plans: Weekly (0.99 credits per month), Mon/Wed/Fri (1.99 credits per month), the Advanced Daily plan (2.49 credits per month, weekdays, with Agent holding-related headlines and technical position), and Jade (9.99 credits per month, portfolio risk tools, everything in Advanced, and a briefing schedule you choose). Saved holding rows, including cash and watched rows, are limited to 30, 50 while Advanced is active, and 100 while Jade is active. Subscribe to Jade on the Jade page. Every active plan supports Agent daily snapshots and macro headlines; current-holdings management works with or without a subscription using a holdings-write token.",
+    "subscriptionPlans": "Portfonia sends scheduled briefings to subscribers. There are four plans: Weekly (0.99 credits per month), Mon/Wed/Fri (1.99 credits per month), the Advanced Daily plan (2.49 credits per month, weekdays, with Agent holding-related headlines and technical position), and Jade (9.99 credits per month, portfolio risk tools, everything in Advanced, and a briefing schedule you choose). Saved holding rows, including cash and watched rows, are limited to 30, 50 while Advanced is active, and 100 while Jade is active. Subscribe to Jade on the Jade page. Without a subscription, your AI agent can read daily snapshots, macro headline titles, and manage current holdings with a holdings-write token.",
     "subscriptionRequirements": "Until you subscribe, scheduled briefings are not sent and some features may be unavailable. Scheduled briefings also require a verified email address.",
     "choosePlan": "Choose a plan"
   },
@@ -1254,7 +1256,12 @@
     "confirming": "Confirming...",
     "successMessage": "{email} is now verified.",
     "invalidOrExpired": "This verification link is invalid or has expired.",
-    "genericError": "Something went wrong. Try again."
+    "genericError": "Something went wrong. Try again.",
+    "setPasswordHeading": "Confirm your email and choose a password",
+    "setPasswordSubtitle": "Your AI agent created this account for {email}. Choose a password to open your charts on the web.",
+    "setPasswordAgentWarning": "The agent keeps access to this account and can read and change its holdings. If you did not ask an agent to do this, do not continue; write to info@portfonia.com. You can revoke its access at any time on the AI Agent page.",
+    "passwordLabel": "New password",
+    "setPasswordButton": "Confirm and open my charts"
   },
   "unsubscribe": {
     "heading": "Unsubscribe",
@@ -1278,13 +1285,14 @@
     "resellerNotice": "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.",
     "terms": {
       "title": "Terms of Service",
-      "lastUpdated": "Last updated: 2026-12-23",
+      "lastUpdated": "Last updated: 2026-12-24",
       "intro": "These Terms of Service govern your use of Portfonia. Please read them together with our Privacy Policy and Refund Policy.",
       "sections": [
         {
           "heading": "1. Acceptance of Terms",
           "body": [
-            "\"Portfonia\", \"we\", and \"us\" refer to the operator of the Portfonia service. By creating an account or using Portfonia (\"the Service\"), you agree to these Terms of Service. If you do not agree, do not use the Service."
+            "\"Portfonia\", \"we\", and \"us\" refer to the operator of the Portfonia service. By creating an account or using Portfonia (\"the Service\"), you agree to these Terms of Service. If you do not agree, do not use the Service.",
+            "You may accept these Terms yourself or through an agent acting for you, including an AI agent. Acceptance by your agent counts as your own."
           ]
         },
         {
@@ -1298,7 +1306,8 @@
           "heading": "3. Eligibility and Accounts",
           "body": [
             "You must be able to form a binding contract to use the Service. You are responsible for keeping your login credentials confidential and for all activity under your account.",
-            "The Service is offered as a limited public service. We may limit or pause new sign-ups at any time. Features may change as the Service develops, and the Service may be interrupted or its quality may decline at any time."
+            "The Service is offered as a limited public service. We may limit or pause new sign-ups at any time. Features may change as the Service develops, and the Service may be interrupted or its quality may decline at any time.",
+            "An account that an agent creates for you is your account. If its email address cannot receive mail, you may lose access to it. If you are locked out, write to info@portfonia.com. We reply only to the registered address and may ask you to show that the account is yours."
           ]
         },
         {
@@ -1326,7 +1335,8 @@
           "heading": "6. Acceptable Use",
           "body": [
             "You agree not to misuse the Service — including attempting to access another user's data, interfering with the Service's operation, or using the Service to build a competing product from its outputs.",
-            "API tokens let software you choose read your data. New tokens are read-only unless you choose holdings write. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service."
+            "API tokens let software you choose read your data. New tokens are read-only unless you choose holdings write. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service.",
+            "You may not create accounts repeatedly, yourself or through an agent, to obtain complimentary credits or other benefits."
           ]
         },
         {
@@ -1350,7 +1360,7 @@
         {
           "heading": "10. Termination",
           "body": [
-            "You may stop using the Service and request deletion of your account and data at any time. Portfonia may suspend or terminate accounts that violate these Terms. Refunds on termination follow the Refund Policy."
+            "You may stop using the Service and request deletion of your account and data at any time. Portfonia may investigate suspected misuse and may suspend or close an account that violates these Terms without prior notice. When we close an account, complimentary credits are forfeited and purchased credits that qualify are refunded under the Refund Policy."
           ]
         },
         {
@@ -1376,7 +1386,7 @@
     },
     "privacy": {
       "title": "Privacy Policy",
-      "lastUpdated": "Last updated: 2026-12-23",
+      "lastUpdated": "Last updated: 2026-12-24",
       "intro": "Your privacy matters to us. This policy explains what we collect, why, and how it's protected.",
       "sections": [
         {
@@ -1427,7 +1437,8 @@
           "heading": "7. AI Agent access",
           "body": [
             "If you create an API token, we store a one-way hash of it together with its name, its permission (read-only or holdings-write), and its creation, expiry and last-use times. Each request made with a token is logged with the time, the token used, the endpoint and dates requested, the result, and the IP address and User-Agent of the caller. We keep these logs for 90 days to protect your account and to detect misuse. Every successful Agent holdings write request, including unchanged writes, may trigger a separate daily modification notice. Only POST creation uses an idempotency key, and a retry within 24 hours returns the original result; these results are encrypted, and request bodies and idempotency keys are not stored in the request audit. Data returned through the API is delivered to the agent you chose; how that agent stores or uses it is under your control. An Agent write or file upload that sharply reduces holdings rows or changes total value may trigger a separate alert email, at most one per Eastern Time date of the write.",
-            "Holding change history from web, file upload, Agent writes and rollbacks is stored encrypted for 30 days. You can view it on the web; your Agent can read it with or without an active subscription. Successful reads of current holdings, holding change history, snapshots and Jade risk results share at most one access notice per Eastern Time day."
+            "Holding change history from web, file upload, Agent writes and rollbacks is stored encrypted for 30 days. You can view it on the web; your Agent can read it with or without an active subscription. Successful reads of current holdings, holding change history, snapshots and Jade risk results share at most one access notice per Eastern Time day.",
+            "When an agent creates an account for you, we record the email address it gives, the time, and the IP address and User-Agent of the request."
           ]
         },
         {
@@ -1470,7 +1481,7 @@
     },
     "pricing": {
       "title": "Pricing",
-      "lastUpdated": "Last updated: 2026-12-23",
+      "lastUpdated": "Last updated: 2026-12-24",
       "intro": "Portfonia is a software tool. You choose a briefing plan and pay for it with prepaid service credits.",
       "sections": [
         {
@@ -1481,7 +1492,7 @@
             "Daily briefing (Advanced) — 2.49 credits per month. One personalized briefing email every weekday (Monday to Friday), including market holidays.",
             "Jade — 9.99 credits per month. Includes everything in the Advanced plan. You choose the Weekly, Mon / Wed / Fri, or Daily briefing schedule and can change it at any time on the Jade page. Jade includes five portfolio risk tools: holdings replay, tail risk (VaR / CVaR), historical stress scenarios, style exposure, and tracking against your reference. It also includes holdings rebalancing what-if: compare holdings with up to two edited versions and rebalancing rules over past prices.",
             "Jade offers. Free upgrade period: if you change from another plan that is still within its paid period to Jade and have never subscribed to Jade, your first Jade period is free and the unused part of the previous plan's fee is not returned. Each user can receive this free period once; cancelling, letting a plan expire or subscribing again does not restore it, and users who have already subscribed to Jade are not eligible. Discounted periods: every user, including current Jade subscribers, receives three Jade billing periods at 6.99 credits each instead of 9.99, available until we end the offer. The three periods are counted one by one, not as three consecutive months, so cancelling or changing plans keeps any you have not used. A free upgrade period does not use up a discounted period: your next three charged Jade periods are the discounted ones. After that, Jade is 9.99 credits per period. Current Jade subscribers receive the discount from their next renewal.",
-            "The Basic plans, Weekly (0.99 credits/month) and Mon / Wed / Fri (1.99 credits/month), differ only in how often briefings are sent. Daily is the Advanced plan. Every active subscription lets your AI agent read daily holding snapshots and macro headlines; Advanced adds holding-related headlines, and Jade additionally provides headline summaries and included article text for holdings and macro themes. Report history is available to AI agents on every plan. Saved holding rows, including cash and watched rows, are limited to 30 without a subscription or on Weekly and Mon / Wed / Fri, 50 while Advanced is active, and 100 while Jade is active. Reading and managing current holdings through your own agent works with or without a subscription; changes require a holdings-write token. Advanced and Jade agents can also read technical position. Without an active subscription, an AI agent with a personal API token can verify token permissions (GET /agent/v1/token), read account, balance and plans (GET /agent/v1/account), read the macro and earnings calendar (GET /agent/v1/calendar), read existing report history (GET /agent/v1/reports), read and manage current holdings and read change history (/agent/v1/holdings and /agent/v1/holdings/changes; changes require a holdings-write token), and subscribe or change plan from credits with a holdings-write token (POST /agent/v1/subscription)."
+            "The Basic plans, Weekly (0.99 credits/month) and Mon / Wed / Fri (1.99 credits/month), differ only in how often briefings are sent. Daily is the Advanced plan. Without a subscription or on Basic, your AI agent can read daily holding snapshots and macro headline titles; Advanced adds holding-related headlines, and Jade additionally provides headline summaries and included article text for holdings and macro themes. Report history is available to AI agents on every plan. Saved holding rows, including cash and watched rows, are limited to 30 without a subscription or on Weekly and Mon / Wed / Fri, 50 while Advanced is active, and 100 while Jade is active. Reading and managing current holdings through your own agent works with or without a subscription; changes require a holdings-write token. File import on the web requires any active subscription. Advanced and Jade agents can also read technical position. Without an active subscription, an AI agent with a personal API token can verify token permissions (GET /agent/v1/token), read account, balance and plans (GET /agent/v1/account), read the macro and earnings calendar (GET /agent/v1/calendar), read existing report history (GET /agent/v1/reports), read daily holding snapshots (GET /agent/v1/snapshots), read macro headline titles (GET /agent/v1/intel), read and manage current holdings and read change history (/agent/v1/holdings and /agent/v1/holdings/changes; changes require a holdings-write token), and subscribe or change plan from credits with a holdings-write token (POST /agent/v1/subscription)."
           ]
         },
         {
@@ -1604,7 +1615,7 @@
   },
   "agent": {
     "title": "AI Agent",
-    "intro": "Your own AI agent can read reports and manage current holdings through a personal API token, with or without a subscription. Every active plan adds daily snapshots and macro headlines; Advanced adds holding-related headlines and technical position, and Jade adds full intelligence and five risk tools. With a holdings-write token, your agent can manage current holdings without a subscription and subscribe or change plan from your credit balance. New tokens default to read-only.",
+    "intro": "Your own AI agent can read reports, daily snapshots, macro headline titles and manage current holdings through a personal API token, with or without a subscription. Advanced adds holding-related headlines and technical position, and Jade adds full intelligence and five risk tools. With a holdings-write token, your agent can manage current holdings without a subscription and subscribe or change plan from your credit balance. New tokens default to read-only.",
     "limitsTitle": "Access limits and notices",
     "limits": "Limits combine all your tokens. Single-row holdings POST/PUT/PATCH/DELETE share 30 requests per minute and 100 per hour; request 31 in one minute locks all Agent access for 15 minutes. Other calls, including GET, whole PUT and validate, allow 20 per endpoint per hour and 10 across endpoints per minute; request 11 locks access for 15 minutes. A refusal returns Retry-After.",
     "quiet": "Requests pause from five minutes before a heavy scheduled job’s scheduled time until five minutes after it finishes, including intelligence collection and scheduled briefings.",
@@ -1654,7 +1665,7 @@
     },
     "docs": {
       "gettingStartedTitle": "Getting started",
-      "gettingStarted": "Create a token below, then give your agent the token and https://portfonia.com/llms.txt. Sign in to manage your tokens.",
+      "gettingStarted": "Tell your agent to read https://portfonia.com/llms.txt to create an account and receive a holdings-write token. If you already have an account, sign in below to create or manage your tokens.",
       "endpointsTitle": "Endpoints",
       "endpointsLead": "Detailed fields and calling conventions for each endpoint are in llms.txt and agent.md. The following is a summary of each endpoint.",
       "reportsHeading": "Read briefings",
@@ -1664,14 +1675,14 @@
       "reportsNote": "Give a start date and an end date, including both days, in Eastern Time. At most the five newest briefings in that range are returned. To read older briefings, move the end date earlier.",
       "snapshotsHeading": "Read daily snapshots",
       "snapshotsPath": "GET /agent/v1/snapshots",
-      "snapshotsAccess": "Applies during any active subscription. Read-only tokens and holdings-write tokens are both accepted.",
+      "snapshotsAccess": "Available with or without an active subscription. Read-only tokens and holdings-write tokens are both accepted.",
       "snapshotsAction": "Read daily holdings snapshots.",
       "snapshotsNote": "Give a start date and an end date, including both days, in Eastern Time. One request covers at most 30 days. After a successful read, at most one access notice is sent that day.",
       "intelHeading": "Read intelligence",
       "intelPath": "GET /agent/v1/intel",
-      "intelAccess": "Available with any active subscription, using either token permission. Basic receives macro headlines only; Advanced receives holding and macro headlines; Jade also receives headline summaries and included article text for holdings and macro themes.",
+      "intelAccess": "Available with or without an active subscription, using either token permission. Without a subscription or on Basic, receives macro headline titles only; Advanced receives holding and macro headline titles; Jade also receives headline summaries and included article text for holdings and macro themes.",
       "intelAction": "Read macro intelligence and, on Advanced or Jade, intelligence related to your holdings.",
-      "intelNote": "Choose an Eastern Time date within the last 7 days, including today, or an offset timestamp in since mode within the same range. Since mode returns at most 24 hours of newly ingested material, ending 5 minutes before now; store next_since and repeat while has_more. All active plans include macro headlines for the latest briefing’s themes. Source links are not included.",
+      "intelNote": "Choose an Eastern Time date within the last 7 days, including today, or an offset timestamp in since mode within the same range. Since mode returns at most 24 hours of newly ingested material, ending 5 minutes before now; store next_since and repeat while has_more. Macro headline titles are included without a subscription and on all plans, using the latest briefing’s themes or detected pool themes when no report is available. Source links are not included.",
       "holdingsReadHeading": "Read current holdings",
       "holdingsReadPath": "GET /agent/v1/holdings",
       "holdingsReadAccess": "Available with or without a subscription. Read-only tokens and holdings-write tokens are both accepted.",
@@ -1819,7 +1830,7 @@
       },
       "agentGuide": {
         "title": "Automate your holdings updates with your own agent",
-        "description": "A complete guide to automating current-holdings updates through your own AI agent, with or without a subscription, from tokens to change history."
+        "description": "Guide to managing holdings with your AI agent: one-call signup, free snapshots and macro headlines, validation, limits and change history."
       }
     },
     "ogImageAlt": "Portfonia: holdings ingestion and market and macro tracking, summarized into the sections of a sample briefing",
@@ -1856,7 +1867,7 @@
       {
         "heading": "What a briefing covers",
         "body": [
-          "Keep holdings current through your own AI agent, edit rows on the web, or import a file (CSV, Excel, Markdown or plain text). View portfolio allocation, performance against benchmarks, historical volatility and risk.",
+          "Keep holdings current through your own AI agent, edit rows on the web, or import a file (CSV, Excel, Markdown or plain text) with any plan. View portfolio allocation, performance against benchmarks, historical volatility and risk.",
           "Briefings cover price anomalies, macro and company news tied to your holdings, and a forward calendar of macro and earnings events. Each causal claim carries a confidence label. Technical position is available on the website."
         ]
       },
@@ -2298,7 +2309,9 @@
         ]
       }
     ],
-    "footnote": "1 credit = US$1."
+    "footnote": "1 credit = US$1.",
+    "withoutSubscriptionHeading": "Without a subscription",
+    "withoutSubscriptionBody": "Manage up to 30 holding rows through your AI agent or on the web, see your portfolio charts on the web, and let your agent read daily snapshots and macro headline titles. File import and briefings need a plan."
   },
   "guides": {
     "whatIf": {
@@ -2695,7 +2708,7 @@
     "whatHeading": "What the pipeline does",
     "what": "With or without a subscription, your own agent can turn an institution's holdings export into an updated current book in Portfonia. It checks the source, reads your book, prepares and validates changes, writes them, and checks change history. Your agent and tooling handle institution access, exports and scheduling. Portfonia does not log in to institutions, download statements or schedule these runs; it stores and updates your holdings records and does not execute trades.",
     "howHeading": "Set up once",
-    "how": "On the AI Agent page, create a holdings-write token for an agent that updates holdings, or a read-only token for one that only reads. Give your agent the token and https://portfonia.com/llms.txt. It first calls GET /agent/v1/token (Verify token permissions). An updating agent stops if capabilities.holdings_write is false; a read-only agent stops if capabilities.holdings_read is false.",
+    "how": "Your agent can create an account and receive a holdings-write token by reading https://portfonia.com/llms.txt. On the AI Agent page, you can also create a holdings-write token for an agent that updates holdings, or a read-only token for one that only reads. It first calls GET /agent/v1/token (Verify token permissions). An updating agent stops if capabilities.holdings_write is false; a read-only agent stops if capabilities.holdings_read is false.",
     "dailyHeading": "Everyday updates in plain words",
     "dailyIntro": "Tell your agent what changed. For example:",
     "dailyPrompts": [
@@ -2703,7 +2716,7 @@
       "Here is a screenshot of today's trade confirmations. Update my Portfonia holdings to match.",
       "I sold all my 0700.HK. Remove it from my Portfonia holdings."
     ],
-    "dailyRule": "Your agent reads the current book, works out the new share count and average cost, and tells you exactly which rows will change. It writes only after you confirm. Portfonia stores current holdings, not a transaction history.",
+    "dailyRule": "Your agent reads the current book, works out the new share count and average cost, writes the change when your instruction is clear, and tells you the exact before and after values. It asks first if anything is unclear. Portfonia stores current holdings, not a transaction history.",
     "runHeading": "Full account updates from an export, step by step",
     "steps": [
       "Check that the source export covers every account at the institution and has the expected as-of date. Skip a partial or stale export.",

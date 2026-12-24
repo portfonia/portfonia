@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { AltchaWidget } from "./_components/altcha-widget";
 import { confirmEmailVerification, type ConfirmEmailVerificationState } from "./actions";
 import type { VerifyEmailStatus } from "./page";
@@ -42,12 +43,38 @@ export function VerifyEmailForm({ token, status }: Props) {
     );
   }
 
+  const needsPassword = Boolean(status.needs_password);
+
   return (
     <>
-      <h1 className="text-xl font-medium">{t("heading")}</h1>
-      <p className="text-sm text-foreground/80">{t("subtitle", { email: status.email ?? "" })}</p>
+      <h1 className="text-xl font-medium">
+        {needsPassword ? t("setPasswordHeading") : t("heading")}
+      </h1>
+      <p className="text-sm text-foreground/80">
+        {needsPassword
+          ? t("setPasswordSubtitle", { email: status.email ?? "" })
+          : t("subtitle", { email: status.email ?? "" })}
+      </p>
+      {needsPassword && (
+        <p className="text-sm text-foreground/80">{t("setPasswordAgentWarning")}</p>
+      )}
       <form action={formAction} className="flex flex-col gap-4">
         <input type="hidden" name="token" value={token} />
+        {needsPassword && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="new-password" className="text-sm font-medium">
+              {t("passwordLabel")}
+            </label>
+            <Input
+              id="new-password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+          </div>
+        )}
         <AltchaWidget />
         {state?.error && (
           <p className="text-sm text-destructive" role="alert">
@@ -55,7 +82,11 @@ export function VerifyEmailForm({ token, status }: Props) {
           </p>
         )}
         <Button type="submit" disabled={pending}>
-          {pending ? t("confirming") : t("confirmButton")}
+          {pending
+            ? t("confirming")
+            : needsPassword
+              ? t("setPasswordButton")
+              : t("confirmButton")}
         </Button>
       </form>
     </>

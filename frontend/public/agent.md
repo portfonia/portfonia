@@ -22,10 +22,11 @@ collects intelligence or calls an LLM.
 | --- | --- | --- | --- | --- |
 | Token metadata, available reports, account, calendar | Yes | Yes | Yes | Yes |
 | Subscribe or change plan from credits | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
-| Daily snapshots | No | Yes | Yes | Yes |
-| Intelligence | No | Macro headlines | Holding and macro headlines | Full detail |
+| Daily snapshots | Yes | Yes | Yes | Yes |
+| Intelligence | Macro headlines | Macro headlines | Holding and macro headlines | Full detail |
 | Current holdings, validation and change history | Yes | Yes | Yes | Yes |
 | Current-holdings writes | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
+| File import (web) | No | Yes | Yes | Yes |
 | Technical position and series | No | No | Yes | Yes |
 | Five Jade risk tools | No | No | No | Yes |
 
@@ -34,12 +35,59 @@ plan type. Row caps are 30 without a subscription or on Basic, 50 on Advanced
 and 100 on Jade, including cash and watched rows. All existing rate limits and
 quiet windows apply.
 
+## Signup (no token)
+
+Request: `POST /agent/v1/signup`, with no `Authorization` header. Unknown JSON
+fields are rejected.
+
+```json
+{"email": "user@example.com", "terms_accepted": true, "locale": "en"}
+```
+
+- `email`: account email address (normalized to lowercase and stripped).
+- `terms_accepted`: must be `true`.
+- `locale`: optional `"en"`, `"zh"` or `"zh-Hant"`, defaulting to `"en"`.
+
+Response 201 (`Cache-Control: no-store`):
+
+```json
+{
+  "email": "user@example.com",
+  "token": "pfa_...",
+  "permission": "holdings_write",
+  "web_pages": {
+    "portfolio": "https://portfonia.com/portfolio",
+    "performance": "https://portfonia.com/portfolio/performance",
+    "account": "https://portfonia.com/profile"
+  },
+  "next_steps": ["..."]
+}
+```
+
+`next_steps` instructs the agent to save the one-time token without repeating
+it in chat, enter the user's holdings, send the user to the confirmation email
+(which confirms the address, lets them choose a password, opens their portfolio
+charts and adds complimentary credits when configured), warn that an unreachable
+mailbox may cost them access (`info@portfonia.com` for help), and give the
+Terms and Privacy links.
+
+Errors: 409 `{"detail": {"code": "email_unavailable", "message": "..."}}` when
+an account may already exist (no token is created; the user signs in at
+`https://portfonia.com/login` or sets a password at
+`https://portfonia.com/forgot-password` and creates a token at
+`https://portfonia.com/agent`); 400 `signup rejected` for other signup
+failures; 422 for invalid input (including missing or false `terms_accepted`);
+429 for signup rate limits.
+
 ## Account (any token)
 
 Request: `GET /agent/v1/account`, with no body and no subscription requirement.
 Returns `subscription` unchanged from Profile, including `next_adjustment_at`,
 `balance` with cash, gift and total as two-place decimal strings, `plans` in
-Weekly, Mon/Wed/Fri, Daily, Jade order, and `top_up_url`.
+Weekly, Mon/Wed/Fri, Daily, Jade order, `top_up_url`, `web_pages`,
+`email_verified` (`bool`), and `signup_credits_pending` (two-place decimal
+string when the account email is unverified and no signup grant row exists,
+otherwise `null`).
 
 ```json
 {
@@ -51,7 +99,10 @@ Weekly, Mon/Wed/Fri, Daily, Jade order, and `top_up_url`.
     {"type":"daily","fee":"2.49","briefings":"weekdays","agent":["reports","calendar","snapshots","intel_macro_headlines","holdings","intel_holding_headlines","technical"]},
     {"type":"jade","fee":"6.99","briefings":"chosen","agent":["reports","calendar","snapshots","intel_macro_headlines","holdings","intel_holding_headlines","technical","intel_full","jade_tools"]}
   ],
-  "top_up_url":"https://portfonia.com/profile"
+  "top_up_url":"https://portfonia.com/profile",
+  "web_pages":{"portfolio":"https://portfonia.com/portfolio","performance":"https://portfonia.com/portfolio/performance","account":"https://portfonia.com/profile"},
+  "email_verified":true,
+  "signup_credits_pending":null
 }
 ```
 
@@ -161,19 +212,20 @@ Example: `GET /agent/v1/reports?start=2026-09-01&end=2026-10-04`:
 The example abbreviates the five returned items to one. To request older
 reports, set `end` before the oldest returned `report_date`.
 
-## Holding snapshots (all active plans)
+## Holding snapshots (no subscription required)
 
 `GET /agent/v1/snapshots?start=YYYY-MM-DD&end=YYYY-MM-DD`
 
-An active Basic, Advanced or Jade subscription is required. Both dates
-are required and inclusive, `start <= end`, `end <= today ET`, and the range
-must cover at most 30 calendar days. Invalid parameters return 422;
-insufficient entitlement returns 403 `subscription_required`.
+Available without a paid subscription. Both dates are required and inclusive,
+`start <= end`, `end <= today ET`, and the range must cover at most 30 calendar
+days. Invalid parameters return 422.
 
 Only complete daily batches belonging to the caller are returned. A
 completed day with no holdings has `base_currency: null` and `holdings: []`.
 Incomplete or unavailable days are omitted. Monetary values and shares
-serialize as decimal strings; unavailable values are null.
+serialize as decimal strings; unavailable values are null. The response also
+includes `web_pages` with links to the web portfolio, performance and account
+pages.
 
 ```text
 {
@@ -187,14 +239,15 @@ serialize as decimal strings; unavailable values are null.
     market_value_base: decimal | null, cost_basis_base: decimal | null,
     fx_rate_used: decimal | null, price_as_of: date | null,
     fx_as_of: date | null, data_quality: string
-  }]}]
+  }]}],
+  web_pages: {portfolio: string, performance: string, account: string}
 }
 ```
 
 Example: `GET /agent/v1/snapshots?start=2026-10-04&end=2026-10-04`:
 
 ```json
-{"start": "2026-10-04", "end": "2026-10-04", "days": []}
+{"start": "2026-10-04", "end": "2026-10-04", "days": [], "web_pages": {"portfolio": "https://portfonia.com/portfolio", "performance": "https://portfonia.com/portfolio/performance", "account": "https://portfonia.com/profile"}}
 ```
 
 Successful snapshot, current-holdings, change-history and Jade reads share a notice
@@ -203,17 +256,18 @@ The notice includes a link that immediately revokes all the user's tokens,
 without sign-in or confirmation. Reports and intelligence do not trigger
 this notice.
 
-## Intelligence (Basic macro headlines; Advanced holding and macro headlines; Jade full detail)
+## Intelligence (free and Basic macro headlines; Advanced holding and macro headlines; Jade full detail)
 
 `GET /agent/v1/intel?date=YYYY-MM-DD` or
 `GET /agent/v1/intel?since=2026-10-15T09:00:00%2D04:00`
 
-An active Basic, Advanced or Jade subscription is required; otherwise the
-endpoint returns 403 `subscription_required`. Basic receives only macro headlines with `holdings: []`; Advanced receives holding and macro headlines in
-`detail: "headlines"`: headline titles and publication times, all summaries
-`null`, and all article arrays empty. Jade receives `detail: "full"`, including
-headline summaries and included article text for holdings and macro themes.
-Neither mode triggers an access notice or collects new material.
+Available without a paid subscription for macro headlines only, with
+`holdings: []`. Basic also receives only macro headlines with `holdings: []`;
+Advanced receives holding and macro headlines in `detail: "headlines"`:
+headline titles and publication times, all summaries `null`, and all article
+arrays empty. Jade receives `detail: "full"`, including headline summaries and
+included article text for holdings and macro themes. Neither mode triggers an
+access notice or collects new material.
 
 Supply exactly one of `date` or `since`. Date mode accepts the last seven ET
 calendar dates, including today (`today ET - 6 days <= date <= today ET`).
@@ -254,10 +308,10 @@ Date mode uses publication date; since mode uses pool ingestion time,
 including the time an existing instrument row is promoted into the pool.
 Only themes in that source report are returned. Headlines may appear under
 several themes and are not de-duplicated against holding headlines. Themes
-without material keep empty arrays. No qualifying report means `macro: null`;
-a latest report without themes returns `themes: []`, without searching older
-reports. Jade macro articles follow the same slot selection and global
-article de-duplication as holding articles.
+without material keep empty arrays. No qualifying report falls back to the themes detected from the same item pool
+with `source_report_id: null` and `source_report_date: null`; if the pool has
+no hit, `themes` is empty. Jade macro articles follow the same slot selection
+and global article de-duplication as holding articles.
 
 ```text
 {
@@ -268,11 +322,16 @@ article de-duplication as holding articles.
     articles: [{title: string, published_at: string | null, body: string}]
   }],
   macro: null | {
-    source_report_id: UUID, source_report_date: date,
+    source_report_id: UUID | null, source_report_date: date | null,
     themes: [{theme: string,
       headlines: [{title: string, published_at: timestamp, summary: string | null}],
       articles: [{title: string, published_at: string | null, body: string}]
     }]
+  },
+  other: [{title: string, published_at: string | null, body: string}],
+  access: {
+    level: "macro_headlines" | "holding_headlines" | "full",
+    available_with_plans: [{plan: "daily" | "jade", adds: string}]
   }
 }
 ```
@@ -466,7 +525,7 @@ access and does not undo saved changes.
 2. Buy on an existing row: new shares = old shares + bought shares; new `avg_cost` = (old shares x old `avg_cost` + bought shares x price) / new shares. If the old `avg_cost` is null, leave it null and tell the user. If the trade currency differs from the row currency, ask the user. If the row's `shares` is null and the calculation needs it, ask how many shares the user has; do not assume zero.
 3. Partial sale: reduce `shares`; `avg_cost` does not change. Full sale: DELETE the row. The last remaining row can only be removed on the web.
 4. Buy with no matching row: create one. Sale with no matching row: never create a row. Tell the user that no matching holding was found and ask which holding or account they mean. If the full sale is already reflected, nothing needs to change.
-5. Tell the user the exact before and after values. Write only after the user confirms.
+5. Write the change when the user's instruction is clear, then tell the user the exact before and after values. Ask first if anything is unclear.
 
 Worked example: 10 shares at 180.00, buy 20 at 211.50, result 30 shares at 201.00.
 
@@ -713,10 +772,10 @@ not a user's results. Consult each guide for the method and limitations.
 `GET /agent/v1/token` checks the current token without a paid-subscription
 requirement or data notice. It uses normal read limits, quiet windows and request
 audit. Returns `name`, the stored 12-character `prefix`, `permission`, ET ISO 8601
-`created_at`, nullable ET `expires_at`, and `capabilities` booleans. `reports` is
-always true; `snapshots` and `intel` require an active subscription.
-`holdings_read` is always true, and `holdings_write` requires the token's
-`holdings_write` permission (no subscription required).
+`created_at`, nullable ET `expires_at`, and `capabilities` booleans. `reports`,
+`snapshots`, `intel` and `holdings_read` are always true.
+`holdings_write` requires the token's `holdings_write` permission (no
+subscription required).
 `jade` requires active Jade, regardless of token permission, and indicates
 full intelligence detail; `intel` alone indicates headline access.
 Change history follows `holdings_read`. No quota or plaintext token is returned.
@@ -767,7 +826,8 @@ attempt to bypass account limits by switching tokens.
 | HTTP status | Meaning |
 | --- | --- |
 | 401 | Missing, unknown, expired or revoked token; inactive user; or session JWT used instead of an API token (`unauthorized`). |
-| 403 | Required subscription missing (`subscription_required`): any active plan for snapshots and intelligence; Advanced or Jade for technical position; Jade for Jade results. A subscription or holdings write with a read-only token returns structured `holdings_write_required`. |
+| 403 | Required subscription missing (`subscription_required`): Advanced or Jade for technical position; Jade for Jade results. A subscription or holdings write with a read-only token returns structured `holdings_write_required`. |
+| 409 | Agent signup address may already exist (`email_unavailable`); subscription errors (`jade_managed`, etc.); or holdings conflicts (`version_conflict`, `idempotency_conflict`, `holding_limit`, `last_holding_requires_ui`). |
 | 422 | Missing or invalid parameters, including dates, ranges or Jade scenario. |
 | 429 | Request limit, burst lock or scheduled quiet window (`too many attempts, try again later`); includes positive `Retry-After` seconds. |
 | 503 | Rate-limit protection is unavailable; access fails closed (`temporarily unavailable`). |

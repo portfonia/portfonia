@@ -53,10 +53,12 @@ export function HoldingsManager({
   initialHoldings,
   initialLoadError = false,
   mode: pageMode = "normal",
+  canUpload = true,
 }: {
   initialHoldings: HoldingOut[];
   initialLoadError?: boolean;
   mode?: "onboarding" | "normal";
+  canUpload?: boolean;
 }) {
   const t = useTranslations("holdings");
   const router = useRouter();
@@ -106,9 +108,11 @@ export function HoldingsManager({
     } catch (err) {
       if (isNextRedirectError(err)) throw err;
       setError(
-        err instanceof ApiError && err.status === 429
-          ? t("uploadTooMany")
-          : `${t("errorUploadFailed")}: ${err instanceof ApiError ? err.message : String(err)}`,
+        err instanceof ApiError && err.status === 403
+          ? t("uploadSubscriptionRequired")
+          : err instanceof ApiError && err.status === 429
+            ? t("uploadTooMany")
+            : `${t("errorUploadFailed")}: ${err instanceof ApiError ? err.message : String(err)}`,
       );
     } finally {
       setUploading(false);
@@ -249,8 +253,8 @@ export function HoldingsManager({
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>{t("uploadHeading")}</CardTitle>
-          <CardDescription>{t("uploadHint")}</CardDescription>
-          {pageMode !== "onboarding" && (
+          {canUpload && <CardDescription>{t("uploadHint")}</CardDescription>}
+          {canUpload && pageMode !== "onboarding" && (
             <CardAction>
               <Button variant="outline" size="sm" onClick={() => void onDownloadTemplate()}>
                 {t("downloadTemplate")}
@@ -259,64 +263,75 @@ export function HoldingsManager({
           )}
         </CardHeader>
         <CardContent>
-          <div className="mb-4 space-y-2">
-            <div className="flex gap-2" role="radiogroup" aria-label={t("uploadHeading")}>
-              <Button
-                type="button"
-                variant={confirmMode === "append" ? "default" : "outline"}
-                size="sm"
-                aria-pressed={confirmMode === "append"}
-                onClick={() => setConfirmMode("append")}
-              >
-                {t("modeAppendLabel")}
-              </Button>
-              <Button
-                type="button"
-                variant={confirmMode === "replace" ? "default" : "outline"}
-                size="sm"
-                aria-pressed={confirmMode === "replace"}
-                onClick={() => setConfirmMode("replace")}
-              >
-                {t("modeReplaceLabel")}
+          {!canUpload ? (
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-sm text-foreground/80">{t("uploadSubscriptionRequired")}</p>
+              <Button variant="outline" size="sm" render={<Link href="/profile" />}>
+                {t("uploadChoosePlan")}
               </Button>
             </div>
-            {confirmMode === "append" && (
-              <div
-                role="status"
-                className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
-              >
-                {t("appendHint")}
+          ) : (
+            <>
+              <div className="mb-4 space-y-2">
+                <div className="flex gap-2" role="radiogroup" aria-label={t("uploadHeading")}>
+                  <Button
+                    type="button"
+                    variant={confirmMode === "append" ? "default" : "outline"}
+                    size="sm"
+                    aria-pressed={confirmMode === "append"}
+                    onClick={() => setConfirmMode("append")}
+                  >
+                    {t("modeAppendLabel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={confirmMode === "replace" ? "default" : "outline"}
+                    size="sm"
+                    aria-pressed={confirmMode === "replace"}
+                    onClick={() => setConfirmMode("replace")}
+                  >
+                    {t("modeReplaceLabel")}
+                  </Button>
+                </div>
+                {confirmMode === "append" && (
+                  <div
+                    role="status"
+                    className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                  >
+                    {t("appendHint")}
+                  </div>
+                )}
+                {confirmMode === "replace" && (
+                  <div
+                    role="status"
+                    className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                  >
+                    {t("replaceHint")}
+                  </div>
+                )}
               </div>
-            )}
-            {confirmMode === "replace" && (
-              <div
-                role="status"
-                className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-              >
-                {t("replaceHint")}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".md,.txt,.csv,.xlsx,.xls"
+                className="hidden"
+                onChange={onFileChange}
+              />
+              <div className="flex items-center gap-3">
+                <Button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                >
+                  {uploading ? t("uploading") : t("chooseFile")}
+                </Button>
+                {uploading && (
+                  <span className="text-sm text-muted-foreground">
+                    {uploadingProgressText(uploadSeconds)}
+                  </span>
+                )}
               </div>
-            )}
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".md,.txt,.csv,.xlsx,.xls"
-            className="hidden"
-            onChange={onFileChange}
-          />
-          <div className="flex items-center gap-3">
-            <Button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-            >
-              {uploading ? t("uploading") : t("chooseFile")}
-            </Button>
-            {uploading && (
-              <span className="text-sm text-muted-foreground">
-                {uploadingProgressText(uploadSeconds)}
-              </span>
-            )}
-          </div>
+            </>
+          )}
         </CardContent>
       </Card>
 

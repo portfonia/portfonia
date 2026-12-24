@@ -1148,3 +1148,4 @@ entry, backfill or production migration is included in this implementation.
 - #921 (2026-12-23): Reorder `/holdings` to agent card, web editing, then bulk file import (normal and onboarding modes) and align catalog copy across all four locales.
 
 - #932 (2026-12-23): `POST /holdings/upload` requires an active subscription (`is_subscribed(user)`) and returns 403 `subscription_required` before rate limiting or reading the uploaded file. Confirming an already-parsed upload, export and template are unchanged.
+- #932 PR B (2026-12-24): `/holdings` checks `getMeServer()` and replaces the bulk import controls with the plan message and `/profile` link when `subscription.status !== "active"` (defaulting to showing controls if the account request fails); a 403 upload error shows the same message.

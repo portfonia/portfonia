@@ -85,11 +85,11 @@
     "errorHoldingCap": "Este guardado superaría el límite de posiciones de su plan. Elimine filas o reemplace el conjunto por uno más pequeño e inténtelo de nuevo. Las filas existentes se conservaron.",
     "viewPortfolioLink": "Ver resumen de la cartera",
     "currentHeading": "Posiciones actuales",
-    "emptyState": "Aún no hay posiciones. Conecte su agente de IA, agregue una fila usted mismo o importe un archivo.",
+    "emptyState": "Aún no hay posiciones. Conecta tu agente de IA, añade una fila tú mismo o importa un archivo (requiere un plan).",
     "exportButton": "Exportar posiciones actuales",
     "downloadTemplate": "Descargar plantilla",
     "agentCardTitle": "Deje que su agente de IA gestione sus posiciones",
-    "agentCardBody": "No se requiere suscripción. Cree un token de escritura de posiciones y proporcione a su agente el token y https://portfonia.com/llms.txt. Podrá ingresar sus posiciones y mantenerlas actualizadas.",
+    "agentCardBody": "No se requiere suscripción. Pide a tu agente que lea https://portfonia.com/llms.txt y dale un token de escritura de posiciones. Puede introducir tus posiciones y mantenerlas actualizadas.",
     "agentCardCreate": "Crear un token",
     "agentCardGuide": "Cómo funciona",
     "uploadHeading": "Importación masiva desde un archivo",
@@ -216,7 +216,7 @@
     "marketKorea": "Corea",
     "marketAuto": "Detectar a partir del símbolo",
     "marketOther": "Otro",
-    "emptyEditState": "Aún no hay posiciones. Agregue una o importe un archivo desde la página Posiciones.",
+    "emptyEditState": "Aún no hay posiciones. Añade una o importa un archivo desde la página de Posiciones (requiere un plan).",
     "issueNotes": {
       "unrecognized_asset_type": "Se descartó el tipo no reconocido {asset_type}. Tratamiento actual: tipo vacío. Puede elegir acción, ETF, fondo, efectivo o producto de gestión patrimonial.",
       "currency_normalized": "La moneda se normalizó a {currency}. Tratamiento actual: se usa {currency}.",
@@ -238,7 +238,9 @@
     "exportDescription": "Exportación de posiciones actuales (reimportable)",
     "templateDescription": "Plantilla para cargar posiciones",
     "changeHistoryLink": "Historial de cambios",
-    "uploadTooMany": "Demasiadas cargas. Inténtelo de nuevo más tarde."
+    "uploadTooMany": "Demasiadas cargas. Inténtelo de nuevo más tarde.",
+    "uploadSubscriptionRequired": "La importación de archivos forma parte de todos los planes. Sin un plan, entrega el archivo a tu agente de IA o añade filas en la web.",
+    "uploadChoosePlan": "Elegir un plan"
   },
   "questionnaire": {
     "pageTitle": "Preferencias de informes",
@@ -477,8 +479,8 @@
       "jade": "Jade"
     },
     "subscriptionDescription": {
-      "weekly": "Un resumen de su cartera cada sábado. El acceso Basic para agentes incluye instantáneas diarias, titulares macroeconómicos y lectura o gestión de posiciones actuales (los cambios requieren un token de escritura de posiciones).",
-      "mwf": "Un resumen de su cartera cada lunes, miércoles y viernes. El acceso Basic para agentes incluye instantáneas diarias, titulares macroeconómicos y lectura o gestión de posiciones actuales (los cambios requieren un token de escritura de posiciones).",
+      "weekly": "Un informe de tu cartera cada sábado. Sin suscripción, tu agente de IA ya dispone de instantáneas diarias, títulos de titulares macro y lectura o gestión de posiciones actuales (los cambios requieren un token de escritura de posiciones).",
+      "mwf": "Un informe de tu cartera cada lunes, miércoles y viernes. Sin suscripción, tu agente de IA ya dispone de instantáneas diarias, títulos de titulares macro y lectura o gestión de posiciones actuales (los cambios requieren un token de escritura de posiciones).",
       "daily": "Un resumen de su cartera de lunes a viernes. Plan Advanced: agrega titulares de posiciones y situación técnica para su agente de IA.",
       "jade": "Herramientas de riesgo de cartera, incluida la simulación de rebalanceo de posiciones, todo Advanced, un calendario de resúmenes a su elección, información completa y lectura de las cinco herramientas de riesgo mediante el agente."
     },
@@ -800,7 +802,7 @@
       "cards": [
         {
           "title": "Posiciones siempre al día",
-          "body": "Indique a su propio agente de IA qué posiciones tiene o qué operaciones hizo, y actualizará sus posiciones mediante nuestra API. También puede editar filas en la web o importar un archivo completo.",
+          "body": "Dile a tu propio agente de IA qué posees o qué operaste y actualizará tus posiciones mediante nuestra API. También puedes editar filas en la web o importar un archivo con cualquier plan.",
           "tags": [
             "Agente de IA",
             "Editor web",
@@ -1183,7 +1185,7 @@
         },
         {
           "q": "¿Cuánto cuesta?",
-          "a": "Los planes comienzan en 0.99 créditos al mes por un resumen semanal, 1.99 por resúmenes lunes / miércoles / viernes, 2.49 por el plan diario Advanced con titulares de posiciones y situación técnica para agentes, y 9.99 por Jade, que suma herramientas de riesgo de cartera a todo lo incluido en Advanced. Los créditos se venden en paquetes de US$10 y US$20; consulte Precios. Todos los planes activos permiten a su agente leer instantáneas diarias y titulares macroeconómicos; la gestión de posiciones actuales funciona con o sin suscripción con un token de escritura (hasta 30 filas sin suscripción)."
+          "a": "Los planes empiezan en 0.99 créditos al mes para el informe semanal, 1.99 para lunes / miércoles / viernes, 2.49 para el plan Advanced Diario con titulares de posiciones y posición técnica para agentes, y 9.99 para Jade, que añade herramientas de riesgo de cartera a todo lo de Advanced. Los créditos se venden en paquetes de US$10 y US$20; consulta Precios. Sin suscripción, tu agente de IA puede gestionar hasta 30 filas de posiciones con un token de escritura de posiciones, leer instantáneas diarias y leer títulos de titulares macro. La importación de archivos en la web requiere un plan activo."
         }
       ]
     },
@@ -1243,7 +1245,7 @@
     "deliveryVerified": "Los informes se enviarán a {deliveryEmail}.",
     "deliveryUnverified": "Los informes no se enviarán hasta verificar {deliveryEmail}.",
     "errorLoadFailed": "No se pudo cargar su cuenta.",
-    "subscriptionPlans": "Portfonia envía resúmenes programados a suscriptores. Hay cuatro planes: semanal (0.99 créditos al mes), Lun/Mié/Vie (1.99), diario Advanced (2.49, días laborables con titulares de posiciones y situación técnica para agentes) y Jade (9.99, herramientas de riesgo de cartera, todo lo incluido en Advanced y un calendario de resúmenes que usted elige). Las posiciones guardadas, incluido el efectivo y las posiciones en observación, se limitan a 30, 50 mientras Advanced está activo y 100 mientras Jade está activo. Suscríbase a Jade en la página Jade. Todos los planes activos permiten a su agente leer instantáneas diarias y titulares macroeconómicos; la gestión de posiciones actuales funciona con o sin suscripción con un token de escritura.",
+    "subscriptionPlans": "Portfonia envía informes programados a sus suscriptores. Hay cuatro planes: Semanal (0.99 créditos al mes), Lun/Mié/Vie (1.99 créditos al mes), el plan Advanced Diario (2.49 créditos al mes, días laborables, con titulares de posiciones y posición técnica para agentes) y Jade (9.99 créditos al mes, herramientas de riesgo de cartera, todo lo de Advanced y un calendario de informes a tu elección). Las filas guardadas, incluidos efectivo y seguimiento, se limitan a 30, 50 con Advanced activo y 100 con Jade activo. Suscríbete a Jade en la página de Jade. Sin suscripción, tu agente de IA puede leer instantáneas diarias, títulos de titulares macro y gestionar posiciones actuales con un token de escritura de posiciones.",
     "subscriptionRequirements": "Hasta suscribirse, no se envían resúmenes programados y algunas funciones pueden no estar disponibles. Los resúmenes programados también requieren una dirección de correo verificada.",
     "choosePlan": "Elegir un plan"
   },
@@ -1254,7 +1256,12 @@
     "confirming": "Confirmando...",
     "successMessage": "{email} ya está verificado.",
     "invalidOrExpired": "Este enlace de verificación no es válido o ha vencido.",
-    "genericError": "Ocurrió un problema. Inténtelo de nuevo."
+    "genericError": "Ocurrió un problema. Inténtelo de nuevo.",
+    "setPasswordHeading": "Confirma tu correo y elige una contraseña",
+    "setPasswordSubtitle": "Tu agente de IA creó esta cuenta para {email}. Elige una contraseña para abrir tus gráficos en la web.",
+    "setPasswordAgentWarning": "El agente mantiene acceso a esta cuenta y puede leer y cambiar sus posiciones. Si no pediste a un agente que hiciera esto, no continúes; escribe a info@portfonia.com. Puedes revocar su acceso en cualquier momento en la página de Agente de IA.",
+    "passwordLabel": "Nueva contraseña",
+    "setPasswordButton": "Confirmar y abrir mis gráficos"
   },
   "unsubscribe": {
     "heading": "Cancelar entrega por correo",
@@ -1278,13 +1285,14 @@
     "resellerNotice": "Nuestro proceso de pedidos se realiza mediante nuestro revendedor en línea Paddle.com. Paddle.com es el comerciante registrado (Merchant of Record) para todos nuestros pedidos. Paddle atiende todas las consultas de servicio al cliente y gestiona las devoluciones.",
     "terms": {
       "title": "Términos de servicio",
-      "lastUpdated": "Última actualización: 2026-12-23",
+      "lastUpdated": "Última actualización: 2026-12-24",
       "intro": "Estos Términos de servicio rigen su uso de Portfonia. Léalos junto con nuestra Política de privacidad y Política de reembolsos.",
       "sections": [
         {
           "heading": "1. Aceptación de los términos",
           "body": [
-            "«Portfonia» y «nosotros» se refieren al operador del servicio Portfonia. Al crear una cuenta o usar Portfonia («el Servicio»), acepta estos Términos de servicio. Si no los acepta, no utilice el Servicio."
+            "«Portfonia» y «nosotros» se refieren al operador del servicio Portfonia. Al crear una cuenta o usar Portfonia («el Servicio»), acepta estos Términos de servicio. Si no los acepta, no utilice el Servicio.",
+            "Puedes aceptar estos Términos personalmente o mediante un agente que actúe en tu nombre, incluido un agente de IA. La aceptación por tu agente cuenta como tuya."
           ]
         },
         {
@@ -1298,7 +1306,8 @@
           "heading": "3. Elegibilidad y cuentas",
           "body": [
             "Debe tener capacidad para celebrar un contrato vinculante para usar el Servicio. Usted es responsable de mantener confidenciales sus credenciales y de toda actividad en su cuenta.",
-            "El Servicio se ofrece como servicio público limitado. Podemos limitar o suspender los nuevos registros en cualquier momento. Las funciones pueden cambiar durante su desarrollo, y el Servicio puede interrumpirse o su calidad puede disminuir en cualquier momento."
+            "El Servicio se ofrece como servicio público limitado. Podemos limitar o suspender los nuevos registros en cualquier momento. Las funciones pueden cambiar durante su desarrollo, y el Servicio puede interrumpirse o su calidad puede disminuir en cualquier momento.",
+            "Una cuenta que un agente cree para ti es tu cuenta. Si su dirección de correo no puede recibir mensajes, puedes perder el acceso. Si quedas bloqueado, escribe a info@portfonia.com. Respondemos solo a la dirección registrada y podemos pedirte que demuestres que la cuenta es tuya."
           ]
         },
         {
@@ -1326,7 +1335,8 @@
           "heading": "6. Uso aceptable",
           "body": [
             "Acepta no hacer uso indebido del Servicio, incluyendo intentar acceder a datos de otro usuario, interferir con su funcionamiento o construir un producto competidor a partir de sus resultados.",
-            "Los tokens de API permiten que el software que elija lea sus datos. Un token nuevo es de solo lectura salvo que elija escritura de posiciones. Un token de escritura de posiciones permite modificar las posiciones actuales con o sin suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio."
+            "Los tokens de API permiten que el software que elija lea sus datos. Un token nuevo es de solo lectura salvo que elija escritura de posiciones. Un token de escritura de posiciones permite modificar las posiciones actuales con o sin suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio.",
+            "No puedes crear cuentas repetidamente, por ti mismo ni mediante un agente, para obtener créditos de cortesía u otros beneficios."
           ]
         },
         {
@@ -1350,7 +1360,7 @@
         {
           "heading": "10. Terminación",
           "body": [
-            "Puede dejar de usar el Servicio y solicitar la eliminación de su cuenta y datos en cualquier momento. Portfonia puede suspender o terminar cuentas que incumplan estos Términos. Los reembolsos al terminar se rigen por la Política de reembolsos."
+            "Puedes dejar de usar el Servicio y solicitar la eliminación de tu cuenta y datos en cualquier momento. Portfonia puede investigar sospechas de abuso y puede suspender o cerrar una cuenta que infrinja estos Términos sin previo aviso. Cuando cerramos una cuenta, los créditos de cortesía se pierden y los créditos comprados que cumplan los requisitos se reembolsan según la Política de reembolsos."
           ]
         },
         {
@@ -1376,7 +1386,7 @@
     },
     "privacy": {
       "title": "Política de privacidad",
-      "lastUpdated": "Última actualización: 2026-12-23",
+      "lastUpdated": "Última actualización: 2026-12-24",
       "intro": "Su privacidad nos importa. Esta política explica qué recopilamos, por qué y cómo lo protegemos.",
       "sections": [
         {
@@ -1427,7 +1437,8 @@
           "heading": "7. Acceso de agentes de IA",
           "body": [
             "Si crea un token de API, almacenamos su hash irreversible, su nombre, su permiso (solo lectura o escritura de posiciones) y las fechas de creación, vencimiento y último uso. Cada solicitud registra hora, token, endpoint y fechas solicitadas, resultado, IP y User-Agent del solicitante. Conservamos estos registros 90 días para proteger su cuenta y detectar uso indebido. Cada solicitud de escritura de posiciones exitosa del agente, incluso sin cambios, puede generar un aviso diario separado. Solo la creación mediante POST usa una clave de idempotencia, y un reintento dentro de 24 horas devuelve el resultado original; estos resultados se almacenan cifrados, y la auditoría no guarda cuerpos de solicitudes ni claves de idempotencia. Los datos de la API se entregan al agente que usted elige; usted controla cómo los almacena o usa ese agente. Una escritura del agente o una carga de archivo que reduzca considerablemente las filas de posiciones o cambie su valor total puede generar una alerta por correo separada, como máximo una por fecha de la escritura en hora del Este.",
-            "El historial de cambios de las posiciones realizados desde la web, una carga de archivo, un agente o una restauración se almacena cifrado durante 30 días. Puede verlo en la web; su agente puede leerlo con o sin suscripción activa. Las lecturas correctas de las posiciones actuales, su historial de cambios, las instantáneas y los resultados de riesgo de Jade comparten como máximo un aviso de acceso por día en hora del Este."
+            "El historial de cambios de las posiciones realizados desde la web, una carga de archivo, un agente o una restauración se almacena cifrado durante 30 días. Puede verlo en la web; su agente puede leerlo con o sin suscripción activa. Las lecturas correctas de las posiciones actuales, su historial de cambios, las instantáneas y los resultados de riesgo de Jade comparten como máximo un aviso de acceso por día en hora del Este.",
+            "Cuando un agente crea una cuenta para ti, registramos la dirección de correo que indica, la hora, la dirección IP y el User-Agent de la solicitud."
           ]
         },
         {
@@ -1470,7 +1481,7 @@
     },
     "pricing": {
       "title": "Precios",
-      "lastUpdated": "Última actualización: 2026-12-23",
+      "lastUpdated": "Última actualización: 2026-12-24",
       "intro": "Portfonia es una herramienta de software. Usted elige un plan de resúmenes y lo paga con créditos de servicio prepagados.",
       "sections": [
         {
@@ -1481,7 +1492,7 @@
             "Resumen diario (Advanced): 2.49 créditos al mes. Un correo personalizado cada día de lunes a viernes, incluidos festivos bursátiles.",
             "Jade: 9.99 créditos al mes. Incluye todo el plan Advanced. Elija resúmenes semanales, Lun / Mié / Vie o diarios y cambie el calendario cuando quiera en Jade. Incluye cinco herramientas de riesgo: simulación histórica de posiciones, riesgo de cola (VaR / CVaR), escenarios de estrés histórico, exposición por estilo y seguimiento frente a su referencia. También incluye la simulación de rebalanceo de posiciones: compare sus posiciones con hasta dos versiones editadas y reglas de rebalanceo sobre precios históricos.",
             "Ofertas de Jade. Período gratuito al mejorar: si pasa a Jade desde otro plan que aún está dentro de su período pagado y nunca ha estado suscrito a Jade, su primer período de Jade es gratuito y no se devuelve la parte no utilizada de la tarifa del plan anterior. Cada usuario puede recibir este período gratuito una sola vez; cancelar, dejar que un plan venza o volver a suscribirse no lo restablece, y los usuarios que ya se hayan suscrito a Jade no son elegibles. Períodos con descuento: todos los usuarios, incluidos los suscriptores actuales de Jade, reciben tres períodos de facturación de Jade a 6.99 créditos cada uno en lugar de 9.99, hasta que terminemos la oferta. Los tres períodos se cuentan uno a uno, no como tres meses seguidos, por lo que cancelar o cambiar de plan conserva los que no haya usado. El período gratuito no consume un período con descuento: los tres siguientes períodos de Jade que se cobren son los que tienen descuento. Después, Jade cuesta 9.99 créditos por período. Los suscriptores actuales de Jade reciben el descuento desde su próxima renovación.",
-            "Los planes Basic, Semanal (0.99 créditos/mes) y Lun / Mié / Vie (1.99 créditos/mes), solo difieren en frecuencia. Diario es el plan Advanced. Cualquier suscripción activa permite que su agente de IA lea instantáneas diarias de posiciones y titulares macroeconómicos; Advanced agrega titulares de posiciones, y Jade también proporciona resúmenes de titulares y texto de artículos incluidos sobre sus posiciones y las temáticas macroeconómicas. El historial de informes está disponible para agentes en todos los planes. Las posiciones guardadas, incluido el efectivo y las posiciones en observación, se limitan a 30 sin suscripción o en Semanal y Lun / Mié / Vie, 50 mientras Advanced está activo y 100 mientras Jade está activo. Leer y gestionar posiciones actuales mediante su propio agente funciona con o sin suscripción; los cambios requieren un token de escritura. Los agentes Advanced y Jade también pueden leer la situación técnica. Sin suscripción activa, un agente de IA con token personal puede verificar permisos (GET /agent/v1/token), leer cuenta, saldo y planes (GET /agent/v1/account), consultar el calendario macroeconómico y de resultados (GET /agent/v1/calendar), leer informes existentes (GET /agent/v1/reports), leer y gestionar posiciones actuales y consultar su historial de cambios (/agent/v1/holdings y /agent/v1/holdings/changes; los cambios requieren un token de escritura) y suscribirse o cambiar de plan con créditos mediante un token de escritura de posiciones (POST /agent/v1/subscription)."
+            "Los planes Basic, Semanal (0.99 créditos/mes) y Lun / Mié / Vie (1.99 créditos/mes), solo se diferencian en la frecuencia de los informes. Diario es el plan Advanced. Sin suscripción o en Basic, tu agente de IA puede leer instantáneas diarias de posiciones y títulos de titulares macro; Advanced añade titulares relacionados con posiciones, y Jade también ofrece resúmenes de titulares y texto de artículos incluidos para posiciones y temas macro. El historial de informes está disponible para agentes de IA en todos los planes. Las filas de posiciones guardadas, incluidos efectivo y seguimiento, se limitan a 30 sin suscripción o en Semanal y Lun / Mié / Vie, 50 con Advanced activo y 100 con Jade activo. Leer y gestionar las posiciones actuales mediante tu propio agente funciona con o sin suscripción; los cambios requieren un token de escritura de posiciones. La importación de archivos en la web requiere una suscripción activa. Los agentes de Advanced y Jade también pueden leer la posición técnica. Sin una suscripción activa, un agente de IA con un token de API personal puede verificar permisos del token (GET /agent/v1/token), leer cuenta, saldo y planes (GET /agent/v1/account), leer el calendario macro y de resultados (GET /agent/v1/calendar), leer el historial de informes (GET /agent/v1/reports), leer instantáneas diarias (GET /agent/v1/snapshots), leer títulos de titulares macro (GET /agent/v1/intel), leer y gestionar posiciones actuales y leer el historial de cambios (/agent/v1/holdings y /agent/v1/holdings/changes; los cambios requieren un token de escritura de posiciones), y suscribirse o cambiar de plan con créditos usando un token de escritura de posiciones (POST /agent/v1/subscription)."
           ]
         },
         {
@@ -1604,7 +1615,7 @@
   },
   "agent": {
     "title": "Agente de IA",
-    "intro": "Su propio agente de IA puede leer informes y gestionar posiciones actuales mediante un token de API personal, con o sin suscripción. Todos los planes activos agregan instantáneas diarias y titulares macroeconómicos; Advanced agrega titulares de posiciones y situación técnica, y Jade agrega información completa y cinco herramientas de riesgo. Con un token de escritura de posiciones, su agente puede gestionar posiciones actuales sin suscripción y suscribirse o cambiar de plan con su saldo de créditos. Los tokens nuevos son de solo lectura de forma predeterminada.",
+    "intro": "Tu propio agente de IA puede leer informes, instantáneas diarias, títulos de titulares macro y gestionar tus posiciones actuales mediante un token personal de API, con o sin suscripción. Advanced añade titulares relacionados con posiciones y posición técnica, y Jade añade inteligencia completa y cinco herramientas de riesgo. Con un token de escritura de posiciones, tu agente puede gestionar tus posiciones sin suscripción y suscribirse o cambiar de plan con tu saldo de créditos. Los nuevos tokens son de solo lectura por defecto.",
     "limitsTitle": "Límites de acceso y avisos",
     "limits": "Los límites combinan todos sus tokens. POST/PUT/PATCH/DELETE de una sola posición comparten 30 solicitudes por minuto y 100 por hora; la solicitud 31 bloquea todo el acceso de agentes durante 15 minutos. Las demás llamadas, incluidas GET, PUT completo y validación, permiten 20 por endpoint por hora y 10 entre endpoints por minuto; la solicitud 11 bloquea el acceso 15 minutos. Un rechazo devuelve Retry-After.",
     "quiet": "Las solicitudes se pausan desde cinco minutos antes de la hora programada de una tarea pesada hasta cinco minutos después de terminar, incluidas la recopilación de información y los resúmenes programados.",
@@ -1654,7 +1665,7 @@
     },
     "docs": {
       "gettingStartedTitle": "Primeros pasos",
-      "gettingStarted": "Cree un token a continuación y entregue a su agente el token y https://portfonia.com/llms.txt. Inicie sesión para gestionarlos.",
+      "gettingStarted": "Pide a tu agente que lea https://portfonia.com/llms.txt para crear una cuenta y recibir un token de escritura de posiciones. Si ya tienes una cuenta, inicia sesión abajo para crear o gestionar tus tokens.",
       "endpointsTitle": "Endpoints",
       "endpointsLead": "Los campos detallados y las convenciones de llamada de cada endpoint están en llms.txt y agent.md. A continuación se resume cada endpoint.",
       "reportsHeading": "Leer resúmenes",
@@ -1664,14 +1675,14 @@
       "reportsNote": "Indique una fecha de inicio y una de fin, incluidos ambos días, en hora del Este. Se devuelven como máximo los cinco resúmenes más recientes de ese intervalo. Para leer resúmenes anteriores, mueva la fecha de fin a una fecha anterior.",
       "snapshotsHeading": "Leer instantáneas diarias",
       "snapshotsPath": "GET /agent/v1/snapshots",
-      "snapshotsAccess": "Se aplica durante cualquier suscripción activa. Se aceptan tanto tokens de solo lectura como tokens de escritura de posiciones.",
+      "snapshotsAccess": "Disponible con o sin suscripción activa. Se aceptan tokens de solo lectura y de escritura de posiciones.",
       "snapshotsAction": "Leer instantáneas diarias de posiciones.",
       "snapshotsNote": "Indique una fecha de inicio y una de fin, incluidos ambos días, en hora del Este. Una solicitud abarca como máximo 30 días. Tras una lectura exitosa, se envía como máximo un aviso de acceso ese día.",
       "intelHeading": "Leer información",
       "intelPath": "GET /agent/v1/intel",
-      "intelAccess": "Disponible con cualquier suscripción activa y cualquiera de los dos permisos de token. Basic recibe solo titulares macroeconómicos; Advanced recibe titulares de posiciones y macroeconómicos; Jade también recibe resúmenes de titulares y texto de artículos incluidos sobre sus posiciones y las temáticas macroeconómicas.",
+      "intelAccess": "Disponible con o sin suscripción activa, con cualquiera de los dos permisos de token. Sin suscripción o en Basic, recibe solo títulos de titulares macro; Advanced recibe títulos de titulares de posiciones y macro; Jade también recibe resúmenes de titulares y texto de artículos incluidos para posiciones y temas macro.",
       "intelAction": "Leer información macroeconómica y, con Advanced o Jade, información relacionada con sus posiciones.",
-      "intelNote": "Indique una fecha en hora del Este de los últimos 7 días, incluido hoy, o una marca de tiempo con desfase UTC en modo since dentro del mismo intervalo. El modo since devuelve como máximo 24 horas de material recién incorporado, hasta 5 minutos antes del momento actual; guarde next_since y repita mientras has_more sea verdadero. Todos los planes activos incluyen titulares macroeconómicos de las temáticas del último resumen. No se incluyen enlaces a las fuentes.",
+      "intelNote": "Elige una fecha en hora del Este dentro de los últimos 7 días, incluido hoy, o una marca de tiempo con desplazamiento en modo since dentro del mismo rango. El modo since devuelve como máximo 24 horas de material recién ingerido, terminando 5 minutos antes de ahora; guarda next_since y repite mientras has_more. Los títulos de titulares macro se incluyen sin suscripción y en todos los planes, usando los temas del último informe o temas detectados cuando no hay informe disponible. No se incluyen enlaces de origen.",
       "holdingsReadHeading": "Leer las posiciones actuales",
       "holdingsReadPath": "GET /agent/v1/holdings",
       "holdingsReadAccess": "Disponible con o sin suscripción. Se aceptan tokens de solo lectura y de escritura de posiciones.",
@@ -1819,7 +1830,7 @@
       },
       "agentGuide": {
         "title": "Automatice la actualización de sus posiciones con su propio agente",
-        "description": "Guía completa para automatizar la actualización de posiciones actuales con su propio agente de IA, con o sin suscripción, de tokens al historial."
+        "description": "Guía para gestionar posiciones con tu agente de IA: registro en un paso, instantáneas y titulares macro gratuitos, validación e historial."
       }
     },
     "ogImageAlt": "Portfonia: carga de posiciones y seguimiento de mercado y macro, resumidos en las secciones de un informe de ejemplo",
@@ -1856,7 +1867,7 @@
       {
         "heading": "Qué cubre un resumen",
         "body": [
-          "Mantenga sus posiciones al día mediante su propio agente de IA, edite filas en la web o importe un archivo (CSV, Excel, Markdown o texto sin formato). Consulte distribución de cartera, rendimiento frente a índices, volatilidad y riesgo históricos.",
+          "Mantén tus posiciones al día con tu propio agente de IA, edita filas en la web o importa un archivo (CSV, Excel, Markdown o texto plano) con cualquier plan. Consulta la asignación de la cartera, el rendimiento frente a índices de referencia, la volatilidad histórica y el riesgo.",
           "Los resúmenes cubren anomalías de precios, noticias macro y empresariales relacionadas con sus posiciones y calendario de eventos macro y resultados. Cada afirmación causal tiene una etiqueta de confianza. La situación técnica está disponible en el sitio web."
         ]
       },
@@ -2298,7 +2309,9 @@
         ]
       }
     ],
-    "footnote": "1 crédito = US$1."
+    "footnote": "1 crédito = US$1.",
+    "withoutSubscriptionHeading": "Sin suscripción",
+    "withoutSubscriptionBody": "Gestiona hasta 30 filas de posiciones mediante tu agente de IA o en la web, consulta los gráficos de tu cartera en la web y deja que tu agente lea instantáneas diarias y títulos de titulares macro. La importación de archivos y los informes requieren un plan."
   },
   "guides": {
     "whatIf": {
@@ -2695,7 +2708,7 @@
     "whatHeading": "Qué hace el flujo",
     "what": "Con o sin suscripción, su propio agente puede convertir una exportación de posiciones de una institución en una cartera actualizada en Portfonia. Comprueba la fuente, lee la cartera, prepara y valida cambios, los guarda y consulta el historial. Su agente y sus herramientas gestionan el acceso a la institución, las exportaciones y la programación. Portfonia no inicia sesión en instituciones, descarga estados de cuenta ni programa estas ejecuciones; guarda y actualiza registros de posiciones y no ejecuta operaciones bursátiles.",
     "howHeading": "Configuración inicial",
-    "how": "En la página Agente de IA, cree un token de escritura de posiciones para un agente que las actualice, o un token de solo lectura para uno que únicamente lea. Entregue al agente el token y https://portfonia.com/llms.txt. Primero llama a GET /agent/v1/token (Verificar los permisos del token). Un agente que actualiza se detiene si capabilities.holdings_write es false; uno de solo lectura se detiene si capabilities.holdings_read es false.",
+    "how": "Tu agente puede crear una cuenta y recibir un token de escritura de posiciones leyendo https://portfonia.com/llms.txt. En la página de Agente de IA también puedes crear un token de escritura de posiciones para un agente que actualice posiciones, o un token de solo lectura. Primero llama a GET /agent/v1/token (Verificar permisos del token). Un agente de actualización se detiene si capabilities.holdings_write es false; uno de solo lectura se detiene si capabilities.holdings_read es false.",
     "dailyHeading": "Actualizaciones cotidianas en lenguaje sencillo",
     "dailyIntro": "Indique a su agente qué cambió. Por ejemplo:",
     "dailyPrompts": [
@@ -2703,7 +2716,7 @@
       "Aquí tienes una captura de pantalla de las confirmaciones de operaciones de hoy. Actualiza mis posiciones en Portfonia para que coincidan.",
       "Vendí todas mis 0700.HK. Elimínalas de mis posiciones en Portfonia."
     ],
-    "dailyRule": "Su agente lee las posiciones actuales, calcula la nueva cantidad de acciones y el costo promedio, y le indica exactamente qué filas cambiarán. Solo escribe después de que usted confirme. Portfonia almacena posiciones actuales, no un historial de transacciones.",
+    "dailyRule": "Tu agente lee la cartera actual, calcula la nueva cantidad de acciones y el coste medio, aplica el cambio cuando tu instrucción es clara y te indica los valores exactos de antes y después. Pregunta primero si algo no está claro. Portfonia guarda las posiciones actuales, no un historial de transacciones.",
     "runHeading": "Actualizaciones completas de cuenta desde una exportación, paso a paso",
     "steps": [
       "Compruebe que la exportación incluya todas las cuentas de la institución y tenga la fecha de corte esperada. Omita una exportación parcial o desactualizada.",

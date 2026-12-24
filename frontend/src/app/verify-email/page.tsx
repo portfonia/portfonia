@@ -17,6 +17,7 @@ export interface VerifyEmailStatus {
   found: boolean;
   status: string | null;
   email: string | null;
+  needs_password?: boolean;
 }
 
 // GET-inert lookup only — no state change (design doc §3.3 step 2: an
@@ -30,10 +31,10 @@ async function fetchStatus(token: string): Promise<VerifyEmailStatus> {
       `${BACKEND_URL}/email-verifications/status?token=${encodeURIComponent(token)}`,
       { cache: "no-store" },
     );
-    if (!res.ok) return { found: false, status: null, email: null };
+    if (!res.ok) return { found: false, status: null, email: null, needs_password: false };
     return (await res.json()) as VerifyEmailStatus;
   } catch {
-    return { found: false, status: null, email: null };
+    return { found: false, status: null, email: null, needs_password: false };
   }
 }
 
@@ -43,7 +44,9 @@ export default async function VerifyEmailPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   const { token } = await searchParams;
-  const status = token ? await fetchStatus(token) : { found: false, status: null, email: null };
+  const status = token
+    ? await fetchStatus(token)
+    : { found: false, status: null, email: null, needs_password: false };
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-4 px-6 py-10">

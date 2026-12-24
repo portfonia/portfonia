@@ -93,7 +93,7 @@ All six tools use historical data and say so. They describe the past and do not 
 
 Create a personal API token, and the agent you already use can work with your Portfonia data:
 
-- **Read** report history, daily holding snapshots, intelligence headlines, technical position and Jade risk results. What each plan can read is listed on the Pricing page.
+- **Read** report history, daily holding snapshots, intelligence headlines, technical position and Jade risk results. Without a subscription, an agent can create an account, read and manage current holdings (up to 30 rows), read daily snapshots and read macro headline titles; file import on the web needs a plan. What each plan adds is listed on the Pricing page.
 - **Manage current holdings** with or without a subscription, using strict JSON APIs:
   - validation before anything is written;
   - idempotent creation;
@@ -112,13 +112,14 @@ The web app is available in English, Spanish, Simplified Chinese and Traditional
 
 Plans are paid monthly with prepaid service credits. See [Pricing](https://portfonia.com/pricing) for current prices, row limits and offers.
 
-| | Basic | Advanced | Jade |
-|---|---|---|---|
-| Briefing schedule | Weekly or Mon / Wed / Fri | Every weekday | Your choice, changeable at any time |
-| Holdings management (AI agent, web editor, file import), portfolio overview, report history | Yes | Yes | Yes |
-| Agent: reports, snapshots, macro headlines, holdings management | Yes | Yes | Yes |
-| Agent: holding-related headlines and technical position | | Yes | Yes |
-| Six Jade risk tools (five readable by your agent) and fuller agent intelligence | | | Yes |
+| | No subscription | Basic | Advanced | Jade |
+|---|---|---|---|---|
+| Briefing schedule | None | Weekly or Mon / Wed / Fri | Every weekday | Your choice, changeable at any time |
+| Holdings management (AI agent, web editor), portfolio overview | Yes (up to 30 rows) | Yes | Yes | Yes |
+| File import (web) and report history | | Yes | Yes | Yes |
+| Agent: reports, snapshots, macro headlines, holdings management | Yes | Yes | Yes | Yes |
+| Agent: holding-related headlines and technical position | | | Yes | Yes |
+| Six Jade risk tools (five readable by your agent) and fuller agent intelligence | | | | Yes |
 
 ## How it works
 
