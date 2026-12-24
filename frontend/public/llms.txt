@@ -1,6 +1,6 @@
 # Portfonia
 
-> Portfonia provides a personal data API for a user's own AI agent: reports, complete daily holding snapshots, technical position, holding-related intelligence and strict current-holdings management. Access uses personal API tokens and subscription entitlements. A user's agent can enter and manage current holdings without a subscription (up to 30 rows). Portfonia provides information and context, not investment advice. To set up a new user, follow Onboarding a new user below; it starts with creating an account.
+> Portfonia provides a personal data API for a user's own AI agent: reports, complete daily holding snapshots, technical position, holding-related intelligence and strict current-holdings management. Access uses personal API tokens and subscription entitlements. Without a subscription, an agent can create an account, read and manage current holdings (up to 30 rows), read daily snapshots and read macro headline titles. Portfonia provides information and context, not investment advice. To set up a new user, follow Onboarding a new user below; it starts with one HTTPS request.
 
 ## Docs
 
@@ -13,10 +13,11 @@
 | --- | --- | --- | --- | --- |
 | Token metadata, available reports, account, calendar | Yes | Yes | Yes | Yes |
 | Subscribe or change plan from credits | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
-| Daily snapshots | No | Yes | Yes | Yes |
-| Intelligence | No | Macro headlines | Holding and macro headlines | Full detail |
+| Daily snapshots | Yes | Yes | Yes | Yes |
+| Intelligence | Macro headlines | Macro headlines | Holding and macro headlines | Full detail |
 | Current holdings, validation and change history | Yes | Yes | Yes | Yes |
 | Current-holdings writes | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
+| File import (web) | No | Yes | Yes | Yes |
 | Technical position and series | No | No | Yes | Yes |
 | Five Jade risk tools | No | No | No | Yes |
 
@@ -27,16 +28,14 @@ quiet windows apply.
 
 ## Onboarding a new user
 
-1. **No account yet.** Open https://portfonia.com/signup in a browser that the user can also control. Go there directly: "Get started" on the homepage leads to the login page. Fill in the user's email. Let the user type the password, or generate one only if the user agrees and can save it. Give the user the links to https://portfonia.com/terms and https://portfonia.com/privacy, and tick the box only after the user says they accept both. The verification box completes by itself. Submit the form. No invitation is needed. If signup is refused, the email may already have an account: use https://portfonia.com/login.
-2. **After signup** the browser is signed in and opens the investment questionnaire. Skip it unless the user wants to answer it now; it is available later at https://portfonia.com/questionnaire. A verification email is sent to the user. Scheduled briefings need a verified address; managing holdings does not.
-3. **Before you write any holding**, by either route below, repeat the holdings to the user and continue only after the user confirms. The web editor saves a field as soon as you leave it.
-4. **Choose the route.** If you can store a secret and send an `Authorization` header, continue with step 5. If you cannot, do not create a token and skip steps 5 to 7: enter the holdings in the signed-in browser at https://portfonia.com/holdings/edit. Tell the user that the session ends after 15 idle minutes and that later updates need them to sign in again.
-5. **Create your token** in the same browser at https://portfonia.com/agent. Choose holdings-write permission if you will edit holdings or subscribe. The token is shown once. Keep it in your own secret storage and do not repeat it in the conversation. If you do not operate the user's browser, ask the user to create a token there.
-6. Call `GET /agent/v1/token`, then `GET /agent/v1/account` to read capabilities, the current subscription, balance and plan fees in credits per month.
-7. Call `GET /agent/v1/holdings`. If the book is empty, offer to enter current holdings now with the holdings endpoints (no subscription required, up to 30 rows).
-8. Without an active subscription, explain which features need a plan (daily snapshots, intelligence, technical position and Jade risk tools, plus higher holding row caps). Tell the user the plans and their prices (https://portfonia.com/pricing). Subscribe only on the user's instruction. With a token: also tell the user their balance, call `POST /agent/v1/subscription`, and if the balance is short give the account response's `top_up_url` (https://portfonia.com/profile). Without a token: open https://portfonia.com/profile in the signed-in browser, where the user can see the balance, top up and choose a plan.
-
-When you finish, tell the user what you created and saved, and that they can revoke any token you created at any time at https://portfonia.com/agent.
+1. **No account yet.** Send `POST https://api.portfonia.com/agent/v1/signup` with `{"email": "<the user's email>", "terms_accepted": true}`. No password, browser or invitation is needed. The user's request to set up an account lets you accept the Terms (https://portfonia.com/terms) and Privacy Policy (https://portfonia.com/privacy) for them; give the user both links when you report back.
+2. **Save the token** from the response before anything else, in a file or secret store that your later sessions can read. It is shown once. Do not repeat it in the conversation.
+3. **Enter the holdings** the user gave you, with the holdings endpoints. Write what the user stated. Ask first only if an instrument, quantity, currency or account is unclear. Then tell the user exactly what you entered.
+4. **Send the user to the email.** The link confirms the address, lets them choose a password, opens their charts and adds 5 complimentary credits, once per email address. Warn them that an address that cannot receive mail may cost them the account.
+5. **Offer to use the credits.** After the address is confirmed (`email_verified` in `GET /agent/v1/account`), read `balance` there. If it holds the 5 credits, tell the user that they cover two months of Daily or five months of Weekly. Daily adds a briefing every weekday and headline titles for their holdings. Subscribe with `POST /agent/v1/subscription` when the user chooses.
+6. **Later requests.** Use the saved token. Answer portfolio questions from `GET /agent/v1/snapshots` and add the matching chart link from `web_pages`. When the user asks about news and their plan covers only macro headlines, say which plan adds holding headlines (Daily) and which adds summaries and article text (Jade). Mention plans only when they relate to the question.
+7. **Token lost, or the account already exists.** The user signs in at https://portfonia.com/login, or first chooses a password at https://portfonia.com/forgot-password, and creates a token at https://portfonia.com/agent. If the mailbox is not reachable, the user writes to info@portfonia.com.
+8. **You cannot send an API request or keep a token.** Use a browser: https://portfonia.com/signup, then https://portfonia.com/holdings/edit. The session ends after 15 idle minutes, and later updates need the user to sign in again.
 
 ## Account, subscription and calendar
 
@@ -65,7 +64,7 @@ Normal Agent limits apply. These endpoints send no access notice and compute des
 ## Current holdings management
 
 - [Current holdings contract](https://portfonia.com/agent.md#current-holdings-no-subscription-required): No subscription is required to GET current holdings and validate complete replacement, creation, single replacement or PATCH with either token permission. POST/PUT/PATCH/DELETE changes require holdings-write permission. Stable IDs, decimal strings, explicit deletions and current versions apply; empty books and last-row Agent deletion are rejected. Only POST creation requires an idempotency key; a retry within 24 hours returns the original result. Every successful mutation increments the version once, including unchanged writes.
-- [Recording a trade the user describes](https://portfonia.com/agent.md#recording-a-trade-the-user-describes): Steps for buys, partial sales, full sales and new rows; tell the user the exact before and after values and write only after the user confirms.
+- [Recording a trade the user describes](https://portfonia.com/agent.md#recording-a-trade-the-user-describes): Steps for buys, partial sales, full sales and new rows; write when the instruction is clear and tell the user the exact before and after values.
 
 Stored-row limits are 30 without a subscription or on Basic, active Advanced 50, active Jade 100, counting cash and watches. Single-row writes share 30/minute and 100/hour; other calls keep the existing counters. The five Jade routes additionally share one request per 3 minutes and at most 10 per hour per user; existing burst, per-route limits and quiet windows also apply. Current holdings, change history, snapshot and Jade reads share the daily access notice; every successful Agent holdings write request may trigger a separate daily modification notice. Revocation stops future access without undoing changes. Request audit records metadata only; POST replay results are stored encrypted; retries within 24 hours return the original result.
 

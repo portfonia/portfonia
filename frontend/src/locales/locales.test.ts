@@ -137,7 +137,7 @@ it("acceptance_16 agent copy and legal sections match #651", () => {
     expect(catalogs[locale].legal.privacy.sections).toHaveLength(13);
     expect(catalogs[locale].legal.privacy.sections.map(section => section.heading.split(".")[0])).toEqual(Array.from({ length: 13 }, (_, i) => String(i + 1)));
     expect(catalogs[locale].legal.terms.sections).toHaveLength(13);
-    expect(catalogs[locale].legal.terms.sections[5].body).toHaveLength(2);
+    expect(catalogs[locale].legal.terms.sections[5].body).toHaveLength(3);
   }
 });
 

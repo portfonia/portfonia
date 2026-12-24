@@ -35,7 +35,7 @@ vi.mock("@/lib/auth-actions", () => ({ logout: vi.fn() }));
 
 import { catalogs } from "@/locales";
 import { LocaleProvider } from "@/app/_components/locale-provider";
-import type { HoldingOut, UploadPreview } from "@/lib/api";
+import { ApiError, type HoldingOut, type UploadPreview } from "@/lib/api";
 import { HoldingsManager } from "./holdings-manager";
 
 const _PREVIEW: UploadPreview = {
@@ -464,5 +464,39 @@ describe("HoldingsManager", () => {
 
     expect(downloadFile).toHaveBeenCalledExactlyOnceWith(templateBlob, "holdings-template.md");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+
+  it("without an active subscription hides file input and links to /profile (#932)", () => {
+    withLocaleStorage();
+    const holdingsCopy = catalogs.en.holdings;
+    render(
+      <LocaleProvider routeLocale={null}>
+        <HoldingsManager initialHoldings={[]} canUpload={false} />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByText(catalogs.en.holdings.uploadHeading)).toBeInTheDocument();
+    expect(screen.getByText(holdingsCopy.uploadSubscriptionRequired)).toBeInTheDocument();
+    const planLink = screen.getByRole("link", { name: holdingsCopy.uploadChoosePlan });
+    expect(planLink).toHaveAttribute("href", "/profile");
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+  });
+
+  it("shows the subscription message when upload returns 403 (#932)", async () => {
+    withLocaleStorage();
+    const holdingsCopy = catalogs.en.holdings;
+    uploadHoldings.mockRejectedValue(new ApiError(403, "subscription_required"));
+    const user = userEvent.setup();
+    render(
+      <LocaleProvider routeLocale={null}>
+        <HoldingsManager initialHoldings={[]} canUpload />
+      </LocaleProvider>,
+    );
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    await user.upload(input, new File(["content"], "holdings.md", { type: "text/markdown" }));
+
+    expect(await screen.findByText(holdingsCopy.uploadSubscriptionRequired)).toBeInTheDocument();
   });
 });

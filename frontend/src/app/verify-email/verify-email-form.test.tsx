@@ -14,6 +14,7 @@ vi.mock("./actions", () => ({ confirmEmailVerification }));
 // doesn't validate the (empty) altcha field itself, unlike the real one.
 vi.mock("next/script", () => ({ default: () => null }));
 
+import { catalogs } from "@/locales";
 import { LocaleProvider } from "@/app/_components/locale-provider";
 import type { VerifyEmailStatus } from "./page";
 import { VerifyEmailForm } from "./verify-email-form";
@@ -83,5 +84,35 @@ describe("VerifyEmailForm", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/invalid or has expired/i);
     expect(screen.getByRole("button", { name: /confirm/i })).toBeInTheDocument();
+  });
+
+  it("shows password field and submits it when needs_password is true (#932)", async () => {
+    confirmEmailVerification.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    const copy = catalogs.en.emailVerification;
+    renderForm({ found: true, status: "pending", email: "agent@example.com", needs_password: true }, "tok-2");
+
+    expect(screen.getByRole("heading", { name: copy.setPasswordHeading })).toBeInTheDocument();
+    expect(screen.getByText(copy.setPasswordSubtitle.replace("{email}", "agent@example.com"))).toBeInTheDocument();
+    expect(screen.getByText(copy.setPasswordAgentWarning)).toBeInTheDocument();
+    const input = screen.getByLabelText(copy.passwordLabel);
+    expect(input).toHaveAttribute("type", "password");
+    expect(input).toHaveAttribute("autocomplete", "new-password");
+    expect(input).toHaveAttribute("minLength", "8");
+
+    await user.type(input, "secretpass1");
+    await user.click(screen.getByRole("button", { name: copy.setPasswordButton }));
+
+    await waitFor(() => expect(confirmEmailVerification).toHaveBeenCalledOnce());
+    const submittedForm = confirmEmailVerification.mock.calls[0][1] as FormData;
+    expect(submittedForm.get("token")).toBe("tok-2");
+    expect(submittedForm.get("password")).toBe("secretpass1");
+  });
+
+  it("omits password field when needs_password is false (#932)", () => {
+    renderForm({ found: true, status: "pending", email: "a@b.com", needs_password: false });
+
+    expect(document.querySelector('input[type="password"]')).toBeNull();
+    expect(screen.getByRole("button", { name: catalogs.en.emailVerification.confirmButton })).toBeInTheDocument();
   });
 });

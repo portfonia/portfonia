@@ -1,6 +1,7 @@
 "use server";
 
 import { forwardedClientHeaders } from "@/lib/server-api";
+import { createClient } from "@/lib/supabase/server";
 
 import { redirect } from "next/navigation";
 
@@ -21,6 +22,8 @@ export async function confirmEmailVerification(
 ): Promise<ConfirmEmailVerificationState | undefined> {
   const token = String(formData.get("token") ?? "");
   const altchaPayload = String(formData.get("altcha") ?? "");
+  const rawPassword = formData.get("password");
+  const password = typeof rawPassword === "string" && rawPassword.length > 0 ? rawPassword : null;
 
   if (!token) {
     return { error: "invalidOrExpired" };
@@ -29,14 +32,31 @@ export async function confirmEmailVerification(
     return { error: "genericError" };
   }
 
+  const payload: { token: string; altcha: string; password?: string } = {
+    token,
+    altcha: altchaPayload,
+  };
+  if (password !== null) {
+    payload.password = password;
+  }
+
   const res = await fetch(`${BACKEND_URL}/email-verifications/confirm`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await forwardedClientHeaders()) },
-    body: JSON.stringify({ token, altcha: altchaPayload }),
+    body: JSON.stringify(payload),
   });
 
   if (!res.ok) {
     return { error: res.status === 400 ? "invalidOrExpired" : "genericError" };
+  }
+
+  if (password !== null) {
+    const { email } = (await res.json()) as { email: string };
+    const signedIn = await createClient()
+      .then((supabase) => supabase.auth.signInWithPassword({ email, password }))
+      .then(({ error }) => error === null)
+      .catch(() => false);
+    redirect(signedIn ? "/portfolio" : "/login");
   }
 
   redirect("/profile");

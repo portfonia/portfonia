@@ -22,12 +22,18 @@ export function PlanComparison() {
     tracking: (chunks: ReactNode) => <Link className="underline" href={href("/guides/jade-tracking")}>{chunks}</Link>,
   };
   const heading: string = t.raw("heading");
+  const withoutSubscriptionHeading: string = t.raw("withoutSubscriptionHeading");
+  const withoutSubscriptionBody: string = t.raw("withoutSubscriptionBody");
   const plans: Messages["pricingPlans"]["plans"] = t.raw("plans");
   const footnote: string = t.raw("footnote");
 
   return (
     <section aria-labelledby="plan-comparison-heading" className="mt-10">
       <h2 id="plan-comparison-heading" className="font-serif text-lg">{heading}</h2>
+      <div className="mt-4 rounded-lg border border-foreground/10 px-4 py-3">
+        <p className="font-serif text-base">{withoutSubscriptionHeading}</p>
+        <p className="mt-1 text-sm leading-relaxed text-foreground/70">{withoutSubscriptionBody}</p>
+      </div>
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         {plans.map((plan, i) => (
           <section
