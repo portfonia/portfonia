@@ -65,15 +65,15 @@ describe("HomeSections sample briefing", () => {
     expect(screen.getByText("Briefing frequency depends on your plan.")).toBeInTheDocument();
   });
 
-  it("renders the limited public service status and hero eyebrow", () => {
+  it("renders the service status and hero eyebrow", () => {
     render(
       <LocaleProvider routeLocale={null}>
         <HomeSections />
       </LocaleProvider>,
     );
 
-    expect(screen.getByText(/^Limited public service\. Portfonia maps/)).toBeInTheDocument();
-    expect(screen.getByText("Limited public service")).toBeInTheDocument();
+    expect(screen.getByText(catalogs.en.home.status)).toBeInTheDocument();
+    expect(screen.getByText(catalogs.en.home.hero.eyebrow)).toBeInTheDocument();
   });
 
   it("renders bold markers in snapshot table cells as emphasis, never literal asterisks", () => {
@@ -125,7 +125,7 @@ describe("HomeSections sample briefing", () => {
       body: "Portfonia is a software tool, not an advisory service. The boundary is enforced in code at the template and prompt layer — not left to the model's judgment.",
       items: [
         "No buy / sell / hold / reduce / increase / target-price language. Ever.",
-        "No trade execution, no broker integrations beyond ingest-only.",
+        catalogs.en.home.boundary.items[1],
         "No tax or capital-gains computation, no P&L from trade history.",
         "No options, futures, or derivatives.",
         "No threshold price alerts — every broker app already does that.",
@@ -137,7 +137,7 @@ describe("HomeSections sample briefing", () => {
       body: "Portfonia 是软件工具，不是投顾服务。这条边界通过代码在模板和 prompt 层强制执行——不依赖模型自己判断。",
       items: [
         "不出现买入 / 卖出 / 持有 / 减仓 / 加仓 / 目标价这类措辞。绝不会有。",
-        "不做交易执行，除录入外不对接券商。",
+        catalogs["zh-Hans"].home.boundary.items[1],
         "不做税务或资本利得计算，不基于交易记录算盈亏。",
         "不涉及期权、期货或衍生品。",
         "不做阈值价格提醒（如“跌了 5%”）——每个券商 App 都已经在做这件事。",
@@ -149,7 +149,7 @@ describe("HomeSections sample briefing", () => {
       body: "Portfonia 是軟體工具，不是投顧服務。這條界線透過程式碼在範本與 prompt 層強制執行——不依賴模型自行判斷。",
       items: [
         "不出現買入 / 賣出 / 持有 / 減碼 / 加碼 / 目標價這類措辭。絕不會有。",
-        "不執行交易，除匯入功能外不對接券商。",
+        catalogs["zh-Hant"].home.boundary.items[1],
         "不做稅務或資本利得計算，不根據交易紀錄計算損益。",
         "不涉及選擇權、期貨或衍生性金融商品。",
         "不做門檻價格提醒（如「跌了 5%」）——每個券商 App 都已經在做這件事。",
@@ -158,7 +158,7 @@ describe("HomeSections sample briefing", () => {
     });
   });
 
-  it("renders tagline and audience between hero and how, without a new /about route (issue #364)", () => {
+  it("renders tagline and audience between hero and how (issue #364)", () => {
     render(
       <LocaleProvider routeLocale={null}>
         <HomeSections />
@@ -179,7 +179,6 @@ describe("HomeSections sample briefing", () => {
     expect(boundary).not.toBeNull();
     expect(audience!.compareDocumentPosition(how!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(audience!.compareDocumentPosition(boundary!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.queryByRole("link", { name: /about/i })).not.toBeInTheDocument();
   });
 
   it.each(LOCALES)(
@@ -745,4 +744,9 @@ it("927 places the homepage hero link to /llms.txt inside the same row as the tw
   expect(heroLink).not.toBeNull();
   expect(heroLink?.parentElement).toBe(primary?.parentElement);
   expect(secondary?.parentElement).toBe(primary?.parentElement);
+});
+
+it("944 links to the localized About page from the homepage footer", () => {
+  const { container } = render(<LocaleProvider routeLocale="zh-Hans"><HomeSections /></LocaleProvider>);
+  expect(container.querySelector('footer a[href="/zh-Hans/about"]')).toHaveTextContent(catalogs["zh-Hans"].home.footer.about);
 });

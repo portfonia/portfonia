@@ -81,7 +81,8 @@ a cash-redeemable balance. Full rationale and sources: issue #574
   consumer protection preserved, informal resolution first). No named
   jurisdiction.
 - The U.S. tax-resident restriction (Terms §4) is removed.
-- Service status is "limited public service", replacing "closed beta" /
+- Service status in the Terms is "limited public service" (the homepage says
+  sign-up is open since #944), replacing "closed beta" /
   "invite-gated".
 - Weekly and Mon/Wed/Fri differ only in briefing cadence. Issue #650 adds
   Daily (Advanced), at 2.49 credits/month: weekday briefings, daily holding
@@ -162,7 +163,7 @@ No open owner decisions remain for this copy.
 | `legal.{terms,pricing,refund}.lastUpdated` | #597: 2026-09-30 |
 | `legal.pricing.intro`, `legal.pricing.sections[6].body[0]`, `legal.terms.sections[1].body[0]`, `legal.terms.sections[4].body[1]`, `legal.terms.sections[7].body[0]`, `legal.privacy.sections[4].body[0]`, `home.status` and other homepage self-description keys | #615: single self-descriptor "software tool"; generated output described as report text, not "analysis"; decision-support framing removed. Exact text: issue #615 Design D2 |
 | `legal.{terms,privacy,pricing}.lastUpdated` | #615: 2026-10-01 |
-| `home.hero.eyebrow` | "MVP · Multi-user closed beta" → "Limited public service" |
+| `home.hero.eyebrow` | "MVP · Multi-user closed beta" → "Limited public service" → "Open for sign-up" (#944) |
 | `home.preview.footnote` | "Actual content varies depending on your subscription tier." → "Briefing frequency depends on your plan." |
 | `home` FAQ "What does it cost?" answer | closed-beta text → see Home copy below |
 | `home.status` | "MVP — multi-user closed beta. …" → see Home copy below |
@@ -416,18 +417,15 @@ Terms numbering is preserved; Privacy sections 7–12 become 8–13. See
 
 ## Home copy
 
-- `home.hero.eyebrow`: Limited public service
+- `home.hero.eyebrow`: Open for sign-up
 - `home.preview.footnote`: Briefing frequency depends on your plan.
-- FAQ "What does it cost?": Plans start at 0.99 credits per month for a
-  weekly briefing, 1.99 for Monday / Wednesday / Friday briefings, and 2.49
-  for the Advanced Daily plan with Agent holding-related headlines and
-  technical position, and 9.99 for Jade, which adds portfolio risk tools to
-  everything in the Advanced plan. Credits are sold in US$10 and US$20
-  packs — see Pricing. Every active plan supports Agent daily snapshots,
-  macro headlines and current-holdings management; changes require a
-  holdings-write token.
-- `home.status`: Limited public service. Portfonia maps public market
-  information onto the holdings you enter. AI-generated content, for
+- FAQ "What does it cost?": starts with what is free (#944): up to 30 holding
+  rows through an AI agent or on the web, portfolio charts on the web, and
+  daily snapshots and macro headline titles for the agent. The plan prices,
+  credit packs and the active-plan condition for file import follow.
+- `home.status`: Open for sign-up, provided as is and as available. New
+  sign-ups may be limited or paused, and features may change. Portfonia maps
+  public market information onto the holdings you enter. AI-generated content, for
   information only — not investment advice.
 
 ## Paddle submission checklist (owner, after implementation ships)
