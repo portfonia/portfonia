@@ -1217,3 +1217,14 @@ def test_send_report_zh_hant_subject_and_unsubscribe_footer(
     assert payload["text"].endswith(copy["text"].format(url=url))
     assert to_traditional(copy["text"]) == copy["text"]
     assert "退訂此信箱" in payload["html"]
+
+
+@pytest.mark.parametrize("locale", ["en", "zh", "zh-Hant"])
+@pytest.mark.parametrize("body_key", ["agent_body_with_credits", "agent_body_no_credits"])
+def test_agent_verification_email_has_install_paragraph(locale: str, body_key: str) -> None:
+    copy = _VERIFICATION_EMAIL_COPY[locale]
+    body = copy[body_key]
+    paragraphs = body.split("\n\n")
+    assert len(paragraphs) == 7
+    assert "{url}" in paragraphs
+    assert len(copy["body"].split("\n\n")) == 3

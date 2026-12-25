@@ -89,6 +89,9 @@ export function VerifyEmailForm({ token, status }: Props) {
               : t("confirmButton")}
         </Button>
       </form>
+      {needsPassword && (
+        <p className="text-sm text-foreground/80">{t("setPasswordInstallTip")}</p>
+      )}
     </>
   );
 }

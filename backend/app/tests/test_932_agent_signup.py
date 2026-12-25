@@ -100,6 +100,16 @@ def test_932_a1_agent_signup_creates_account_and_token(
     }
     assert len(body["next_steps"]) == 5
     assert "https://portfonia.com/questionnaire" in body["next_steps"][2]
+    assert "home screen" in body["next_steps"][2]
+    monkeypatch.setattr(
+        "app.routers.agent_signup.get_settings",
+        lambda: MagicMock(SIGNUP_GRANT_CREDITS=Decimal("0")),
+    )
+    from app.routers.agent_signup import _next_steps
+
+    no_credit_steps = _next_steps()
+    assert len(no_credit_steps) == 5
+    assert "home screen" in no_credit_steps[2]
 
     user = db_session.scalar(select(User).where(User.email == "agentuser@example.com"))
     assert user is not None

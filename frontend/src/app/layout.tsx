@@ -2,7 +2,7 @@ import { getRouteLocale } from "@/lib/seo-server";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { SITE_URL } from "@/lib/seo";
 import { catalogs } from "@/locales";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 
@@ -30,6 +30,18 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Portfonia",
   description: catalogs.en.seo.pages.home.description,
+  appleWebApp: {
+    capable: true,
+    title: "Portfonia",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f8f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#050f13" },
+  ],
 };
 
 export default async function RootLayout({

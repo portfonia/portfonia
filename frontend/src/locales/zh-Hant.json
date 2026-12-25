@@ -622,6 +622,13 @@
     "holdingsHeading": "持倉明細",
     "holdingsPnlNote": "現金及理財類持倉的損益欄顯示「—」——它們沒有成本基礎。",
     "editHoldingsButton": "編輯持倉",
+    "installHint": {
+      "title": "把 Portfonia 加入主畫面",
+      "ios": "iPhone 或 iPad：用 Safari 開啟本頁，點「分享」，再選「加入主畫面」。",
+      "android": "Android：用 Chrome 開啟本頁，點開選單，選「加到主畫面」或「安裝應用程式」。",
+      "signIn": "首次從主畫面開啟時，可能需要重新登入。",
+      "dismiss": "關閉"
+    },
     "holdingsEmptyState": "暫無已定價持倉。",
     "colName": "名稱",
     "colTicker": "代碼",
@@ -796,7 +803,8 @@
       "ctaPrimary": "開始使用",
       "ctaSecondary": "了解運作方式",
       "agentLead": "正在使用 AI 智能體？它可以為您建立帳戶並保持持倉更新。",
-      "agentLink": "AI 智能體操作說明"
+      "agentLink": "AI 智能體操作說明",
+      "installLink": "把 Portfonia 加入手機主畫面"
     },
     "how": {
       "heading": "運作方式",
@@ -1188,6 +1196,10 @@
         {
           "q": "收費嗎？",
           "a": "每週簡報每月 0.99 credits 起，隔日簡報（週一、週三、週五寄送）每月 1.99 credits，增加智能體持倉相關標題和技術位置的進階每日簡報每月 2.49 credits，潤玉每月 9.99 credits，包含進階方案所有功能並增添投資組合風險工具。Credits 以 US$10 與 US$20 點數包出售——詳見定價頁面。未訂閱時，您的 AI 智能體可透過持倉寫入 token 管理最多 30 筆持倉，並讀取逐日快照和總體經濟標題。在網頁上匯入檔案須有有效方案。"
+        },
+        {
+          "q": "能在手機上像應用程式一樣使用嗎？",
+          "a": "可以，無需從應用程式商店下載。在 iPhone 或 iPad 上，用 Safari 開啟 Portfonia，點「分享」，再選「加入主畫面」。在 Android 上，用 Chrome 開啟，點開選單，選「加到主畫面」或「安裝應用程式」。使用時需要連線至網際網路。"
         }
       ]
     },
@@ -1263,7 +1275,8 @@
     "setPasswordSubtitle": "您的 AI 智能體為 {email} 建立了這個帳戶。設定密碼後，即可在網頁上查看您的圖表。",
     "setPasswordAgentWarning": "該智能體會繼續擁有此帳戶的存取權，可以讀取和修改其中的持倉。如果您沒有請智能體這樣做，請不要繼續，並寫信至 info@portfonia.com。您可以隨時在 AI 智能體頁面撤銷它的存取權。",
     "passwordLabel": "新密碼",
-    "setPasswordButton": "確認並開啟我的圖表"
+    "setPasswordButton": "確認並開啟我的圖表",
+    "setPasswordInstallTip": "如果您在用手機，完成這一步後可以把 Portfonia 加入主畫面，像應用程式一樣開啟圖表。"
   },
   "unsubscribe": {
     "heading": "退訂",

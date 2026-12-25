@@ -685,10 +685,36 @@ signed-in registry, whose `Icon` type is now `ComponentType<{ className?: string
 and the favicon. The favicon is the Next.js icon-file route
 `frontend/src/app/icon.tsx`, which renders the same data URI to a 32x32 PNG with
 `ImageResponse` at build time; `favicon.ico` is deleted and no raster file is
-committed. Pricing plan headers now carry their own surface: Briefing
+committed for the favicon. Pricing plan headers now carry their own surface: Briefing
 `bg-[#2b3236] text-[#eef3f1]`, Advanced `bg-advanced text-advanced-foreground`,
-Jade unchanged (`jade-surface`). OG images, emails and apple-touch/manifest
-icons are unchanged.
+Jade unchanged (`jade-surface`). OG images and emails are unchanged;
+apple-touch/manifest icons are shipped as described under "Installable app" below.
+
+## Installable app (issue #943)
+
+- **Manifest**: `frontend/src/app/manifest.ts` emits `MetadataRoute.Manifest`
+  with `id: "/"`, `name` / `short_name` `"Portfonia"`, `start_url: "/portfolio"`,
+  `display: "standalone"`, `background_color` / `theme_color` `#050f13`, and four
+  icon entries (`192x192` and `512x512`, each with `any` and `maskable`).
+  `frontend/src/proxy.ts` excludes `manifest\.webmanifest$` from its matcher.
+- **Icons**: `frontend/public/icon-192.png`, `frontend/public/icon-512.png`,
+  and `frontend/src/app/apple-icon.png` (180x180, emitted by Next.js file
+  convention). Source SVG artwork is archived at
+  `frontend/src/components/icons/app-icon.svg` (not imported by code).
+- **Layout metadata**: `frontend/src/app/layout.tsx` sets
+  `metadata.appleWebApp` (`capable: true`, `title: "Portfonia"`,
+  `statusBarStyle: "default"`) and `viewport.themeColor` (`#f6f8f7` light,
+  `#050f13` dark).
+- **No service worker**: there is no service worker and no
+  `beforeinstallprompt` handler; the app requires an internet connection.
+- **Portfolio install hint**: `frontend/src/app/portfolio/_components/install-hint.tsx`
+  renders inside `portfolio-page-body.tsx` directly below the header block and
+  before `PriceAsOfBanner`. Visibility is CSS-only via
+  `hidden [@media(pointer:coarse)_and_(display-mode:browser)]:block` (no
+  user-agent detection). Dismissal is persisted in `localStorage` under
+  `portfonia:install-hint-dismissed` = `"1"` and read via
+  `useSyncExternalStore` with a dismissed server snapshot to avoid hydration
+  flash.
 
 ## Light and dark themes (#856)
 

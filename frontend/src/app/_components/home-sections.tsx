@@ -89,6 +89,11 @@ export function HomeSections() {
           <p className="mt-4 text-sm text-muted-foreground">
             {t.hero.agentLead}
           </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            <a href="#faq" className="underline underline-offset-2 hover:text-foreground/70">
+              {t.hero.installLink}
+            </a>
+          </p>
         </div>
       </section>
 

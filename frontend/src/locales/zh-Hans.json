@@ -622,6 +622,13 @@
     "holdingsHeading": "持仓明细",
     "holdingsPnlNote": "现金及理财类持仓的盈亏列显示“—”——它们没有成本基础。",
     "editHoldingsButton": "编辑持仓",
+    "installHint": {
+      "title": "把 Portfonia 添加到主屏幕",
+      "ios": "iPhone 或 iPad：用 Safari 打开本页，点“共享”，再选“添加到主屏幕”。",
+      "android": "Android：用 Chrome 打开本页，点开菜单，选“添加到主屏幕”或“安装应用”。",
+      "signIn": "首次从主屏幕打开时，可能需要重新登录。",
+      "dismiss": "关闭"
+    },
     "holdingsEmptyState": "暂无已定价持仓。",
     "colName": "名称",
     "colTicker": "代码",
@@ -796,7 +803,8 @@
       "ctaPrimary": "开始使用",
       "ctaSecondary": "了解工作原理",
       "agentLead": "正在使用 AI 智能体？它可以为您创建账户并保持持仓更新。",
-      "agentLink": "AI 智能体操作说明"
+      "agentLink": "AI 智能体操作说明",
+      "installLink": "把 Portfonia 添加到手机主屏幕"
     },
     "how": {
       "heading": "工作原理",
@@ -1188,6 +1196,10 @@
         {
           "q": "收费吗？",
           "a": "每周简报每月 0.99 credits 起，隔日简报（周一、周三、周五发送）每月 1.99 credits，增加智能体持仓相关标题和技术位置的进阶每日简报每月 2.49 credits，润玉每月 9.99 credits，在进阶套餐的全部功能之外增加投资组合风险工具。Credits 以 US$10 和 US$20 点数包出售——详见定价页面。未订阅时，您的 AI 智能体可通过持仓写入 token 管理最多 30 条持仓，并读取逐日快照和宏观标题。在网页上导入文件须有有效套餐。"
+        },
+        {
+          "q": "能在手机上像应用一样使用吗？",
+          "a": "可以，无需从应用商店下载。在 iPhone 或 iPad 上，用 Safari 打开 Portfonia，点“共享”，再选“添加到主屏幕”。在 Android 上，用 Chrome 打开，点开菜单，选“添加到主屏幕”或“安装应用”。使用时需要联网。"
         }
       ]
     },
@@ -1263,7 +1275,8 @@
     "setPasswordSubtitle": "您的 AI 智能体为 {email} 创建了这个账户。设置密码后，即可在网页上查看您的图表。",
     "setPasswordAgentWarning": "该智能体会继续拥有此账户的访问权，可以读取和修改其中的持仓。如果您没有让智能体这样做，请不要继续，并写信至 info@portfonia.com。您可以随时在 AI 智能体页面撤销它的访问权。",
     "passwordLabel": "新密码",
-    "setPasswordButton": "确认并打开我的图表"
+    "setPasswordButton": "确认并打开我的图表",
+    "setPasswordInstallTip": "如果您在用手机，完成这一步后可以把 Portfonia 添加到主屏幕，像应用一样打开图表。"
   },
   "unsubscribe": {
     "heading": "退订",

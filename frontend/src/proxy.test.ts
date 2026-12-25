@@ -49,7 +49,7 @@ vi.mock("@supabase/ssr", () => ({
   },
 }));
 
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 
 function makeRequest(path: string) {
   return new NextRequest(new URL(path, "https://portfonia.com"));
@@ -336,4 +336,19 @@ it("828 preserves the protected page and query through login", async () => {
   getUser.mockResolvedValue({ data: { user: null } });
   const res = await proxy(makeRequest("/portfolio?focus=currency"));
   expect(res.headers.get("location")).toBe("https://portfonia.com/login?next=%2Fportfolio%3Ffocus%3Dcurrency");
+});
+
+describe("issue #943 proxy matcher", () => {
+  const matcher = new RegExp(`^${config.matcher[0]}$`);
+
+  it.each(["/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-icon.png"])(
+    "does not match %s",
+    (path) => {
+      expect(matcher.test(path)).toBe(false);
+    },
+  );
+
+  it.each(["/portfolio", "/api/holdings"])("still matches %s", (path) => {
+    expect(matcher.test(path)).toBe(true);
+  });
 });

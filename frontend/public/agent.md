@@ -70,7 +70,8 @@ it in chat, enter the user's holdings, send the user to the confirmation email
 credits, once per email address), warn that an
 unreachable mailbox may cost them access (`info@portfonia.com` for help), and give
 the Terms and Privacy links. The third entry also states when each chart becomes
-available, and that report preferences are optional and answered by the user.
+available, and that report preferences are optional and answered by the user,
+and tells the user how to add Portfonia to the phone's home screen.
 
 Errors: 409 `{"detail": {"code": "email_unavailable", "message": "..."}}` when
 an account may already exist (no token is created; the user signs in at
