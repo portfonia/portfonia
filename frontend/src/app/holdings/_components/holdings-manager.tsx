@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { useLocale } from "@/app/_components/locale-provider";
+import { useLocale, useLocalizedHref } from "@/app/_components/locale-provider";
 import {
   ApiError,
   confirmHoldings,
@@ -61,6 +61,7 @@ export function HoldingsManager({
   canUpload?: boolean;
 }) {
   const t = useTranslations("holdings");
+  const localizedHref = useLocalizedHref();
   const router = useRouter();
   const { locale } = useLocale();
   const [holdings, setHoldings] = useState<HoldingOut[]>(initialHoldings);
@@ -196,10 +197,10 @@ export function HoldingsManager({
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" render={<Link href="/agent" />}>
+            <Button size="sm" render={<Link href={localizedHref("/agent")} />}>
               {t("agentCardCreate")}
             </Button>
-            <Button variant="outline" size="sm" render={<Link href="/agent/guide" />}>
+            <Button variant="outline" size="sm" render={<Link href={localizedHref("/agent/guide")} />}>
               {t("agentCardGuide")}
             </Button>
           </div>

@@ -128,6 +128,15 @@ describe("HoldingsManager", () => {
     ).toBeTruthy();
   });
 
+  it("944 the agent card links keep the stored language", () => {
+    withLocaleStorage("zh-Hans");
+    renderManager("normal");
+    withLocaleStorage();
+    const copy = catalogs["zh-Hans"].holdings;
+    expect(screen.getByRole("link", { name: copy.agentCardCreate })).toHaveAttribute("href", "/zh-Hans/agent");
+    expect(screen.getByRole("link", { name: copy.agentCardGuide })).toHaveAttribute("href", "/zh-Hans/agent/guide");
+  });
+
   it("onboarding mode: renders the agent card, then the Edit holdings link, then the upload card (#921)", () => {
     renderManager("onboarding");
     const agentHeading = screen.getByText(catalogs.en.holdings.agentCardTitle);

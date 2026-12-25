@@ -5,14 +5,14 @@ const { useSession } = vi.hoisted(() => ({ useSession: vi.fn() }));
 vi.mock("@/hooks/use-session", () => ({ useSession, markOptimisticLogout: vi.fn(), revalidateSession: vi.fn() }));
 vi.mock("@/hooks/use-idle-logout", () => ({ useIdleLogout: vi.fn() }));
 vi.mock("@/lib/auth-actions", () => ({ logout: vi.fn() }));
-import { NextIntlClientProvider } from "next-intl";
+import { LocaleProvider } from "@/app/_components/locale-provider";
 import { catalogs } from "@/locales";
 import { JADE_BI_DATA_URI } from "@/components/icons/jade-bi";
 import { GetStartedMenu } from "./get-started-menu";
 beforeEach(() => { vi.clearAllMocks(); });
 it.each(["en", "zh-Hans", "zh-Hant"] as const)("A8 authenticated Jade entry in %s", async (locale) => {
   useSession.mockReturnValue({ status: "authed", email: "jade@example.com", advanced: true, jade: true });
-  render(<NextIntlClientProvider locale={locale} messages={catalogs[locale]}><GetStartedMenu /></NextIntlClientProvider>);
+  render(<LocaleProvider routeLocale={locale}><GetStartedMenu /></LocaleProvider>);
   const trigger = screen.getByRole("button");
   expect(trigger).toHaveClass("jade-surface"); expect(trigger).not.toHaveClass("bg-advanced");
   await userEvent.click(trigger);
@@ -23,13 +23,13 @@ it.each(["en", "zh-Hans", "zh-Hant"] as const)("A8 authenticated Jade entry in %
 });
 it("A8 guest has no Jade entry", async () => {
   useSession.mockReturnValue({ status: "guest" });
-  render(<NextIntlClientProvider locale="en" messages={catalogs.en}><GetStartedMenu /></NextIntlClientProvider>);
+  render(<LocaleProvider routeLocale="en"><GetStartedMenu /></LocaleProvider>);
   await userEvent.click(screen.getByRole("button"));
   expect(screen.queryByRole("menuitem", { name: "Jade" })).not.toBeInTheDocument();
 });
 it("D10.9 Daily retains gold trigger", () => {
   useSession.mockReturnValue({ status: "authed", email: "daily@example.com", advanced: true, jade: false });
-  render(<NextIntlClientProvider locale="en" messages={catalogs.en}><GetStartedMenu /></NextIntlClientProvider>);
+  render(<LocaleProvider routeLocale="en"><GetStartedMenu /></LocaleProvider>);
   expect(screen.getByRole("button")).toHaveClass("bg-advanced");
   expect(screen.getByRole("button")).not.toHaveClass("jade-surface");
 });
@@ -37,7 +37,7 @@ it.each(["light", "dark"])("375px %s Jade trigger retains texture and flat fallb
   vi.stubGlobal("innerWidth", 375);
   document.documentElement.classList.toggle("dark", theme === "dark");
   useSession.mockReturnValue({ status: "authed", email: "jade@example.com", advanced: true, jade: true });
-  render(<div style={{ width: 375 }}><NextIntlClientProvider locale="en" messages={catalogs.en}><GetStartedMenu /></NextIntlClientProvider></div>);
+  render(<div style={{ width: 375 }}><LocaleProvider routeLocale="en"><GetStartedMenu /></LocaleProvider></div>);
   expect(window.innerWidth).toBe(375);
   expect(screen.getByRole("button")).toHaveClass("jade-surface");
   expect(screen.getByRole("button")).not.toHaveClass("bg-advanced");
@@ -46,7 +46,7 @@ it.each(["light", "dark"])("375px %s Jade trigger retains texture and flat fallb
 });
 it("818 authenticated Jade entry uses the jade bi image", async () => {
   useSession.mockReturnValue({ status: "authed", email: "jade@example.com", advanced: true, jade: true });
-  render(<NextIntlClientProvider locale="en" messages={catalogs.en}><GetStartedMenu /></NextIntlClientProvider>);
+  render(<LocaleProvider routeLocale="en"><GetStartedMenu /></LocaleProvider>);
   await userEvent.click(screen.getByRole("button"));
   const entry = await screen.findByRole("menuitem", { name: "Jade" });
   expect(entry.querySelector("img")).toHaveAttribute("src", JADE_BI_DATA_URI);

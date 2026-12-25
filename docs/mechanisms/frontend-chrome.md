@@ -484,11 +484,11 @@ header and the Holdings "current holdings" action row wrap.
 
 ## Public SEO pages and locale URLs
 
-Issues #702, #735, #737, #739, #763 and #799 provide English (unprefixed), `/es`, `/zh-Hans`, and
+Issues #702, #735, #737, #739, #763, #799 and #944 provide English (unprefixed), `/es`, `/zh-Hans`, and
 `/zh-Hant` versions of
 `/`, `/about`, `/pricing`, `/privacy`, `/terms`, `/refund`,
 `/guides/jade-replay`, `/guides/jade-var`, `/guides`, `/guides/jade-stress`,
-`/guides/jade-style`, `/guides/jade-tracking`, `/guides/jade-what-if`, and `/agent/guide` (fourteen public SEO pages).
+`/guides/jade-style`, `/guides/jade-tracking`, `/guides/jade-what-if`, `/agent`, and `/agent/guide` (fifteen public SEO pages).
 Issue #766 leaves this page set unchanged and removes two controls the owner
 rejected. The guide renders no trailing link in any locale, and Pricing
 renders no buy-credits button after the legal text. The old guide link used
@@ -527,7 +527,7 @@ Unprefixed SEO pages always display English without reading or overwriting
 a stored Chinese preference. Prefixed route mounts persist their locale.
 App/auth pages retain #209's English-first storage restore.
 Public-page links preserve locale. A visible, server-rendered `LanguageLinks`
-row ends all fourteen SEO pages; its current locale is unlinked and marked
+row ends the public pages other than `/agent` and `/agent/guide`; its current locale is unlinked and marked
 `aria-current="page"`. Cross-locale links use native anchors. The header
 switcher also uses native anchors on SEO pages, preserving query and hash,
 and retains buttons on other pages. Anchor clicks persist the selected locale
@@ -543,7 +543,7 @@ Each SEO page emits catalog title/description, absolute canonical and fourteen
 language alternates (`en`, `es`, `es-419`, `es-US`, `es-MX`, `zh-Hans`, `zh-CN`, `zh-SG`, `zh`, `zh-Hant`, `zh-TW`, `zh-HK`, `zh-MO`,
 `x-default`), complete Open Graph metadata and a large-image Twitter card.
 `robots.ts` allows public URLs, disallows protected routes, `/api/` and `/agent/revoke` and names the
-sitemap. `sitemap.ts` lists 56 localized URLs with the same alternates and no
+sitemap. `sitemap.ts` lists 60 localized URLs with the same alternates and no
 invented modification dates. The six auth-flow pages remain crawlable but
 export shared `NOINDEX_METADATA` (`index: false`, `follow: true`), with no
 canonical/hreflang and no sitemap entries. The home page contains WebSite,
@@ -780,3 +780,4 @@ Origin: #831's technical chart shipped with Recharts defaults because this conve
 - #927 (2026-12-23): Added the noindex `/connect` consent page with `Content-Security-Policy: frame-ancestors 'none'`, showed `MCP_URL` (`https://api.portfonia.com/mcp`) on `/agent` and `/agent/guide`, and moved `home.hero.agentLink` into the hero button row.
 - #931 (2026-12-23): Removed `/connect`, its CSP header, and `MCP_URL` from `/agent` and `/agent/guide`; `home.hero.agentLink` stays in the hero button row.
 - #932 PR B (2026-12-24): `/verify-email` adds the first-password form when `needs_password` is true (signs in and redirects to `/portfolio`, or `/login` if sign-in fails); `/holdings` gates the bulk import controls on active subscription status via `getMeServer()` and handles 403 upload responses with the same message; `llms.txt`, `agent.md`, `llms-full.txt`, `README.md`, and all four locale catalogs document one-call agent signup and unsubscribed access to snapshots and macro headline titles.
+- #944 (2026-12-25): `/agent` is a public SEO page with its own metadata, localized URLs and an opening paragraph (`agent.lead`); the menu and `/holdings` links to it, and the `/holdings` link to `/agent/guide`, use `useLocalizedHref()`, because the unprefixed URL is always English. `/about` gains sections and a visible question list (`about.faq`, also in `/llms-full.txt`), and the homepage footer links to it.

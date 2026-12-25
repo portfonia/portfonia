@@ -794,7 +794,7 @@
   },
   "home": {
     "hero": {
-      "eyebrow": "Servicio público limitado",
+      "eyebrow": "Registro abierto",
       "titleLine1": "Lo que merece atención",
       "titleAccent": "entre sus posiciones.",
       "tagline": "Información pertinente, profunda y amplia, a su lado durante el ciclo mientras su criterio se fortalece.",
@@ -1170,7 +1170,7 @@
       "body": "Portfonia es una herramienta de software, no un servicio de asesoría. El límite se aplica mediante código en plantillas e instrucciones, sin dejarlo al criterio del modelo.",
       "items": [
         "Nunca se utiliza lenguaje de comprar, vender, mantener, reducir, aumentar o precios objetivo.",
-        "Sin ejecución de operaciones ni integraciones con corredores más allá de la carga de datos.",
+        "Sin ejecución de operaciones ni conexión con sus cuentas en corredores.",
         "Sin cálculos fiscales, de ganancias de capital o de resultados del historial de operaciones.",
         "Sin opciones, futuros ni derivados.",
         "Sin alertas de umbrales de precio; las aplicaciones de los corredores ya las ofrecen.",
@@ -1190,12 +1190,20 @@
           "a": "Sí. Sus posiciones se cifran campo por campo en nuestra base de datos, al igual que los datos derivados de ellas: informes, instantáneas diarias de la cartera, archivos cargados ya procesados e historial de cambios. Las llamadas de IA rechazan la recopilación de datos para entrenamiento, y cada llamada envía solo lo que necesita ese informe, nunca toda su cartera."
         },
         {
+          "q": "¿Tengo que compartir el acceso a mi corredor?",
+          "a": "No. Portfonia nunca pide los datos de acceso a su corredor ni se conecta con sus cuentas. Usted indica lo que posee mediante su agente de IA o en la web, o importa un archivo con un plan de pago."
+        },
+        {
+          "q": "¿Puede ChatGPT u otro asistente de IA mantener al día mis posiciones?",
+          "a": "Sí, si puede enviar solicitudes a una API web y conservar un token de acceso entre conversaciones. Dígale qué posee u operó; puede crear su cuenta y actualizar sus posiciones. Si no puede, ingrese usted las posiciones en la web."
+        },
+        {
           "q": "¿Qué mercados y posiciones admite?",
           "a": "Acciones de Estados Unidos, Reino Unido, Europa, Japón, Corea y Hong Kong; acciones A, fondos públicos chinos, efectivo y divisas."
         },
         {
           "q": "¿Cuánto cuesta?",
-          "a": "Los planes comienzan en 0.99 créditos al mes por un resumen semanal, 1.99 por resúmenes lunes / miércoles / viernes, 2.49 por el plan diario Advanced con titulares de posiciones y situación técnica para agentes, y 9.99 por Jade, que suma herramientas de riesgo de cartera a todo lo incluido en Advanced. Los créditos se venden en paquetes de US$10 y US$20; consulte Precios. Sin suscripción, su agente de IA puede gestionar hasta 30 filas de posiciones con un token de escritura y leer instantáneas diarias y titulares macroeconómicos. La importación de archivos en la web requiere un plan activo."
+          "a": "Gestionar hasta 30 filas de posiciones mediante su agente de IA o en la web es gratis. Incluye los gráficos de su cartera en la web, además de instantáneas diarias y titulares macroeconómicos para su agente. Los planes de pago comienzan en 0.99 créditos al mes por un resumen semanal, 1.99 por resúmenes lunes / miércoles / viernes, 2.49 por el plan diario Advanced, con el que su agente también puede leer titulares de posiciones y la situación técnica, y 9.99 por Jade, que suma herramientas de riesgo de cartera a todo lo incluido en Advanced. Los créditos se venden en paquetes de US$10 y US$20; consulte Precios. La importación de archivos en la web requiere un plan activo."
         },
         {
           "q": "¿Puedo usarla como una app en mi teléfono?",
@@ -1203,11 +1211,12 @@
         }
       ]
     },
-    "status": "Servicio público limitado. Portfonia relaciona información pública del mercado con las posiciones que ingresa. Contenido generado por IA, solo informativo; no constituye asesoría de inversión.",
+    "status": "Registro abierto. El servicio se ofrece tal cual y según disponibilidad. Los nuevos registros pueden limitarse o pausarse, y las funciones pueden cambiar. Portfonia relaciona información pública del mercado con las posiciones que ingresa. Contenido generado por IA, solo informativo; no constituye asesoría de inversión.",
     "footer": {
       "stack1": "Next.js · FastAPI · Celery · PostgreSQL",
       "forAgents": "Para agentes de IA",
-      "stack2": "Proveedores de modelos intercambiables mediante OpenRouter"
+      "stack2": "Proveedores de modelos intercambiables mediante OpenRouter",
+      "about": "Acerca de"
     },
     "jadeTools": {
       "heading": "Herramientas de cartera de Jade",
@@ -1630,6 +1639,7 @@
   },
   "agent": {
     "title": "Agente de IA",
+    "lead": "Diga a su agente de IA qué posee o qué operó, y él actualizará sus posiciones en Portfonia. También puede crear su cuenta. Es gratis hasta 30 filas, y Portfonia nunca le pide los datos de acceso a su corredor. El agente debe poder enviar solicitudes a una API web y conservar un token de acceso.",
     "intro": "Su propio agente de IA puede leer informes, instantáneas diarias y titulares macroeconómicos, y gestionar posiciones actuales mediante un token de API personal, con o sin suscripción. Advanced agrega titulares de posiciones y situación técnica, y Jade agrega información completa y cinco herramientas de riesgo. Con un token de escritura de posiciones, su agente puede gestionar posiciones actuales sin suscripción y suscribirse o cambiar de plan con su saldo de créditos. Los tokens que cree aquí son de solo lectura de forma predeterminada; un agente que cree su cuenta recibe un token de escritura de posiciones.",
     "limitsTitle": "Límites de acceso y avisos",
     "limits": "Los límites combinan todos sus tokens. POST/PUT/PATCH/DELETE de una sola posición comparten 30 solicitudes por minuto y 100 por hora; la solicitud 31 bloquea todo el acceso de agentes durante 15 minutos. Las demás llamadas, incluidas GET, PUT completo y validación, permiten 20 por endpoint por hora y 10 entre endpoints por minuto; la solicitud 11 bloquea el acceso 15 minutos. Un rechazo devuelve Retry-After.",
@@ -1796,8 +1806,8 @@
         "description": "Un cálculo histórico de las posiciones actuales y hasta dos versiones editadas por usted, con reglas de rebalanceo independientes."
       },
       "home": {
-        "title": "Portfonia — Resúmenes diarios de sus posiciones en varios corredores",
-        "description": "Consolide posiciones de distintos corredores y mercados (EE. UU., Hong Kong, acciones A de China y otros) y reciba un resumen diario de noticias relacionadas."
+        "title": "Portfonia — Posiciones en varios corredores, noticias y riesgo",
+        "description": "Registre posiciones de varios corredores con su agente de IA o en la web. Gratis hasta 30 filas; los planes de pago suman resúmenes y herramientas de riesgo."
       },
       "about": {
         "title": "Acerca de Portfonia",
@@ -1846,6 +1856,10 @@
       "agentGuide": {
         "title": "Automatice la actualización de sus posiciones con su propio agente",
         "description": "Guía completa para automatizar la actualización de posiciones actuales con su propio agente de IA, con o sin suscripción, de tokens al historial."
+      },
+      "agent": {
+        "title": "Actualice sus posiciones con su agente de IA — Portfonia",
+        "description": "Diga a su agente de IA qué posee u operó y mantendrá al día sus posiciones en Portfonia. Gratis hasta 30 filas, sin acceso a su corredor. Guía y API."
       }
     },
     "ogImageAlt": "Portfonia: carga de posiciones y seguimiento de mercado y macro, resumidos en las secciones de un informe de ejemplo",
@@ -1876,20 +1890,40 @@
       {
         "heading": "Qué es Portfonia",
         "body": [
-          "Portfonia es una herramienta de software que sigue noticias, eventos macro y novedades empresariales y los relaciona sistemáticamente con las posiciones que ingresa."
+          "Portfonia es una herramienta de software que reúne en un solo registro sus posiciones de varios corredores y mercados. Sigue noticias, eventos macro y novedades empresariales y los relaciona sistemáticamente con las posiciones que ingresa."
         ]
       },
       {
         "heading": "Para quién es",
         "body": [
-          "Para quienes tienen posiciones en varios corredores y mercados: EE. UU., Hong Kong, acciones A de China, Reino Unido, Europa, Japón y Corea."
+          "Para quienes tienen posiciones en varios corredores y mercados: EE. UU., Hong Kong, acciones A de China, Reino Unido, Europa, Japón y Corea.",
+          "También para quienes prefieren contarle una operación a su propio agente de IA en lugar de llenar un formulario. Siempre puede editar las filas en la web."
+        ]
+      },
+      {
+        "heading": "Para quién no es",
+        "body": [
+          "Portfonia no es para usted si necesita sincronización automática con su corredor, ejecución de operaciones, contabilidad fiscal o del historial de operaciones, opciones o futuros, o alertas de precio. No hace nada de esto."
+        ]
+      },
+      {
+        "heading": "Qué es gratis y qué agregan los planes de pago",
+        "body": [
+          "Sin suscripción, puede gestionar hasta 30 filas de posiciones mediante su agente de IA o en la web y consultar los gráficos de su cartera: distribución, rendimiento frente a índices, y volatilidad y riesgo históricos. Su agente también puede leer instantáneas diarias y titulares macroeconómicos.",
+          "Todos los planes de pago agregan resúmenes programados e importación de archivos (CSV, Excel, Markdown o texto sin formato). Con Advanced, su agente también puede leer titulares relacionados con sus posiciones y la situación técnica. Jade agrega herramientas de riesgo de cartera. La página de Precios muestra los planes y precios vigentes."
         ]
       },
       {
         "heading": "Qué cubre un resumen",
         "body": [
-          "Mantenga sus posiciones al día mediante su propio agente de IA, edite filas en la web o importe un archivo (CSV, Excel, Markdown o texto sin formato) con cualquier plan. Consulte distribución de cartera, rendimiento frente a índices, volatilidad y riesgo históricos.",
           "Los resúmenes cubren anomalías de precios, noticias macro y empresariales relacionadas con sus posiciones y calendario de eventos macro y resultados. Cada afirmación causal tiene una etiqueta de confianza. La situación técnica está disponible en el sitio web."
+        ]
+      },
+      {
+        "heading": "En qué se diferencia de otras herramientas",
+        "body": [
+          "Una hoja de cálculo guarda lo que usted escribe. Portfonia agrega precios de mercado, gráficos y vistas de riesgo, y los planes de pago suman resúmenes con las noticias relacionadas con sus posiciones.",
+          "Las herramientas que se vinculan con su corredor importan las posiciones automáticamente, pero necesitan acceso a sus cuentas. Portfonia no necesita ese acceso. A cambio, usted o su agente de IA deben informar cada cambio."
         ]
       },
       {
@@ -1901,10 +1935,39 @@
       {
         "heading": "Idiomas",
         "body": [
-          "Los resúmenes y el sitio están disponibles en inglés, chino simplificado y chino tradicional."
+          "El sitio está disponible en inglés, español, chino simplificado y chino tradicional. Los resúmenes están disponibles en inglés, chino simplificado y chino tradicional."
         ]
       }
     ],
+    "faq": {
+      "heading": "Preguntas frecuentes",
+      "items": [
+        {
+          "q": "¿Cómo puedo seguir en un solo lugar inversiones que tengo en varios corredores?",
+          "a": "Ingrese cada posición una vez, con su corredor y mercado, mediante su agente de IA o en la web. Portfonia agrupa las posiciones por institución, convierte las divisas y muestra toda la cartera junta."
+        },
+        {
+          "q": "¿Puedo contarle una operación a ChatGPT u otro asistente de IA para que actualice mis posiciones?",
+          "a": "Sí, si el asistente puede enviar solicitudes a una API web y conservar un token de acceso entre conversaciones. Calcula la nueva posición, actualiza sus posiciones y le dice qué cambió. Si su asistente no puede hacerlo, edite la fila en la web."
+        },
+        {
+          "q": "¿Tengo que dar a Portfonia la contraseña de mi corredor?",
+          "a": "No. Portfonia nunca la pide y no se conecta con sus cuentas en corredores."
+        },
+        {
+          "q": "¿Puedo ver solo las noticias relacionadas con mis posiciones?",
+          "a": "Los planes de pago lo ofrecen. Los resúmenes relacionan noticias empresariales y macro con las posiciones que ingresó: una o tres veces por semana en Basic, y de lunes a viernes en Advanced. Con Advanced, su agente de IA también puede leer titulares relacionados con sus posiciones; Jade agrega resúmenes y texto de artículos. Sin suscripción, su agente solo lee titulares macroeconómicos."
+        },
+        {
+          "q": "¿Puedo poner a prueba mi cartera frente a crisis de mercado pasadas?",
+          "a": "Sí, con Jade. Aplica cinco crisis de mercado pasadas a sus posiciones actuales y también muestra VaR y CVaR históricos. Son cálculos sobre precios pasados, no pronósticos."
+        },
+        {
+          "q": "¿Es asesoría de inversión?",
+          "a": "No. Portfonia ofrece información y contexto. Las decisiones son suyas."
+        }
+      ]
+    },
     "cta": {
       "pricing": "Ver precios",
       "signup": "Registrarse"

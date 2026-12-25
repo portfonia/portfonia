@@ -26,6 +26,8 @@ const stripTags = (text: string) => text.replace(/<\/?[a-zA-Z]+>/g, "");
 function about(m: Messages): string {
   const lines = [`# ${m.about.title}`, `Source: ${SITE}/about`, m.about.intro];
   for (const section of m.about.sections) lines.push(`## ${section.heading}`, ...section.body);
+  lines.push(`## ${m.about.faq.heading}`);
+  for (const { q, a } of m.about.faq.items) lines.push(`### ${q}`, a);
   return lines.join("\n\n");
 }
 

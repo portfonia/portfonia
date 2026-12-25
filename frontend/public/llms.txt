@@ -1,6 +1,8 @@
 # Portfonia
 
-> Portfonia provides a personal data API for a user's own AI agent: reports, complete daily holding snapshots, technical position, holding-related intelligence and strict current-holdings management. Access uses personal API tokens and subscription entitlements. Without a subscription, an agent can create an account, read and manage current holdings (up to 30 rows), read daily snapshots and read macro headline titles. Portfonia provides information and context, not investment advice. To set up a new user, follow Onboarding a new user below; it starts with one HTTPS request.
+> Portfonia is a web tool for individual investors with holdings at several brokers and in several markets. The user tells their own AI agent what they own or traded, or enters it on the web, and Portfonia keeps the holdings current and shows portfolio charts. Managing up to 30 holding rows is free. Paid plans add scheduled briefings on news and macro events tied to those holdings, and the Jade plan adds risk tools such as stress scenarios and VaR / CVaR. Portfonia never asks for a broker login and does not execute trades. It provides information and context, not investment advice.
+>
+> An agent works through a personal API with a token. Without a subscription, it can create an account, read and manage current holdings (up to 30 rows), read daily snapshots and read macro headline titles. To set up a new user, follow Onboarding a new user below; it starts with one HTTPS request.
 
 ## Docs
 
