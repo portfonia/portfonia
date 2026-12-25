@@ -225,7 +225,7 @@ def test_acceptance_06_hourly_limit(app_client: TestClient, advanced: dict[str, 
 def test_acceptance_07_burst_lock(app_client: TestClient, advanced: dict[str, object]) -> None:
     from typing import cast
 
-    from app.core.rate_limit import InMemoryBackend, get_backend
+    from app.core.rate_limit import RATE_LIMIT_DETAIL, InMemoryBackend, get_backend
 
     store = cast(InMemoryBackend, get_backend())
     for _ in range(10):
@@ -233,10 +233,12 @@ def test_acceptance_07_burst_lock(app_client: TestClient, advanced: dict[str, ob
     response = app_client.get(AGENT, params=params(), headers=bearer(advanced))
     assert response.status_code == 429
     assert response.headers["Retry-After"] == "900"
+    assert response.json()["detail"] == RATE_LIMIT_DETAIL
     store.advance(60)
     response = app_client.get(AGENT, params=params(), headers=bearer(advanced))
     assert response.status_code == 429
     assert response.headers["Retry-After"] == "840"
+    assert response.json()["detail"] == RATE_LIMIT_DETAIL
     assert store.ttl(f"agent:lock:{TEST_USER_ID}") == 840
 
 
@@ -261,6 +263,7 @@ def test_acceptance_08_quiet_window(
     key: str | None,
     retry: str | None,
 ) -> None:
+    from app.core.agent_limits import QUIET_WINDOW_DETAIL
     from app.core.rate_limit import get_backend
 
     clock[0] = NOW.replace(hour=hour, minute=minute, second=second)
@@ -270,6 +273,7 @@ def test_acceptance_08_quiet_window(
     assert response.status_code == (429 if retry else 200)
     if retry:
         assert response.headers["Retry-After"] == retry
+        assert response.json()["detail"] == QUIET_WINDOW_DETAIL
 
 
 def test_agent_redis_failure_closed(app_client: TestClient, advanced: dict[str, object]) -> None:

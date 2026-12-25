@@ -153,6 +153,10 @@ before publication gives 297; 17:05:01 without markers passes. A running
 batch stays blocked by its active marker, including retry delay/run; its
 terminal completion starts another 300 seconds of cooldown.
 
+2026-12-24 (#940): Quiet-window 429 responses use `QUIET_WINDOW_DETAIL`
+instead of `RATE_LIMIT_DETAIL`, stating that the pause is for a scheduled
+system job rather than the caller's requests.
+
 ## Snapshots and request audit
 
 Web and agent routes call `portfolio_snapshot_export.export_snapshot_range`.
