@@ -64,6 +64,9 @@ def _next_steps() -> list[str]:
         "data are available. Setting report preferences at "
         "https://portfonia.com/questionnaire is optional and adds personalized Risk "
         "and Deviation. The user answers it; do not answer for them."
+        " On a phone, the user can then add Portfonia to the home screen and open it "
+        "like an app: in Safari on iPhone or iPad, Share, then Add to Home Screen; "
+        "in Chrome on Android, the menu, then Add to Home screen or Install app."
     )
     return [
         "Save this token now where your later sessions can read it. "

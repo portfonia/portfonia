@@ -622,6 +622,13 @@
     "holdingsHeading": "Holdings",
     "holdingsPnlNote": "Cash and wealth-management holdings show \"—\" for P&L — they have no cost basis.",
     "editHoldingsButton": "Edit holdings",
+    "installHint": {
+      "title": "Add Portfonia to your home screen",
+      "ios": "iPhone or iPad: open this page in Safari, use Share, then Add to Home Screen.",
+      "android": "Android: open this page in Chrome, open the menu, then choose Add to Home screen or Install app.",
+      "signIn": "You may need to sign in again the first time you open it.",
+      "dismiss": "Dismiss"
+    },
     "holdingsEmptyState": "No priced holdings yet.",
     "colName": "Name",
     "colTicker": "Ticker",
@@ -796,7 +803,8 @@
       "ctaPrimary": "Get started",
       "ctaSecondary": "See how it works",
       "agentLead": "Using an AI agent? It can create your account and keep your holdings up to date.",
-      "agentLink": "Instructions for AI agents"
+      "agentLink": "Instructions for AI agents",
+      "installLink": "Add Portfonia to your phone's home screen"
     },
     "how": {
       "heading": "How it works",
@@ -1196,6 +1204,10 @@
         {
           "q": "What does it cost?",
           "a": "Managing up to 30 holding rows through your AI agent or on the web is free. That includes portfolio charts on the web, and daily snapshots and macro headline titles for your agent. Paid plans start at 0.99 credits per month for a weekly briefing, 1.99 for Monday / Wednesday / Friday briefings, 2.49 for the Advanced Daily plan, which also lets your agent read holding-related headlines and technical position, and 9.99 for Jade, which adds portfolio risk tools to everything in the Advanced plan. Credits are sold in US$10 and US$20 packs — see Pricing. File import on the web requires an active plan."
+        },
+        {
+          "q": "Can I use it like an app on my phone?",
+          "a": "Yes, and there is nothing to download from an app store. On iPhone or iPad, open Portfonia in Safari, use Share, then Add to Home Screen. On Android, open it in Chrome, open the menu, then choose Add to Home screen or Install app. It needs an internet connection."
         }
       ]
     },
@@ -1272,7 +1284,8 @@
     "setPasswordSubtitle": "Your AI agent created this account for {email}. Choose a password to open your charts on the web.",
     "setPasswordAgentWarning": "The agent keeps access to this account and can read and change its holdings. If you did not ask an agent to do this, do not continue; write to info@portfonia.com. You can revoke its access at any time on the AI Agent page.",
     "passwordLabel": "New password",
-    "setPasswordButton": "Confirm and open my charts"
+    "setPasswordButton": "Confirm and open my charts",
+    "setPasswordInstallTip": "On your phone? After this step you can add Portfonia to your home screen and open your charts like an app."
   },
   "unsubscribe": {
     "heading": "Unsubscribe",

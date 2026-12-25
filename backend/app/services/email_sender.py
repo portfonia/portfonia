@@ -674,6 +674,8 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "You can see your allocation charts right away. Performance charts appear "
             "after the first daily snapshot (8:30 PM ET), and risk charts once 10 trading "
             "days of data are available.\n\n"
+            "On your phone, you can add Portfonia to your home screen and open it like an "
+            "app. Your Portfolio page shows how once you have signed in.\n\n"
             "If this address is not confirmed or stops receiving mail, you may lose access "
             "to the account. If you need help, write to info@portfonia.com from this address.\n\n"
             "If you did not ask for this, ignore this email, or write to info@portfonia.com "
@@ -686,6 +688,8 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "You can see your allocation charts right away. Performance charts appear "
             "after the first daily snapshot (8:30 PM ET), and risk charts once 10 trading "
             "days of data are available.\n\n"
+            "On your phone, you can add Portfonia to your home screen and open it like an "
+            "app. Your Portfolio page shows how once you have signed in.\n\n"
             "If this address is not confirmed or stops receiving mail, you may lose access "
             "to the account. If you need help, write to info@portfonia.com from this address.\n\n"
             "If you did not ask for this, ignore this email, or write to info@portfonia.com "
@@ -706,6 +710,7 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "点击下面的链接确认邮箱并设置密码，{credits} 个赠送的 credits 将随后发放到你的账户：\n\n"  # noqa: RUF001
             "{url}\n\n"
             "资产配置图表现在就能查看。业绩图表在首次每日快照（美东时间 20:30）后显示，风险图表需积累 10 个交易日的数据。\n\n"  # noqa: RUF001
+            "在手机上，你可以把 Portfonia 添加到主屏幕，像应用一样打开。登录后，“持仓总览”页面会说明添加方法。\n\n"  # noqa: RUF001
             "如果此邮箱未确认或无法继续接收邮件，你可能会失去账户访问权限。"  # noqa: RUF001
             "如需帮助，请使用此邮箱致信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果这不是你的操作，请忽略此邮件，或致信 info@portfonia.com 删除该账户。"  # noqa: RUF001
@@ -715,6 +720,7 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "点击下面的链接确认邮箱并设置密码：\n\n"  # noqa: RUF001
             "{url}\n\n"
             "资产配置图表现在就能查看。业绩图表在首次每日快照（美东时间 20:30）后显示，风险图表需积累 10 个交易日的数据。\n\n"  # noqa: RUF001
+            "在手机上，你可以把 Portfonia 添加到主屏幕，像应用一样打开。登录后，“持仓总览”页面会说明添加方法。\n\n"  # noqa: RUF001
             "如果此邮箱未确认或无法继续接收邮件，你可能会失去账户访问权限。"  # noqa: RUF001
             "如需帮助，请使用此邮箱致信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果这不是你的操作，请忽略此邮件，或致信 info@portfonia.com 删除该账户。"  # noqa: RUF001
@@ -734,6 +740,7 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "點擊下方連結確認信箱並設定密碼，{credits} 個贈送的 credits 將隨後發放至您的帳戶：\n\n"  # noqa: RUF001
             "{url}\n\n"
             "您現在即可查看資產配置圖表。績效圖表會在首次每日快照（美東時間 20:30）後顯示，風險圖表需累積 10 個交易日的資料。\n\n"  # noqa: RUF001
+            "在手機上，您可以把 Portfonia 加入主畫面，像應用程式一樣開啟。登入後，「持倉總覽」頁面會說明加入方法。\n\n"  # noqa: RUF001
             "如果此信箱未確認或無法繼續接收郵件，您可能會失去帳戶存取權限。"  # noqa: RUF001
             "如需協助，請使用此信箱來信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果這不是您的操作，請忽略此郵件，或來信 info@portfonia.com 刪除該帳戶。"  # noqa: RUF001
@@ -743,6 +750,7 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "點擊下方連結確認信箱並設定密碼：\n\n"  # noqa: RUF001
             "{url}\n\n"
             "您現在即可查看資產配置圖表。績效圖表會在首次每日快照（美東時間 20:30）後顯示，風險圖表需累積 10 個交易日的資料。\n\n"  # noqa: RUF001
+            "在手機上，您可以把 Portfonia 加入主畫面，像應用程式一樣開啟。登入後，「持倉總覽」頁面會說明加入方法。\n\n"  # noqa: RUF001
             "如果此信箱未確認或無法繼續接收郵件，您可能會失去帳戶存取權限。"  # noqa: RUF001
             "如需協助，請使用此信箱來信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果這不是您的操作，請忽略此郵件，或來信 info@portfonia.com 刪除該帳戶。"  # noqa: RUF001

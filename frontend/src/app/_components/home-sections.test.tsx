@@ -746,6 +746,25 @@ it("927 places the homepage hero link to /llms.txt inside the same row as the tw
   expect(secondary?.parentElement).toBe(primary?.parentElement);
 });
 
+it.each(LOCALES)("943 renders the %s hero install link to #faq and every FAQ item", (locale) => {
+  const { container } = render(
+    <LocaleProvider routeLocale={locale}>
+      <HomeSections />
+    </LocaleProvider>,
+  );
+  const home = catalogs[locale].home;
+  const installLink = container.querySelector('#top a[href="#faq"]');
+  expect(installLink).not.toBeNull();
+  expect(installLink).toHaveTextContent(home.hero.installLink);
+
+  const faq = container.querySelector("#faq");
+  expect(faq).not.toBeNull();
+  for (const item of home.faq.items) {
+    expect(within(faq as HTMLElement).getByText(item.q)).toBeInTheDocument();
+    expect(within(faq as HTMLElement).getByText(item.a)).toBeInTheDocument();
+  }
+});
+
 it("944 links to the localized About page from the homepage footer", () => {
   const { container } = render(<LocaleProvider routeLocale="zh-Hans"><HomeSections /></LocaleProvider>);
   expect(container.querySelector('footer a[href="/zh-Hans/about"]')).toHaveTextContent(catalogs["zh-Hans"].home.footer.about);

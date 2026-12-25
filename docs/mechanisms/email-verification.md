@@ -600,3 +600,4 @@ docstring only, no third gate layer, no behavior change to
 - `create_verification` picks the copy variant (`default`, `account_email_password_set`, `account_email_no_password`) and passes pending signup grant credits in `en`, `zh`, and `zh-Hant`. `delivery_email` and Ops sends remain unchanged.
 - `delivery_email` confirmation never sets a password or posts credits.
 - 2026-12-24 (#938): Updated `agent_body_with_credits` and `agent_body_no_credits` in `en`, `zh`, and `zh-Hant` to state real chart timing (allocation immediately, performance after the 8:30 PM ET daily snapshot, risk after 10 trading days) instead of claiming all charts open on link click.
+- 2026-12-25 (#943): Added a phone home-screen install paragraph to `agent_body_with_credits` and `agent_body_no_credits` in `en`, `zh`, and `zh-Hant`, and added `emailVerification.setPasswordInstallTip` below the password form on `/verify-email`.

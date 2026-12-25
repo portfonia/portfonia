@@ -19,6 +19,7 @@ import { CurrencySwitcher } from "./currency-switcher";
 import { DEFAULT_BASE_CURRENCY, type BaseCurrency } from "./currencies";
 import { ExportPortfolioButtons } from "./export-portfolio-buttons";
 import { FxAsOfBanner } from "./fx-as-of-banner";
+import { InstallHint } from "./install-hint";
 import { NoLivePriceSection } from "./no-live-price-section";
 import { PnlSummaryCard } from "./pnl-summary-card";
 import { RiskPanel } from "./risk-panel";
@@ -174,6 +175,7 @@ export function PortfolioPageBody({
         </div>
       </div>
 
+      <InstallHint />
       <PriceAsOfBanner priceAsOfDate={summary.price_as_of_date} />
       <FxAsOfBanner
         fxRatesAsOf={summary.fx_rates_as_of}

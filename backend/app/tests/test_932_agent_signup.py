@@ -61,6 +61,31 @@ def _agent_token(
     return {"Authorization": "Bearer " + resp.json()["token"]}
 
 
+@pytest.mark.parametrize("credits", ["5.00", "0"])
+def test_943_agent_signup_next_steps_mention_home_screen(
+    credits: str, app_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.routers.auth.create_auth_user", MagicMock(return_value="auth-943"))
+    monkeypatch.setattr(
+        "app.tasks.email_verification_tasks.send_account_email_verification_task.delay",
+        MagicMock(),
+    )
+    monkeypatch.setattr(
+        "app.routers.agent_signup.get_settings",
+        lambda: MagicMock(SIGNUP_GRANT_CREDITS=Decimal(credits)),
+    )
+
+    resp = app_client.post(
+        "/agent/v1/signup", json={"email": "phone@example.com", "terms_accepted": True}
+    )
+
+    assert resp.status_code == 201, resp.text
+    steps = resp.json()["next_steps"]
+    assert len(steps) == 5
+    assert "home screen" in steps[2]
+    assert ("complimentary credits" in steps[2]) is (credits != "0")
+
+
 # Item 1: agent signup returns 201 with a token that can create a holding;
 # password_set false, tos_accepted_at set, zero credits, verification task enqueued.
 def test_932_a1_agent_signup_creates_account_and_token(

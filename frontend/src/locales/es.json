@@ -622,6 +622,13 @@
     "holdingsHeading": "Posiciones",
     "holdingsPnlNote": "El efectivo y los productos de gestión patrimonial muestran «—» en ganancias y pérdidas; no tienen base de costo.",
     "editHoldingsButton": "Editar posiciones",
+    "installHint": {
+      "title": "Agregue Portfonia a su pantalla de inicio",
+      "ios": "iPhone o iPad: abra esta página en Safari, use Compartir y elija Agregar a Inicio.",
+      "android": "Android: abra esta página en Chrome, abra el menú y elija Agregar a la pantalla principal o Instalar app.",
+      "signIn": "Es posible que deba iniciar sesión de nuevo la primera vez que la abra.",
+      "dismiss": "Cerrar"
+    },
     "holdingsEmptyState": "Aún no hay posiciones con precio.",
     "colName": "Nombre",
     "colTicker": "Símbolo",
@@ -796,7 +803,8 @@
       "ctaPrimary": "Comenzar",
       "ctaSecondary": "Ver cómo funciona",
       "agentLead": "¿Usa un agente de IA? Puede crear su cuenta y mantener sus posiciones actualizadas.",
-      "agentLink": "Instrucciones para agentes de IA"
+      "agentLink": "Instrucciones para agentes de IA",
+      "installLink": "Agregue Portfonia a la pantalla de inicio de su teléfono"
     },
     "how": {
       "heading": "Cómo funciona",
@@ -1196,6 +1204,10 @@
         {
           "q": "¿Cuánto cuesta?",
           "a": "Gestionar hasta 30 filas de posiciones mediante su agente de IA o en la web es gratis. Incluye los gráficos de su cartera en la web, además de instantáneas diarias y titulares macroeconómicos para su agente. Los planes de pago comienzan en 0.99 créditos al mes por un resumen semanal, 1.99 por resúmenes lunes / miércoles / viernes, 2.49 por el plan diario Advanced, con el que su agente también puede leer titulares de posiciones y la situación técnica, y 9.99 por Jade, que suma herramientas de riesgo de cartera a todo lo incluido en Advanced. Los créditos se venden en paquetes de US$10 y US$20; consulte Precios. La importación de archivos en la web requiere un plan activo."
+        },
+        {
+          "q": "¿Puedo usarla como una app en mi teléfono?",
+          "a": "Sí, y no hay nada que descargar de una tienda de aplicaciones. En iPhone o iPad, abra Portfonia en Safari, use Compartir y elija Agregar a Inicio. En Android, ábrala en Chrome, abra el menú y elija Agregar a la pantalla principal o Instalar app. Requiere conexión a internet."
         }
       ]
     },
@@ -1272,7 +1284,8 @@
     "setPasswordSubtitle": "Su agente de IA creó esta cuenta para {email}. Elija una contraseña para ver sus gráficos en la web.",
     "setPasswordAgentWarning": "El agente conserva el acceso a esta cuenta y puede leer y cambiar sus posiciones. Si usted no pidió a un agente que hiciera esto, no continúe y escriba a info@portfonia.com. Puede revocar su acceso en cualquier momento en la página Agente de IA.",
     "passwordLabel": "Nueva contraseña",
-    "setPasswordButton": "Confirmar y abrir mis gráficos"
+    "setPasswordButton": "Confirmar y abrir mis gráficos",
+    "setPasswordInstallTip": "¿Está en su teléfono? Después de este paso puede agregar Portfonia a su pantalla de inicio y abrir sus gráficos como una app."
   },
   "unsubscribe": {
     "heading": "Cancelar entrega por correo",

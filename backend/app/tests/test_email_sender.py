@@ -12,7 +12,9 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from types import SimpleNamespace
+from typing import Literal
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -1217,3 +1219,46 @@ def test_send_report_zh_hant_subject_and_unsubscribe_footer(
     assert payload["text"].endswith(copy["text"].format(url=url))
     assert to_traditional(copy["text"]) == copy["text"]
     assert "退訂此信箱" in payload["html"]
+
+
+_INSTALL_AND_TIMING_MARKERS = {
+    "en": ("home screen", "8:30 PM ET"),
+    "zh": ("主屏幕", "20:30"),
+    "zh-Hant": ("主畫面", "20:30"),
+}
+
+
+@pytest.mark.parametrize("grant", [None, Decimal("5.00")])
+@pytest.mark.parametrize("locale", ["en", "zh", "zh-Hant"])
+@patch("app.services.email_sender.get_settings")
+@patch("app.services.email_sender.httpx.Client")
+def test_943_only_agent_verification_email_explains_installation(
+    mock_client_cls: MagicMock, mock_settings: MagicMock, locale: str, grant: Decimal | None
+) -> None:
+    mock_settings.return_value = _mock_settings()
+    post_mock = mock_client_cls.return_value.__enter__.return_value.post
+    post_mock.return_value.json.return_value = {"id": "resend-id-1"}
+    install, timing = _INSTALL_AND_TIMING_MARKERS[locale]
+    copy = _VERIFICATION_EMAIL_COPY[locale]
+
+    def sent(
+        variant: Literal["default", "account_email_password_set", "account_email_no_password"],
+    ) -> str:
+        assert send_verification_email(
+            "a@example.com", "tok-943", locale=locale, variant=variant, grant_credits=grant
+        )
+        return str(post_mock.call_args.kwargs["json"]["text"])
+
+    paragraphs = sent("account_email_no_password").split("\n\n")
+    assert len(paragraphs) == 7
+    assert all(paragraphs)
+    url = paragraphs[2]
+    assert url.endswith("/verify-email?token=tok-943")
+    assert timing in paragraphs[3]
+    assert [i for i, text in enumerate(paragraphs) if install in text] == [4]
+
+    base = copy["body"].format(url=url)
+    credits = copy["credits_sentence"].format(credits="5.00") if grant else ""
+    assert sent("default") == base
+    assert sent("account_email_password_set") == base + credits
+    assert install not in base + credits

@@ -95,6 +95,7 @@ describe("VerifyEmailForm", () => {
     expect(screen.getByRole("heading", { name: copy.setPasswordHeading })).toBeInTheDocument();
     expect(screen.getByText(copy.setPasswordSubtitle.replace("{email}", "agent@example.com"))).toBeInTheDocument();
     expect(screen.getByText(copy.setPasswordAgentWarning)).toBeInTheDocument();
+    expect(screen.getByText(copy.setPasswordInstallTip)).toBeInTheDocument();
     const input = screen.getByLabelText(copy.passwordLabel);
     expect(input).toHaveAttribute("type", "password");
     expect(input).toHaveAttribute("autocomplete", "new-password");
@@ -114,5 +115,6 @@ describe("VerifyEmailForm", () => {
 
     expect(document.querySelector('input[type="password"]')).toBeNull();
     expect(screen.getByRole("button", { name: catalogs.en.emailVerification.confirmButton })).toBeInTheDocument();
+    expect(screen.queryByText(catalogs.en.emailVerification.setPasswordInstallTip)).not.toBeInTheDocument();
   });
 });
