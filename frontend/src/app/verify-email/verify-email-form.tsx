@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { LOCALE_STORAGE_KEY, useLocale } from "@/app/_components/locale-provider";
@@ -24,8 +24,12 @@ const TERMINAL_NON_PENDING_STATUSES = new Set(["expired", "superseded", "undeliv
 export function VerifyEmailForm({ token, status, lang }: Props) {
   const t = useTranslations("emailVerification");
   const { rememberLocale } = useLocale();
+  const langChecked = useRef(false);
 
   useEffect(() => {
+    // Once per mount: rememberLocale changes on every provider render.
+    if (langChecked.current) return;
+    langChecked.current = true;
     let stored: string | null = null;
     try {
       stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);

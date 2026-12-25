@@ -15,7 +15,7 @@ vi.mock("./actions", () => ({ confirmEmailVerification }));
 vi.mock("next/script", () => ({ default: () => null }));
 
 import { catalogs } from "@/locales";
-import { LOCALE_STORAGE_KEY, LocaleProvider } from "@/app/_components/locale-provider";
+import { LOCALE_STORAGE_KEY, LocaleProvider, useLocale } from "@/app/_components/locale-provider";
 import type { VerifyEmailStatus } from "./page";
 import { VerifyEmailForm } from "./verify-email-form";
 
@@ -157,6 +157,32 @@ describe("VerifyEmailForm", () => {
       await screen.findByRole("heading", { name: catalogs.es.emailVerification.heading }),
     ).toBeInTheDocument();
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("es");
+  });
+
+  it("keeps a language chosen on the page when storage is blocked (#950)", async () => {
+    const blocked = () => {
+      throw new Error("storage blocked");
+    };
+    Object.defineProperty(window, "localStorage", {
+      value: { getItem: blocked, setItem: blocked },
+      configurable: true,
+    });
+    function ChooseSpanish() {
+      const { setLocale } = useLocale();
+      return <button onClick={() => setLocale("es")}>choose-es</button>;
+    }
+    const user = userEvent.setup();
+    render(
+      <LocaleProvider routeLocale={null}>
+        <ChooseSpanish />
+        <VerifyEmailForm token="tok-1" status={{ found: true, status: "pending", email: "a@b.com" }} lang="zh" />
+      </LocaleProvider>,
+    );
+    await screen.findByRole("heading", { name: catalogs["zh-Hans"].emailVerification.heading });
+
+    await user.click(screen.getByRole("button", { name: "choose-es" }));
+
+    expect(screen.getByRole("heading", { name: catalogs.es.emailVerification.heading })).toBeInTheDocument();
   });
 
   it("defaults to en and saves nothing when nothing is saved and lang is missing (#950)", () => {

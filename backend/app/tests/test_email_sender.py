@@ -1214,7 +1214,8 @@ def test_send_verification_email_includes_lang_param(
     send_verification_email("a@example.com", "tok-1", locale=locale)
 
     payload = post_mock.call_args.kwargs["json"]
-    assert f"/verify-email?token=tok-1&lang={expected_lang}" in payload["text"]
+    expected_url = f"https://portfonia.com/verify-email?token=tok-1&lang={expected_lang}"
+    assert expected_url in payload["text"].splitlines()
 
 
 @patch(
