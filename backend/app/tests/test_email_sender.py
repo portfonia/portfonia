@@ -1192,6 +1192,31 @@ def test_send_verification_email_returns_none_on_failure(
     assert result is None
 
 
+@pytest.mark.parametrize(
+    ("locale", "expected_lang"),
+    [("zh-Hant", "zh-Hant"), ("fr", "en")],
+)
+@patch("app.services.email_sender.get_settings")
+@patch("app.services.email_sender.httpx.Client")
+def test_send_verification_email_includes_lang_param(
+    mock_client_cls: MagicMock,
+    mock_settings: MagicMock,
+    locale: str,
+    expected_lang: str,
+) -> None:
+    mock_settings.return_value = _mock_settings()
+    mock_resp = MagicMock()
+    mock_resp.raise_for_status.return_value = None
+    mock_resp.json.return_value = {"id": "resend-id-1"}
+    post_mock = mock_client_cls.return_value.__enter__.return_value.post
+    post_mock.return_value = mock_resp
+
+    send_verification_email("a@example.com", "tok-1", locale=locale)
+
+    payload = post_mock.call_args.kwargs["json"]
+    assert f"/verify-email?token=tok-1&lang={expected_lang}" in payload["text"]
+
+
 @patch(
     "app.services.email_sender.recipient_email_with_purpose",
     return_value=("test@example.com", "account_email"),
@@ -1253,7 +1278,7 @@ def test_943_only_agent_verification_email_explains_installation(
     assert len(paragraphs) == 7
     assert all(paragraphs)
     url = paragraphs[2]
-    assert url.endswith("/verify-email?token=tok-943")
+    assert url.endswith(f"/verify-email?token=tok-943&lang={locale}")
     assert timing in paragraphs[3]
     assert [i for i, text in enumerate(paragraphs) if install in text] == [4]
 

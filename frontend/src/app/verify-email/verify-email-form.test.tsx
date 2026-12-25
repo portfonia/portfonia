@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { confirmEmailVerification } = vi.hoisted(() => ({
   confirmEmailVerification: vi.fn(),
@@ -15,14 +15,29 @@ vi.mock("./actions", () => ({ confirmEmailVerification }));
 vi.mock("next/script", () => ({ default: () => null }));
 
 import { catalogs } from "@/locales";
-import { LocaleProvider } from "@/app/_components/locale-provider";
+import { LOCALE_STORAGE_KEY, LocaleProvider } from "@/app/_components/locale-provider";
 import type { VerifyEmailStatus } from "./page";
 import { VerifyEmailForm } from "./verify-email-form";
 
-function renderForm(status: VerifyEmailStatus, token = "tok-1") {
+const originalLocalStorageDescriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+
+function installMemoryStorage(initial?: Record<string, string>) {
+  const store = new Map<string, string>(Object.entries(initial ?? {}));
+  Object.defineProperty(window, "localStorage", {
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+      removeItem: (key: string) => void store.delete(key),
+      clear: () => store.clear(),
+    },
+    configurable: true,
+  });
+}
+
+function renderForm(status: VerifyEmailStatus, token = "tok-1", lang?: string) {
   return render(
     <LocaleProvider routeLocale={null}>
-      <VerifyEmailForm token={token} status={status} />
+      <VerifyEmailForm token={token} status={status} lang={lang} />
     </LocaleProvider>,
   );
 }
@@ -30,6 +45,12 @@ function renderForm(status: VerifyEmailStatus, token = "tok-1") {
 describe("VerifyEmailForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    if (originalLocalStorageDescriptor) {
+      Object.defineProperty(window, "localStorage", originalLocalStorageDescriptor);
+    }
   });
 
   it("shows the invalid/expired message and no form when the token isn't found", () => {
@@ -116,5 +137,35 @@ describe("VerifyEmailForm", () => {
     expect(document.querySelector('input[type="password"]')).toBeNull();
     expect(screen.getByRole("button", { name: catalogs.en.emailVerification.confirmButton })).toBeInTheDocument();
     expect(screen.queryByText(catalogs.en.emailVerification.setPasswordInstallTip)).not.toBeInTheDocument();
+  });
+
+  it("applies and saves zh-Hans when nothing is saved and lang is zh (#950)", async () => {
+    installMemoryStorage();
+    renderForm({ found: true, status: "pending", email: "a@b.com" }, "tok-1", "zh");
+
+    expect(
+      await screen.findByRole("heading", { name: catalogs["zh-Hans"].emailVerification.heading }),
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("zh-Hans");
+  });
+
+  it("keeps saved es locale when lang is en (#950)", async () => {
+    installMemoryStorage({ [LOCALE_STORAGE_KEY]: "es" });
+    renderForm({ found: true, status: "pending", email: "a@b.com" }, "tok-1", "en");
+
+    expect(
+      await screen.findByRole("heading", { name: catalogs.es.emailVerification.heading }),
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("es");
+  });
+
+  it("defaults to en and saves nothing when nothing is saved and lang is missing (#950)", () => {
+    installMemoryStorage();
+    renderForm({ found: true, status: "pending", email: "a@b.com" }, "tok-1");
+
+    expect(
+      screen.getByRole("heading", { name: catalogs.en.emailVerification.heading }),
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
   });
 });

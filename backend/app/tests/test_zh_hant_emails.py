@@ -57,7 +57,7 @@ def test_verification_traditional_copy() -> None:
         payload = post.call_args.kwargs["json"]
         assert payload["subject"] == copy["subject"]
         assert payload["text"] == copy["body"].format(
-            url=f"{get_settings().FRONTEND_URL}/verify-email?token=test-token"
+            url=f"{get_settings().FRONTEND_URL}/verify-email?token=test-token&lang=zh-Hant"
         )
 
 
