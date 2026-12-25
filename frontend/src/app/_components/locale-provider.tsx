@@ -7,7 +7,7 @@ import { NextIntlClientProvider, useTranslations } from "next-intl";
 
 import { catalogs, DEFAULT_LOCALE, isLocale, type Locale, type Messages } from "@/locales";
 
-const STORAGE_KEY = "portfonia:locale";
+export const LOCALE_STORAGE_KEY = "portfonia:locale";
 // Pre-issue-#209 stored value (the old `home-messages.ts` Locale union was
 // "en" | "zh"). Migrate transparently so a browser that already stored "zh"
 // keeps resolving to Simplified Chinese instead of silently falling back to
@@ -28,7 +28,7 @@ export function LocaleProvider({ children, routeLocale }: { children: React.Reac
 
   const restoreStoredLocale = useCallback(() => {
     try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
+      const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
       if (stored === LEGACY_ZH_VALUE) {
 
         setLocaleState("zh-Hans");
@@ -36,7 +36,7 @@ export function LocaleProvider({ children, routeLocale }: { children: React.Reac
         // stored value too, not just the in-memory state — otherwise every
         // future page load re-interprets the same stale "zh" instead of the
         // migration actually completing once.
-        window.localStorage.setItem(STORAGE_KEY, "zh-Hans");
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hans");
       } else if (stored && isLocale(stored)) {
         setLocaleState(stored);
       }
@@ -54,7 +54,7 @@ export function LocaleProvider({ children, routeLocale }: { children: React.Reac
       return;
     }
     try {
-      window.localStorage.setItem(STORAGE_KEY, initial);
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, initial);
     } catch {
       // URL locale remains authoritative when storage is unavailable.
     }
@@ -83,7 +83,7 @@ export function LocaleProvider({ children, routeLocale }: { children: React.Reac
   function rememberLocale(next: Locale) {
     setLocaleState(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, next);
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
     } catch {
       // Persistence best-effort only — the toggle still works for this
       // session even if it can't be saved.

@@ -778,10 +778,9 @@ def send_verification_email(
     docstring for why the ordering changed from an earlier version).
     """
     settings = get_settings()
-    verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token}"
-    copy = _VERIFICATION_EMAIL_COPY.get(
-        locale, _VERIFICATION_EMAIL_COPY[_DEFAULT_VERIFICATION_EMAIL_LOCALE]
-    )
+    lang = locale if locale in _VERIFICATION_EMAIL_COPY else _DEFAULT_VERIFICATION_EMAIL_LOCALE
+    verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token}&lang={lang}"
+    copy = _VERIFICATION_EMAIL_COPY[lang]
     has_credits = grant_credits is not None and grant_credits > 0
     credits_str = f"{grant_credits:.2f}" if has_credits else ""
     if variant == "account_email_no_password":

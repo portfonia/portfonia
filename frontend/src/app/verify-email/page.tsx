@@ -41,16 +41,17 @@ async function fetchStatus(token: string): Promise<VerifyEmailStatus> {
 export default async function VerifyEmailPage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string; lang?: string | string[] }>;
 }) {
-  const { token } = await searchParams;
+  const { token, lang: rawLang } = await searchParams;
+  const lang = typeof rawLang === "string" ? rawLang : undefined;
   const status = token
     ? await fetchStatus(token)
     : { found: false, status: null, email: null, needs_password: false };
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-4 px-6 py-10">
-      <VerifyEmailForm token={token ?? ""} status={status} />
+      <VerifyEmailForm token={token ?? ""} status={status} lang={lang} />
     </main>
   );
 }

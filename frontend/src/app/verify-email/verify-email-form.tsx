@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
+import { LOCALE_STORAGE_KEY, useLocale } from "@/app/_components/locale-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AltchaWidget } from "./_components/altcha-widget";
@@ -12,6 +13,7 @@ import type { VerifyEmailStatus } from "./page";
 interface Props {
   token: string;
   status: VerifyEmailStatus;
+  lang?: string;
 }
 
 // Statuses that mean "there is nothing left to confirm" — same generic
@@ -19,8 +21,27 @@ interface Props {
 // distinguish expired from already-used from tampered).
 const TERMINAL_NON_PENDING_STATUSES = new Set(["expired", "superseded", "undeliverable"]);
 
-export function VerifyEmailForm({ token, status }: Props) {
+export function VerifyEmailForm({ token, status, lang }: Props) {
   const t = useTranslations("emailVerification");
+  const { rememberLocale } = useLocale();
+  const langChecked = useRef(false);
+
+  useEffect(() => {
+    // Once per mount: rememberLocale changes on every provider render.
+    if (langChecked.current) return;
+    langChecked.current = true;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    } catch {
+      // Storage unavailable — treat as no saved language.
+    }
+    if (!stored && lang === "zh") {
+      rememberLocale("zh-Hans");
+    } else if (!stored && lang === "zh-Hant") {
+      rememberLocale("zh-Hant");
+    }
+  }, [lang, rememberLocale]);
 
   const [state, formAction, pending] = useActionState<
     ConfirmEmailVerificationState | undefined,
