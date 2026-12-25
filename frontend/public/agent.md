@@ -46,7 +46,11 @@ fields are rejected.
 
 - `email`: account email address (normalized to lowercase and stripped).
 - `terms_accepted`: must be `true`.
-- `locale`: optional `"en"`, `"zh"` or `"zh-Hant"`, defaulting to `"en"`.
+- `locale`: optional `"en"`, `"zh"` (Simplified Chinese) or `"zh-Hant"` (Traditional
+  Chinese), defaulting to `"en"`. Send the language you are using with the user, and
+  `"en"` for any other language; other values return 422. It sets the language of the
+  user's emails and briefings. The user can change it later under Report language at
+  `https://portfonia.com/profile`.
 
 Response 201 (`Cache-Control: no-store`):
 
