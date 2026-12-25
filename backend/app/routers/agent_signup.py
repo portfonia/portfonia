@@ -50,15 +50,21 @@ def _next_steps() -> list[str]:
     if credits > 0:
         step_3 = (
             "Tell the user to open the email we sent to this address. "
-            "The link confirms the address, lets them choose a password, "
-            f"opens their portfolio charts and adds {credits:.2f} complimentary credits."
+            "The link confirms the address, lets them choose a password "
+            f"and adds {credits:.2f} complimentary credits."
         )
     else:
         step_3 = (
             "Tell the user to open the email we sent to this address. "
-            "The link confirms the address, lets them choose a password "
-            "and opens their portfolio charts."
+            "The link confirms the address and lets them choose a password."
         )
+    step_3 += (
+        " Allocation charts are available right away, performance charts after the "
+        "first daily snapshot (8:30 PM ET), and risk charts once 10 trading days of "
+        "data are available. Setting report preferences at "
+        "https://portfonia.com/questionnaire is optional and adds personalized Risk "
+        "and Deviation. The user answers it; do not answer for them."
+    )
     return [
         "Save this token now where your later sessions can read it. "
         "It is shown once. Do not repeat it in the conversation.",

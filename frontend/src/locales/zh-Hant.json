@@ -594,7 +594,9 @@
       "sampleDisclosurePortfolio": "組合 {start}–{end}：{count} 個有效收益 · ×√252 · {currency} · 近似 TWR",
       "sampleDisclosureBenchmark": "{benchmark} {start}–{end}：{count} 個有效收益",
       "manualShare": "手動估值佔比：{share}",
-      "footnote": "歷史波動衡量日收益的起伏；Performance 頁面的 Growth of tracked value vs. benchmarks 展示累計增長。兩者是不同指標，不能互相替代。歷史統計不預測未來結果。"
+      "footnote": "歷史波動衡量日收益的起伏；Performance 頁面的 Growth of tracked value vs. benchmarks 展示累計增長。兩者是不同指標，不能互相替代。歷史統計不預測未來結果。",
+      "questionnairePrompt": "查看 Risk 和偏離度前，請先填妥報告偏好。",
+      "questionnaireLink": "開啟問卷"
     },
     "pageTitle": "持倉總覽",
     "currencyLabel": "基準貨幣",

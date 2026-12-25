@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 
@@ -262,6 +263,12 @@ export function RiskPanel({ baseCurrency }: { baseCurrency: string }) {
               <p className="mt-4 text-xs text-muted-foreground">{t("deviationSubline")}</p>
             </ExplanationCell>
           </div>
+          {(data.risk.status === "no_questionnaire" || data.deviation.status === "no_questionnaire") && (
+            <p className="text-sm text-muted-foreground">
+              {t("questionnairePrompt")}{" "}
+              <Link href="/questionnaire" className="underline">{t("questionnaireLink")}</Link>
+            </p>
+          )}
         </>}
         <section className="min-w-0 border-t border-border pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

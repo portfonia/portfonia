@@ -178,3 +178,31 @@ it("places three segment labels in equal grid columns", () => {
   }
   expect(row).toHaveStyle({ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" });
 });
+
+it("links to the questionnaire outside cell buttons when both Risk and Deviation are no_questionnaire", async () => {
+  getPortfolioRisk.mockResolvedValue({ ...data, risk: { status: "no_questionnaire", label: null }, deviation: { status: "no_questionnaire", delta: null } });
+  const { container } = render(<LocaleProvider routeLocale={null}><RiskPanel baseCurrency="USD" /></LocaleProvider>);
+  await screen.findByRole("button", { name: /^Risk:/ });
+  const links = container.querySelectorAll('a[href="/questionnaire"]');
+  expect(links).toHaveLength(1);
+  expect(links[0].closest("button")).toBeNull();
+});
+
+it("links to the questionnaire once when only Deviation is no_questionnaire", async () => {
+  getPortfolioRisk.mockResolvedValue({ ...data, risk: { status: "ok", label: "within" }, deviation: { status: "no_questionnaire", delta: null } });
+  const { container } = render(<LocaleProvider routeLocale={null}><RiskPanel baseCurrency="USD" /></LocaleProvider>);
+  await screen.findByRole("button", { name: /^Risk:/ });
+  const links = container.querySelectorAll('a[href="/questionnaire"]');
+  expect(links).toHaveLength(1);
+  expect(links[0].closest("button")).toBeNull();
+});
+
+it.each([
+  [{ status: "ok" as const, label: "caution" as const }, { status: "ok" as const, delta: 1 }],
+  [{ status: "insufficient_sample" as const, label: null }, { status: "ok" as const, delta: 1 }],
+])("omits the questionnaire link when Risk is %o and Deviation is %o", async (risk, deviation) => {
+  getPortfolioRisk.mockResolvedValue({ ...data, risk, deviation });
+  const { container } = render(<LocaleProvider routeLocale={null}><RiskPanel baseCurrency="USD" /></LocaleProvider>);
+  await screen.findByRole("button", { name: /^Risk:/ });
+  expect(container.querySelectorAll('a[href="/questionnaire"]')).toHaveLength(0);
+});

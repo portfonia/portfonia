@@ -594,7 +594,9 @@
       "sampleDisclosurePortfolio": "Portfolio {start}–{end}: {count} valid returns · ×√252 · {currency} · approximate TWR",
       "sampleDisclosureBenchmark": "{benchmark} {start}–{end}: {count} valid returns",
       "manualShare": "Manual valuation share: {share}",
-      "footnote": "Historical volatility measures fluctuation in daily returns. The Performance page’s Growth of tracked value vs. benchmarks shows cumulative growth; these are different metrics and cannot substitute for each other. Historical statistics do not predict future results."
+      "footnote": "Historical volatility measures fluctuation in daily returns. The Performance page’s Growth of tracked value vs. benchmarks shows cumulative growth; these are different metrics and cannot substitute for each other. Historical statistics do not predict future results.",
+      "questionnairePrompt": "Risk and Deviation need your report preferences.",
+      "questionnaireLink": "Go to the questionnaire"
     },
     "pageTitle": "Portfolio Overview",
     "currencyLabel": "Base currency",

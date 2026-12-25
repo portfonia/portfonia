@@ -594,7 +594,9 @@
       "sampleDisclosurePortfolio": "Cartera {start}–{end}: {count} rendimientos válidos · ×√252 · {currency} · TWR aproximado",
       "sampleDisclosureBenchmark": "{benchmark} {start}–{end}: {count} rendimientos válidos",
       "manualShare": "Proporción de valoración manual: {share}",
-      "footnote": "La volatilidad histórica mide la fluctuación de los rendimientos diarios. El crecimiento del valor registrado frente a índices en Rendimiento muestra crecimiento acumulado; son métricas diferentes y no se sustituyen entre sí. Las estadísticas históricas no predicen resultados futuros."
+      "footnote": "La volatilidad histórica mide la fluctuación de los rendimientos diarios. El crecimiento del valor registrado frente a índices en Rendimiento muestra crecimiento acumulado; son métricas diferentes y no se sustituyen entre sí. Las estadísticas históricas no predicen resultados futuros.",
+      "questionnairePrompt": "Riesgo y Desviación requieren sus preferencias de informes.",
+      "questionnaireLink": "Ir al cuestionario"
     },
     "pageTitle": "Resumen de cartera",
     "currencyLabel": "Moneda base",
