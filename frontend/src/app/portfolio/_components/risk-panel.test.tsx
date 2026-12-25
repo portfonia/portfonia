@@ -182,7 +182,7 @@ it("places three segment labels in equal grid columns", () => {
 it("links to the questionnaire outside cell buttons when both Risk and Deviation are no_questionnaire", async () => {
   getPortfolioRisk.mockResolvedValue({ ...data, risk: { status: "no_questionnaire", label: null }, deviation: { status: "no_questionnaire", delta: null } });
   const { container } = render(<LocaleProvider routeLocale={null}><RiskPanel baseCurrency="USD" /></LocaleProvider>);
-  await screen.findByRole("button", { name: /^Risk:/ });
+  await screen.findByRole("button", { name: new RegExp(`^${catalogs.en.portfolio.riskPanel.risk}:`) });
   const links = container.querySelectorAll('a[href="/questionnaire"]');
   expect(links).toHaveLength(1);
   expect(links[0].closest("button")).toBeNull();
@@ -191,7 +191,7 @@ it("links to the questionnaire outside cell buttons when both Risk and Deviation
 it("links to the questionnaire once when only Deviation is no_questionnaire", async () => {
   getPortfolioRisk.mockResolvedValue({ ...data, risk: { status: "ok", label: "within" }, deviation: { status: "no_questionnaire", delta: null } });
   const { container } = render(<LocaleProvider routeLocale={null}><RiskPanel baseCurrency="USD" /></LocaleProvider>);
-  await screen.findByRole("button", { name: /^Risk:/ });
+  await screen.findByRole("button", { name: new RegExp(`^${catalogs.en.portfolio.riskPanel.risk}:`) });
   const links = container.querySelectorAll('a[href="/questionnaire"]');
   expect(links).toHaveLength(1);
   expect(links[0].closest("button")).toBeNull();
@@ -203,6 +203,6 @@ it.each([
 ])("omits the questionnaire link when Risk is %o and Deviation is %o", async (risk, deviation) => {
   getPortfolioRisk.mockResolvedValue({ ...data, risk, deviation });
   const { container } = render(<LocaleProvider routeLocale={null}><RiskPanel baseCurrency="USD" /></LocaleProvider>);
-  await screen.findByRole("button", { name: /^Risk:/ });
+  await screen.findByRole("button", { name: new RegExp(`^${catalogs.en.portfolio.riskPanel.risk}:`) });
   expect(container.querySelectorAll('a[href="/questionnaire"]')).toHaveLength(0);
 });
