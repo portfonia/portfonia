@@ -594,7 +594,9 @@
       "sampleDisclosurePortfolio": "组合 {start}–{end}：{count} 个有效收益 · ×√252 · {currency} · 近似 TWR",
       "sampleDisclosureBenchmark": "{benchmark} {start}–{end}：{count} 个有效收益",
       "manualShare": "手动估值占比：{share}",
-      "footnote": "历史波动衡量日收益的起伏；Performance 页的 Growth of tracked value vs. benchmarks 展示累计增长。两者是不同指标，不能互相替代。历史统计不预测未来结果。"
+      "footnote": "历史波动衡量日收益的起伏；Performance 页的 Growth of tracked value vs. benchmarks 展示累计增长。两者是不同指标，不能互相替代。历史统计不预测未来结果。",
+      "questionnairePrompt": "查看 Risk 和偏离度需要先填写报告偏好。",
+      "questionnaireLink": "前往问卷"
     },
     "pageTitle": "持仓总览",
     "currencyLabel": "基准货币",

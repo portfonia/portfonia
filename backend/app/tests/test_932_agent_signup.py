@@ -99,6 +99,7 @@ def test_932_a1_agent_signup_creates_account_and_token(
         "account": "https://portfonia.com/profile",
     }
     assert len(body["next_steps"]) == 5
+    assert "https://portfonia.com/questionnaire" in body["next_steps"][2]
 
     user = db_session.scalar(select(User).where(User.email == "agentuser@example.com"))
     assert user is not None

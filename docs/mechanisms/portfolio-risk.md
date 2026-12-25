@@ -45,3 +45,4 @@ Keep this coupling in mind:
 The homepage copy is i18n-keyed under `home.productPreviews` (`riskHeading`, `riskBody`, `riskCtaHeading`, `riskCtaBody`).
 
 `risk_thresholds` and `risk_answers_valid` are shared with Jade tail risk (issue #718); Overview Risk output and warning behavior are unchanged.
+- 2026-12-24 (#938): Added a plain prompt and `/questionnaire` link directly below the three-cell grid in `risk-panel.tsx` whenever `risk.status` or `deviation.status` is `no_questionnaire` (`portfolio.riskPanel.questionnairePrompt` / `questionnaireLink`).

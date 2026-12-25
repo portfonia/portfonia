@@ -669,9 +669,11 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
         "agent_body_with_credits": (
             "An AI agent acting for you created a Portfonia account for this email address.\n\n"
             "Open the link below to confirm the address and choose a password. "
-            "You can then see your allocation, performance and risk charts, "
-            "and {credits} complimentary credits are added to your account:\n\n"
+            "{credits} complimentary credits are then added to your account:\n\n"
             "{url}\n\n"
+            "You can see your allocation charts right away. Performance charts appear "
+            "after the first daily snapshot (8:30 PM ET), and risk charts once 10 trading "
+            "days of data are available.\n\n"
             "If this address is not confirmed or stops receiving mail, you may lose access "
             "to the account. If you need help, write to info@portfonia.com from this address.\n\n"
             "If you did not ask for this, ignore this email, or write to info@portfonia.com "
@@ -679,9 +681,11 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
         ),
         "agent_body_no_credits": (
             "An AI agent acting for you created a Portfonia account for this email address.\n\n"
-            "Open the link below to confirm the address and choose a password. "
-            "You can then see your allocation, performance and risk charts:\n\n"
+            "Open the link below to confirm the address and choose a password:\n\n"
             "{url}\n\n"
+            "You can see your allocation charts right away. Performance charts appear "
+            "after the first daily snapshot (8:30 PM ET), and risk charts once 10 trading "
+            "days of data are available.\n\n"
             "If this address is not confirmed or stops receiving mail, you may lose access "
             "to the account. If you need help, write to info@portfonia.com from this address.\n\n"
             "If you did not ask for this, ignore this email, or write to info@portfonia.com "
@@ -699,17 +703,18 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
         "agent_subject": "你的 Portfonia 图表已准备好",
         "agent_body_with_credits": (
             "受你委托的 AI 智能体为此邮箱地址创建了 Portfonia 账户。\n\n"
-            "点击下面的链接确认邮箱并设置密码。完成后即可查看资产配置、业绩和风险图表，"  # noqa: RUF001
-            "同时 {credits} 个赠送的 credits 将发放到你的账户：\n\n"  # noqa: RUF001
+            "点击下面的链接确认邮箱并设置密码，{credits} 个赠送的 credits 将随后发放到你的账户：\n\n"  # noqa: RUF001
             "{url}\n\n"
+            "资产配置图表现在就能查看。业绩图表在首次每日快照（美东时间 20:30）后显示，风险图表需积累 10 个交易日的数据。\n\n"  # noqa: RUF001
             "如果此邮箱未确认或无法继续接收邮件，你可能会失去账户访问权限。"  # noqa: RUF001
             "如需帮助，请使用此邮箱致信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果这不是你的操作，请忽略此邮件，或致信 info@portfonia.com 删除该账户。"  # noqa: RUF001
         ),
         "agent_body_no_credits": (
             "受你委托的 AI 智能体为此邮箱地址创建了 Portfonia 账户。\n\n"
-            "点击下面的链接确认邮箱并设置密码。完成后即可查看资产配置、业绩和风险图表：\n\n"  # noqa: RUF001
+            "点击下面的链接确认邮箱并设置密码：\n\n"  # noqa: RUF001
             "{url}\n\n"
+            "资产配置图表现在就能查看。业绩图表在首次每日快照（美东时间 20:30）后显示，风险图表需积累 10 个交易日的数据。\n\n"  # noqa: RUF001
             "如果此邮箱未确认或无法继续接收邮件，你可能会失去账户访问权限。"  # noqa: RUF001
             "如需帮助，请使用此邮箱致信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果这不是你的操作，请忽略此邮件，或致信 info@portfonia.com 删除该账户。"  # noqa: RUF001
@@ -726,17 +731,18 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
         "agent_subject": "您的 Portfonia 圖表已準備就緒",
         "agent_body_with_credits": (
             "受您委託的 AI 智能體為此電子郵件地址建立了 Portfonia 帳戶。\n\n"
-            "點擊下方連結確認信箱並設定密碼。完成後即可查看資產配置、績效和風險圖表，"  # noqa: RUF001
-            "同時 {credits} 個贈送的 credits 將發放至您的帳戶：\n\n"  # noqa: RUF001
+            "點擊下方連結確認信箱並設定密碼，{credits} 個贈送的 credits 將隨後發放至您的帳戶：\n\n"  # noqa: RUF001
             "{url}\n\n"
+            "您現在即可查看資產配置圖表。績效圖表會在首次每日快照（美東時間 20:30）後顯示，風險圖表需累積 10 個交易日的資料。\n\n"  # noqa: RUF001
             "如果此信箱未確認或無法繼續接收郵件，您可能會失去帳戶存取權限。"  # noqa: RUF001
             "如需協助，請使用此信箱來信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果這不是您的操作，請忽略此郵件，或來信 info@portfonia.com 刪除該帳戶。"  # noqa: RUF001
         ),
         "agent_body_no_credits": (
             "受您委託的 AI 智能體為此電子郵件地址建立了 Portfonia 帳戶。\n\n"
-            "點擊下方連結確認信箱並設定密碼。完成後即可查看資產配置、績效和風險圖表：\n\n"  # noqa: RUF001
+            "點擊下方連結確認信箱並設定密碼：\n\n"  # noqa: RUF001
             "{url}\n\n"
+            "您現在即可查看資產配置圖表。績效圖表會在首次每日快照（美東時間 20:30）後顯示，風險圖表需累積 10 個交易日的資料。\n\n"  # noqa: RUF001
             "如果此信箱未確認或無法繼續接收郵件，您可能會失去帳戶存取權限。"  # noqa: RUF001
             "如需協助，請使用此信箱來信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果這不是您的操作，請忽略此郵件，或來信 info@portfonia.com 刪除該帳戶。"  # noqa: RUF001
