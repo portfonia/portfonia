@@ -1195,7 +1195,7 @@
         },
         {
           "q": "What does it cost?",
-          "a": "Managing up to 30 holding rows through your AI agent or on the web is free. That includes portfolio charts on the web, and daily snapshots and macro headline titles for your agent. Paid plans start at 0.99 credits per month for a weekly briefing, 1.99 for Monday / Wednesday / Friday briefings, 2.49 for the Advanced Daily plan with technical position and holding-related headlines for your agent, and 9.99 for Jade, which adds portfolio risk tools to everything in the Advanced plan. Credits are sold in US$10 and US$20 packs — see Pricing. File import on the web requires an active plan."
+          "a": "Managing up to 30 holding rows through your AI agent or on the web is free. That includes portfolio charts on the web, and daily snapshots and macro headline titles for your agent. Paid plans start at 0.99 credits per month for a weekly briefing, 1.99 for Monday / Wednesday / Friday briefings, 2.49 for the Advanced Daily plan, which also lets your agent read holding-related headlines and technical position, and 9.99 for Jade, which adds portfolio risk tools to everything in the Advanced plan. Credits are sold in US$10 and US$20 packs — see Pricing. File import on the web requires an active plan."
         }
       ]
     },
@@ -1897,7 +1897,7 @@
         "heading": "What is free and what paid plans add",
         "body": [
           "Without a subscription, you can manage up to 30 holding rows through your AI agent or on the web and see your portfolio charts: allocation, performance against benchmarks, and historical volatility and risk. Your agent can also read daily snapshots and macro headline titles.",
-          "Every paid plan adds scheduled briefings and file import (CSV, Excel, Markdown or plain text). Advanced adds technical position and holding-related headlines for your agent. Jade adds portfolio risk tools. The Pricing page lists current plans and prices."
+          "Every paid plan adds scheduled briefings and file import (CSV, Excel, Markdown or plain text). On Advanced, your agent can also read holding-related headlines and technical position. Jade adds portfolio risk tools. The Pricing page lists current plans and prices."
         ]
       },
       {

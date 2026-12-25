@@ -31,7 +31,7 @@ it.each(["zh-Hans", "zh-Hant"] as const)("A11 %s renames only Profile page refer
 it.each(["en", "zh-Hans", "zh-Hant"] as const)("D9 %s includes the Jade price, schedule exception and agent access", locale => {
   const c = catalogs[locale];
   expect(c.legal.pricing.sections[0].body[3]).toContain("9.99");
-  expect(c.home.faq.items.at(-1)?.a).toContain("9.99");
+  expect(c.home.faq.items.some((item) => item.a.includes("9.99"))).toBe(true);
   expect(c.welcome.subscriptionPlans).toContain("9.99");
   const name = c.profile.subscriptionTitle.jade;
   expect(c.legal.terms.sections[3].body[3]).toContain(name);

@@ -1195,7 +1195,7 @@
         },
         {
           "q": "¿Cuánto cuesta?",
-          "a": "Gestionar hasta 30 filas de posiciones mediante su agente de IA o en la web es gratis. Incluye los gráficos de su cartera en la web, además de instantáneas diarias y titulares macroeconómicos para su agente. Los planes de pago comienzan en 0.99 créditos al mes por un resumen semanal, 1.99 por resúmenes lunes / miércoles / viernes, 2.49 por el plan diario Advanced con situación técnica y titulares de posiciones para su agente, y 9.99 por Jade, que suma herramientas de riesgo de cartera a todo lo incluido en Advanced. Los créditos se venden en paquetes de US$10 y US$20; consulte Precios. La importación de archivos en la web requiere un plan activo."
+          "a": "Gestionar hasta 30 filas de posiciones mediante su agente de IA o en la web es gratis. Incluye los gráficos de su cartera en la web, además de instantáneas diarias y titulares macroeconómicos para su agente. Los planes de pago comienzan en 0.99 créditos al mes por un resumen semanal, 1.99 por resúmenes lunes / miércoles / viernes, 2.49 por el plan diario Advanced, con el que su agente también puede leer titulares de posiciones y la situación técnica, y 9.99 por Jade, que suma herramientas de riesgo de cartera a todo lo incluido en Advanced. Los créditos se venden en paquetes de US$10 y US$20; consulte Precios. La importación de archivos en la web requiere un plan activo."
         }
       ]
     },
@@ -1794,7 +1794,7 @@
       },
       "home": {
         "title": "Portfonia — Posiciones en varios corredores, noticias y riesgo",
-        "description": "Registre posiciones de varios corredores y mercados con su agente de IA o en la web. Gratis hasta 30 filas; los planes de pago suman resúmenes y riesgo."
+        "description": "Registre posiciones de varios corredores con su agente de IA o en la web. Gratis hasta 30 filas; los planes de pago suman resúmenes y herramientas de riesgo."
       },
       "about": {
         "title": "Acerca de Portfonia",
@@ -1897,7 +1897,7 @@
         "heading": "Qué es gratis y qué agregan los planes de pago",
         "body": [
           "Sin suscripción, puede gestionar hasta 30 filas de posiciones mediante su agente de IA o en la web y consultar los gráficos de su cartera: distribución, rendimiento frente a índices, y volatilidad y riesgo históricos. Su agente también puede leer instantáneas diarias y titulares macroeconómicos.",
-          "Todos los planes de pago agregan resúmenes programados e importación de archivos (CSV, Excel, Markdown o texto sin formato). Advanced agrega la situación técnica y titulares relacionados con sus posiciones para su agente. Jade agrega herramientas de riesgo de cartera. La página de Precios muestra los planes y precios vigentes."
+          "Todos los planes de pago agregan resúmenes programados e importación de archivos (CSV, Excel, Markdown o texto sin formato). Con Advanced, su agente también puede leer titulares relacionados con sus posiciones y la situación técnica. Jade agrega herramientas de riesgo de cartera. La página de Precios muestra los planes y precios vigentes."
         ]
       },
       {

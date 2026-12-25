@@ -128,8 +128,10 @@ describe("HoldingsManager", () => {
     ).toBeTruthy();
   });
 
-  it("944 the agent card links keep the page language", () => {
-    render(<LocaleProvider routeLocale="zh-Hans"><HoldingsManager initialHoldings={[]} mode="normal" /></LocaleProvider>);
+  it("944 the agent card links keep the stored language", () => {
+    withLocaleStorage("zh-Hans");
+    renderManager("normal");
+    withLocaleStorage();
     const copy = catalogs["zh-Hans"].holdings;
     expect(screen.getByRole("link", { name: copy.agentCardCreate })).toHaveAttribute("href", "/zh-Hans/agent");
     expect(screen.getByRole("link", { name: copy.agentCardGuide })).toHaveAttribute("href", "/zh-Hans/agent/guide");
