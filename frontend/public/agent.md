@@ -835,7 +835,7 @@ attempt to bypass account limits by switching tokens.
 | 403 | Required subscription missing (`subscription_required`): Advanced or Jade for technical position; Jade for Jade results. A subscription or holdings write with a read-only token returns structured `holdings_write_required`. |
 | 409 | Agent signup address may already exist (`email_unavailable`); subscription errors (`jade_managed`, etc.); or holdings conflicts (`version_conflict`, `idempotency_conflict`, `holding_limit`, `last_holding_requires_ui`). |
 | 422 | Missing or invalid parameters, including dates, ranges or Jade scenario. |
-| 429 | Request limit, burst lock or scheduled quiet window (`too many attempts, try again later`); includes positive `Retry-After` seconds. |
+| 429 | Request limit or burst lock (`too many attempts, try again later`), or scheduled quiet window (`paused for a scheduled system job, not because of your requests; retry after the number of seconds in Retry-After`); includes positive `Retry-After` seconds. |
 | 503 | Rate-limit protection is unavailable; access fails closed (`temporarily unavailable`). |
 
 At most five active tokens are allowed. A token unused for 60 days expires

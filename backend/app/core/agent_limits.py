@@ -15,6 +15,11 @@ from app.core.rate_limit import (
 from app.core.timezones import ET
 from app.tasks import API_QUIET_BEAT_ENTRIES, celery_app
 
+QUIET_WINDOW_DETAIL = (
+    "paused for a scheduled system job, not because of your requests; "
+    "retry after the number of seconds in Retry-After"
+)
+
 
 def quiet_retry_after(now: datetime) -> int | None:
     store = get_backend()
@@ -37,8 +42,8 @@ def quiet_retry_after(now: datetime) -> int | None:
     return None
 
 
-def _refuse(seconds: int) -> None:
-    raise HTTPException(429, RATE_LIMIT_DETAIL, headers={"Retry-After": str(max(1, seconds))})
+def _refuse(seconds: int, detail: str = RATE_LIMIT_DETAIL) -> None:
+    raise HTTPException(429, detail, headers={"Retry-After": str(max(1, seconds))})
 
 
 # Future single-row holdings writes. Whole-book GET/PUT and validate stay on
@@ -56,7 +61,7 @@ def enforce_agent_limits(user_id: str, method: str, route: str, now: datetime) -
     try:
         quiet = quiet_retry_after(now)
         if quiet is not None:
-            _refuse(quiet)
+            _refuse(quiet, QUIET_WINDOW_DETAIL)
         locked = store.ttl(f"agent:lock:{user_id}")
         if locked > 0:
             _refuse(locked)

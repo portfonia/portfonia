@@ -261,6 +261,7 @@ def test_acceptance_08_quiet_window(
     key: str | None,
     retry: str | None,
 ) -> None:
+    from app.core.agent_limits import QUIET_WINDOW_DETAIL
     from app.core.rate_limit import get_backend
 
     clock[0] = NOW.replace(hour=hour, minute=minute, second=second)
@@ -270,6 +271,7 @@ def test_acceptance_08_quiet_window(
     assert response.status_code == (429 if retry else 200)
     if retry:
         assert response.headers["Retry-After"] == retry
+        assert response.json()["detail"] == QUIET_WINDOW_DETAIL
 
 
 def test_agent_redis_failure_closed(app_client: TestClient, advanced: dict[str, object]) -> None:

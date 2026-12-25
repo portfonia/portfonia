@@ -20,7 +20,12 @@ from alembic import command
 from app.core.agent_limits import enforce_agent_limits
 from app.core.config import get_settings
 from app.core.database import SessionLocal
-from app.core.rate_limit import InMemoryBackend, RateLimitUnavailable, get_backend
+from app.core.rate_limit import (
+    RATE_LIMIT_DETAIL,
+    InMemoryBackend,
+    RateLimitUnavailable,
+    get_backend,
+)
 from app.core.timezones import ET
 from app.models.account import Account
 from app.models.api_token import ApiToken
@@ -331,11 +336,13 @@ def test_single_row_limits_are_separate_from_existing_reads() -> None:
     with pytest.raises(HTTPException) as locked:
         enforce_agent_limits(minute_user, "POST", "/agent/v1/holdings", NOW)
     assert locked.value.status_code == 429
+    assert locked.value.detail == RATE_LIMIT_DETAIL
     assert locked.value.headers is not None
     assert locked.value.headers["Retry-After"] == "900"
     with pytest.raises(HTTPException) as blocked:
         enforce_agent_limits(minute_user, "GET", "/agent/v1/snapshots", NOW)
     assert blocked.value.status_code == 429
+    assert blocked.value.detail == RATE_LIMIT_DETAIL
 
     hour_user = "hour-user"
     for batch in (30, 30, 30, 10):
@@ -355,6 +362,7 @@ def test_single_row_limits_are_separate_from_existing_reads() -> None:
     with pytest.raises(HTTPException) as whole:
         enforce_agent_limits(whole_user, "PUT", "/agent/v1/holdings", NOW)
     assert whole.value.status_code == 429
+    assert whole.value.detail == RATE_LIMIT_DETAIL
     assert whole.value.headers is not None
     assert whole.value.headers["Retry-After"] == "900"
 
