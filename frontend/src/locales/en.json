@@ -787,7 +787,7 @@
   },
   "home": {
     "hero": {
-      "eyebrow": "Limited public service",
+      "eyebrow": "Open for sign-up",
       "titleLine1": "What's worth noticing",
       "titleAccent": "in your holdings.",
       "tagline": "Holdings-relevant depth and breadth — with you through the cycle, as lasting judgment compounds.",
@@ -1162,7 +1162,7 @@
       "body": "Portfonia is a software tool, not an advisory service. The boundary is enforced in code at the template and prompt layer — not left to the model's judgment.",
       "items": [
         "No buy / sell / hold / reduce / increase / target-price language. Ever.",
-        "No trade execution, no broker integrations beyond ingest-only.",
+        "No trade execution and no connection to your broker accounts.",
         "No tax or capital-gains computation, no P&L from trade history.",
         "No options, futures, or derivatives.",
         "No threshold price alerts — every broker app already does that.",
@@ -1182,20 +1182,29 @@
           "a": "Yes. Your holdings are encrypted field by field in our database, and so is the data derived from them: reports, daily portfolio snapshots, parsed uploads and change history. AI calls deny training-data collection, and each call carries only what that report needs, never your whole portfolio."
         },
         {
+          "q": "Do I need to share a broker login?",
+          "a": "No. Portfonia never asks for a broker login and has no connection to your accounts. You tell it what you own through your AI agent or on the web, or import a file with a paid plan."
+        },
+        {
+          "q": "Can ChatGPT or another AI assistant keep my holdings up to date?",
+          "a": "Yes, if it can send web API requests and keep an access token between conversations. Tell it what you own or traded; it can create your account and update your holdings. Otherwise, you can enter holdings on the web yourself."
+        },
+        {
           "q": "Which markets and holdings does it support?",
           "a": "US, UK, European, Japanese and Korean equities, Hong Kong equities, A-shares, Chinese public funds, cash and FX."
         },
         {
           "q": "What does it cost?",
-          "a": "Plans start at 0.99 credits per month for a weekly briefing, 1.99 for Monday / Wednesday / Friday briefings, and 2.49 for the Advanced Daily plan with Agent holding-related headlines and technical position, and 9.99 for Jade, which adds portfolio risk tools to everything in the Advanced plan. Credits are sold in US$10 and US$20 packs — see Pricing. Without a subscription, your AI agent can manage up to 30 holding rows using a holdings-write token, read daily snapshots and read macro headline titles. File import on the web requires an active plan."
+          "a": "Managing up to 30 holding rows through your AI agent or on the web is free. That includes portfolio charts on the web, and daily snapshots and macro headline titles for your agent. Paid plans start at 0.99 credits per month for a weekly briefing, 1.99 for Monday / Wednesday / Friday briefings, 2.49 for the Advanced Daily plan with technical position and holding-related headlines for your agent, and 9.99 for Jade, which adds portfolio risk tools to everything in the Advanced plan. Credits are sold in US$10 and US$20 packs — see Pricing. File import on the web requires an active plan."
         }
       ]
     },
-    "status": "Limited public service. Portfonia maps public market information onto the holdings you enter. AI-generated content, for information only — not investment advice.",
+    "status": "Open for sign-up, provided as is and as available. New sign-ups may be limited or paused, and features may change. Portfonia maps public market information onto the holdings you enter. AI-generated content, for information only — not investment advice.",
     "footer": {
       "stack1": "Next.js · FastAPI · Celery · PostgreSQL",
       "forAgents": "For AI agents",
-      "stack2": "Pluggable LLM providers via OpenRouter"
+      "stack2": "Pluggable LLM providers via OpenRouter",
+      "about": "About"
     },
     "jadeTools": {
       "heading": "Jade portfolio tools",
@@ -1617,6 +1626,7 @@
   },
   "agent": {
     "title": "AI Agent",
+    "lead": "Tell your AI agent what you own or what you traded, and it updates your Portfonia holdings. It can also create your account. This is free for up to 30 rows, and Portfonia never asks for a broker login. The agent needs to be able to send web API requests and keep an access token.",
     "intro": "Your own AI agent can read reports, daily snapshots, macro headline titles and manage current holdings through a personal API token, with or without a subscription. Advanced adds holding-related headlines and technical position, and Jade adds full intelligence and five risk tools. With a holdings-write token, your agent can manage current holdings without a subscription and subscribe or change plan from your credit balance. Tokens you create here are read-only by default; an agent that creates your account receives a holdings-write token.",
     "limitsTitle": "Access limits and notices",
     "limits": "Limits combine all your tokens. Single-row holdings POST/PUT/PATCH/DELETE share 30 requests per minute and 100 per hour; request 31 in one minute locks all Agent access for 15 minutes. Other calls, including GET, whole PUT and validate, allow 20 per endpoint per hour and 10 across endpoints per minute; request 11 locks access for 15 minutes. A refusal returns Retry-After.",
@@ -1783,8 +1793,8 @@
         "description": "A historical calculation comparing current holdings with up to two user-edited versions, each with its own rebalancing rules, over past prices."
       },
       "home": {
-        "title": "Portfonia — Daily briefings on your multi-broker holdings",
-        "description": "Consolidate holdings across brokers and US, Hong Kong, China A-share and other markets, and get a daily briefing on the news and macro events tied to each one."
+        "title": "Portfonia — Holdings across brokers, with news and risk",
+        "description": "Track holdings across brokers and markets through your AI agent or on the web. Free for up to 30 rows; paid plans add news briefings and risk tools."
       },
       "about": {
         "title": "About Portfonia",
@@ -1833,6 +1843,10 @@
       "agentGuide": {
         "title": "Automate your holdings updates with your own agent",
         "description": "A complete guide to automating current-holdings updates through your own AI agent, with or without a subscription, from tokens to change history."
+      },
+      "agent": {
+        "title": "Update your holdings through your AI agent — Portfonia",
+        "description": "Tell your AI agent what you own or traded and it keeps your Portfonia holdings current. Free for up to 30 rows, with no broker login. Setup and API reference."
       }
     },
     "ogImageAlt": "Portfonia: holdings ingestion and market and macro tracking, summarized into the sections of a sample briefing",
@@ -1863,20 +1877,40 @@
       {
         "heading": "What Portfonia is",
         "body": [
-          "Portfonia is a software tool that watches news, macro events and company developments and maps them systematically onto the holdings you enter."
+          "Portfonia is a software tool that keeps one record of your holdings across brokers and markets. It watches news, macro events and company developments and maps them systematically onto the holdings you enter."
         ]
       },
       {
         "heading": "Who it is for",
         "body": [
-          "For investors with positions across several brokers and markets: the US, Hong Kong, China A-shares, the UK, Europe, Japan and Korea."
+          "For investors with positions across several brokers and markets: the US, Hong Kong, China A-shares, the UK, Europe, Japan and Korea.",
+          "It also suits people who would rather tell their own AI agent about a trade than fill in a form. You can always edit rows on the web instead."
+        ]
+      },
+      {
+        "heading": "Who it is not for",
+        "body": [
+          "Portfonia does not suit you if you need automatic sync with your broker, trade execution, tax or trade-history accounting, options or futures, or price alerts. It does none of these."
+        ]
+      },
+      {
+        "heading": "What is free and what paid plans add",
+        "body": [
+          "Without a subscription, you can manage up to 30 holding rows through your AI agent or on the web and see your portfolio charts: allocation, performance against benchmarks, and historical volatility and risk. Your agent can also read daily snapshots and macro headline titles.",
+          "Every paid plan adds scheduled briefings and file import (CSV, Excel, Markdown or plain text). Advanced adds technical position and holding-related headlines for your agent. Jade adds portfolio risk tools. The Pricing page lists current plans and prices."
         ]
       },
       {
         "heading": "What a briefing covers",
         "body": [
-          "Keep holdings current through your own AI agent, edit rows on the web, or import a file (CSV, Excel, Markdown or plain text) with any plan. View portfolio allocation, performance against benchmarks, historical volatility and risk.",
           "Briefings cover price anomalies, macro and company news tied to your holdings, and a forward calendar of macro and earnings events. Each causal claim carries a confidence label. Technical position is available on the website."
+        ]
+      },
+      {
+        "heading": "How it differs from other tools",
+        "body": [
+          "A spreadsheet stores what you type. Portfonia also adds market prices, charts and risk views, and paid plans add briefings on the news behind your holdings.",
+          "Trackers that link to your broker import positions automatically, but they need access to your accounts. Portfonia needs no access. In return, you or your AI agent must report each change."
         ]
       },
       {
@@ -1888,10 +1922,39 @@
       {
         "heading": "Languages",
         "body": [
-          "Briefings and the site are available in English, Simplified Chinese and Traditional Chinese."
+          "The site is available in English, Spanish, Simplified Chinese and Traditional Chinese. Briefings are available in English, Simplified Chinese and Traditional Chinese."
         ]
       }
     ],
+    "faq": {
+      "heading": "Common questions",
+      "items": [
+        {
+          "q": "How can I track investments held at several brokers in one place?",
+          "a": "Enter each position once with its broker and market, through your AI agent or on the web. Portfonia groups holdings by institution, converts currencies and shows the whole portfolio together."
+        },
+        {
+          "q": "Can I tell ChatGPT or another AI assistant about a trade and have my holdings updated?",
+          "a": "Yes, if the assistant can send web API requests and keep an access token between conversations. It works out the new position, updates your holdings and tells you what changed. If your assistant cannot do this, edit the row on the web."
+        },
+        {
+          "q": "Do I need to give Portfonia my broker password?",
+          "a": "No. Portfonia never asks for it and has no connection to your broker accounts."
+        },
+        {
+          "q": "Can I see only the news that relates to my holdings?",
+          "a": "Paid plans do this. Briefings relate company and macro news to the positions you entered, weekly or three times a week on Basic and every weekday on Advanced. On Advanced, your AI agent can also read headlines related to your holdings; Jade adds summaries and article text. Without a subscription, your agent reads macro headline titles only."
+        },
+        {
+          "q": "Can I test my portfolio against past market shocks?",
+          "a": "Yes, with Jade. It applies five past market shocks to your current holdings and also shows historical VaR and CVaR. These are calculations on past prices, not forecasts."
+        },
+        {
+          "q": "Is it investment advice?",
+          "a": "No. Portfonia gives information and context. Decisions stay with you."
+        }
+      ]
+    },
     "cta": {
       "pricing": "View pricing",
       "signup": "Sign up"

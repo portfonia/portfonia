@@ -522,6 +522,15 @@ it.each([false, true])("acceptance_16 AI Agent menu is available (authed=%s)", a
   expect(screen.getByRole("menuitem", { name: "AI Agent" })).toHaveAttribute("href", "/agent");
 });
 
+it.each([false, true])("944 the AI Agent menu link keeps the stored language (authed=%s)", async (authed) => {
+  withLocaleStorage("zh-Hans");
+  getUser.mockResolvedValue({ data: { user: authed ? { email: "agent@example.com" } : null } });
+  const user = userEvent.setup();
+  renderMenu();
+  await user.click(await screen.findByRole("button", { name: catalogs["zh-Hans"].menu.trigger }));
+  expect(await screen.findByRole("menuitem", { name: catalogs["zh-Hans"].menu.agent })).toHaveAttribute("href", "/zh-Hans/agent");
+  withLocaleStorage("en");
+});
 
 function SubscriptionChange({ plan }: { plan: SubscriptionType }) {
   const state = useSubscription(undefined);

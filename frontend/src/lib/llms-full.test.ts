@@ -21,6 +21,7 @@ describe("issue #912 llms-full.txt builder", () => {
     const { text } = await sources();
     expect(text).toContain(`# ${en.about.title}`);
     expect(text).toContain("Source: https://portfonia.com/about");
+    for (const { q, a } of en.about.faq.items) expect(text).toContain(`### ${q}\n\n${a}`);
     expect(text).toContain(`# ${en.legal.pricing.title}`);
     for (const plan of en.pricingPlans.plans) {
       expect(text).toContain(`### ${plan.name}`);

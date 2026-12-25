@@ -23,6 +23,7 @@ export function AgentBody() {
   const locale = useLocale() as Locale;
   return <div className="flex flex-col gap-6">
     <h1 className="font-heading text-2xl font-medium">{t("title")}</h1>
+    <p>{t("lead")}</p>
     <p className="text-sm text-muted-foreground">{t("intro")}</p>
     <Link href={localizedPath("/agent/guide", locale)} className="text-sm underline">{t("guideLink")}</Link>
     <Card>

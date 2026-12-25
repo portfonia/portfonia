@@ -14,6 +14,7 @@
 // exactly one `menu` namespace in the shared catalog, read the same way on
 // every route.
 import { useState } from "react";
+import { useLocalizedHref } from "@/app/_components/locale-provider";
 import {
   Bot,
   Briefcase,
@@ -74,6 +75,7 @@ const AUTHED_ENTRIES = [
 
 export function GetStartedMenu() {
   const t = useTranslations("menu");
+  const localizedHref = useLocalizedHref();
   const session = useSession();
   const [logoutFailed, setLogoutFailed] = useState(false);
 
@@ -140,13 +142,13 @@ export function GetStartedMenu() {
         )}
 
         {session.status === "guest" && <MenuItemLink href="/signup"><UserPlus aria-hidden="true" className="size-4" />{t("signup")}</MenuItemLink>}
-        {session.status === "guest" && <MenuItemLink href="/agent"><Bot aria-hidden="true" className="size-4" />{t("agent")}</MenuItemLink>}
+        {session.status === "guest" && <MenuItemLink href={localizedHref("/agent")}><Bot aria-hidden="true" className="size-4" />{t("agent")}</MenuItemLink>}
         {session.status === "guest" && <MenuItemLink href="/jade"><JadeBi className="size-4" />{t("jade")}</MenuItemLink>}
 
         {session.status === "authed" && (
           <>
             {AUTHED_ENTRIES.map(({ id, href, Icon }) => (
-              <MenuItemLink key={id} href={href}>
+              <MenuItemLink key={id} href={localizedHref(href)}>
                 <Icon aria-hidden="true" className="size-4" />
                 {t(id)}
               </MenuItemLink>
