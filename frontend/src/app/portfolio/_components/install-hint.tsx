@@ -7,15 +7,9 @@ import { Button } from "@/components/ui/button";
 
 const STORAGE_KEY = "portfonia:install-hint-dismissed";
 
-const listeners = new Set<() => void>();
-
-function subscribe(callback: () => void): () => void {
-  listeners.add(callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    listeners.delete(callback);
-    window.removeEventListener("storage", callback);
-  };
+// The stored value is read on mount; dismissal in this page view is local state.
+function subscribe(): () => void {
+  return () => {};
 }
 
 function getSnapshot(): boolean {
@@ -46,7 +40,6 @@ export function InstallHint() {
       // Storage unavailable; still hide for the current page view.
     }
     setDismissedLocally(true);
-    listeners.forEach((listener) => listener());
   };
 
   return (
