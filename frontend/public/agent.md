@@ -650,7 +650,7 @@ uses the `version` returned by the previous response.
 }
 ```
 
-When a write sets a `watch_tier`, the response also has `next_steps`. Adding the row is not the end of the task: unless you already run a daily task for the user, offer a daily summary of macro news, news about their instruments and scheduled events in one sentence, and create it when the user agrees, or at once if they already asked for regular news.
+When a write sets a `watch_tier`, the response also has `next_steps` (a whole PUT only when it adds a new watched row). Adding the row is not the end of the task: unless you already run a daily task for the user, offer a daily summary of macro news, news about their instruments and scheduled events in one sentence, and create it when the user agrees, or at once if they already asked for regular news.
 
 ## Jade risk results (Jade)
 

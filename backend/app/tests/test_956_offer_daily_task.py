@@ -81,11 +81,9 @@ def test_956_1_post_watched_returns_next_steps_and_plain_omits_it(
 def test_956_2_next_steps_differs_between_daily_and_unsubscribed(
     app_client: TestClient, db_session: Session, writer: dict[str, str]
 ) -> None:
-    unsub = app_client.post(
-        "/agent/v1/holdings",
-        headers={**writer, "Idempotency-Key": "k-956-unsub"},
-        json={"version": "0", "holding": _stock("AAPL", watch_tier="watch")},
-    )
+    headers = {**writer, "Idempotency-Key": "k-956-unsub"}
+    payload = {"version": "0", "holding": _stock("AAPL", watch_tier="watch")}
+    unsub = app_client.post("/agent/v1/holdings", headers=headers, json=payload)
     assert unsub.status_code == 201, unsub.text
     unsub_steps = unsub.json()["next_steps"]
     assert len(unsub_steps) == 1
@@ -98,12 +96,9 @@ def test_956_2_next_steps_differs_between_daily_and_unsubscribed(
     user.subscription_expires_on = today_et() + timedelta(days=30)
     db_session.commit()
 
-    daily = app_client.post(
-        "/agent/v1/holdings",
-        headers={**writer, "Idempotency-Key": "k-956-daily"},
-        json={"version": unsub.json()["version"], "holding": _stock("NVDA", watch_tier="focus")},
-    )
+    daily = app_client.post("/agent/v1/holdings", headers=headers, json=payload)
     assert daily.status_code == 201, daily.text
+    assert daily.headers.get("Idempotency-Replayed") == "true"
     daily_steps = daily.json()["next_steps"]
     assert len(daily_steps) == 1
     assert daily_steps != unsub_steps
