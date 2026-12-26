@@ -5,21 +5,22 @@ from __future__ import annotations
 import uuid
 from contextlib import ExitStack
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.timezones import today_et
+from app.core.timezones import ET, today_et
 from app.models.holding import Holding
 from app.services import portfolio_weights as pw
 from app.services import report_generator as rg
 from app.services.intel_records import link_instrument, store_headline
 from app.services.news_fetcher import NewsItem
+from app.services.report_context import ReportContext
 from app.services.report_prompts import _build_pass2_prompt
 from app.tests.conftest import TEST_USER_ID, seed_user
 from app.tests.test_issue_639_headlines import NOW
@@ -185,6 +186,7 @@ def test_953_5_zero_share_critical_stock_among_six_headline_holdings(
             base.holdings[0],
             ticker=ticker,
             asset_type="stock",
+            shares=Decimal(0) if ticker == "CRIT" else Decimal(1),
             market_value_base=Decimal(weight),
             market_value=Decimal(weight),
             watch_tier=tier,
@@ -195,6 +197,12 @@ def test_953_5_zero_share_critical_stock_among_six_headline_holdings(
         item = replace(_news_item_for(ticker), published_at=NOW - timedelta(hours=1))
         nid, _ = store_headline(db_session, item, "instrument", "article", "keep")
         link_instrument(db_session, nid, ticker)
+    captured_prompts: list[str] = []
+
+    def _capture_llm(_client: object, _model: str, _sys: str, user_prompt: str, **_: object) -> str:
+        captured_prompts.append(user_prompt)
+        return _FAKE_LLM_PASS2
+
     with ExitStack() as stack:
         pipeline(
             stack,
@@ -202,11 +210,17 @@ def test_953_5_zero_share_critical_stock_among_six_headline_holdings(
             [],
             [_FAKE_LLM_PASS2],
         )
+        stack.enter_context(patch.object(rg, "_call_llm", side_effect=_capture_llm))
         report = rg.generate_report(db_session, user_id=user_id, now=NOW, output_lang="en")
     assert report.report_inputs is not None
     selected = list(report.report_inputs["holding_news"])
     assert len(selected) == 6
     assert "CRIT" in selected
+    assert len(captured_prompts) == 1
+    news_block = captured_prompts[0].split("=== HOLDING-RELEVANT NEWS", 1)[1].split("\n\n", 1)[0]
+    prompt_idents = [line[:-1] for line in news_block.splitlines()[1:] if line.endswith(":")]
+    assert len(prompt_idents) == 6
+    assert "CRIT" in prompt_idents
 
 
 def _news_item_for(ticker: str) -> NewsItem:
@@ -277,3 +291,30 @@ def test_953_7_subscription_next_steps_match_cadence_and_account_omits_them(
     assert len(steps) == 3
     assert expected_schedule in steps[1]
     assert today_et().isoformat() not in steps[0]  # expires_on is next month
+
+
+def test_953_holding_order_merges_case_variants() -> None:
+    ctx = ReportContext()
+    ctx.portfolio_summary = {
+        "total_base": 100.0,
+        "holdings": [
+            {"ticker": "aapl", "market_value_base": 20.0},
+            {"ticker": "MSFT", "market_value_base": 35.0},
+            {"ticker": "AAPL", "market_value_base": 25.0},
+        ],
+    }
+    assert rg._holding_order(ctx) == ["AAPL", "MSFT"]
+
+
+def test_953_intel_since_midnight_six_days_ago_boundary(
+    app_client: TestClient, writer: dict[str, str]
+) -> None:
+    oldest = datetime.combine(today_et() - timedelta(days=6), time.min, tzinfo=ET)
+    ok = app_client.get("/agent/v1/intel", params={"since": oldest.isoformat()}, headers=writer)
+    assert ok.status_code == 200, ok.text
+    too_old = app_client.get(
+        "/agent/v1/intel",
+        params={"since": (oldest - timedelta(seconds=1)).isoformat()},
+        headers=writer,
+    )
+    assert too_old.status_code == 422, too_old.text

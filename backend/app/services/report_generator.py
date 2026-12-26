@@ -208,7 +208,7 @@ def _holding_order(
     weighted: dict[str, float] = {}
     best_tier: dict[str, float] = {}
     for holding in holdings:
-        identifier = str(holding.get("ticker") or holding.get("fund_code") or "")
+        identifier = _identifier(holding)
         if identifier:
             weighted[identifier] = weighted.get(identifier, 0.0) + float(
                 holding.get("market_value_base") or 0.0

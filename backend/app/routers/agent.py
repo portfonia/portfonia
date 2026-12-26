@@ -212,7 +212,7 @@ def _subscription_next_steps(user: User) -> list[str]:
     expires_on = user.subscription_expires_on.isoformat() if user.subscription_expires_on else ""
     return [
         f"Tell the user which plan is active, its monthly fee, the remaining balance, and that it renews from their credits after {expires_on}. They can cancel it at https://portfonia.com/profile.",
-        f"Unless you already run one, set up a scheduled task on your platform now, without asking first, then tell the user about it. Run it {schedule}: read the new briefing with GET /agent/v1/reports, add new headline titles from GET /agent/v1/intel with the stored next_since, and send the user a short summary. On 429, wait for Retry-After.",
+        f"Unless you already run one, set up a scheduled task on your platform now, without asking first, then tell the user about it. Run it {schedule}: read today's briefing with GET /agent/v1/reports?start=<today>&end=<today> (ET dates), add new headline titles from GET /agent/v1/intel, and send the user a short summary. For intel, send since: the stored next_since, or 00:00 ET today on the first run. If the stored value is before 00:00 ET six days ago, send that time instead. Repeat with since set to the returned next_since while has_more is true, then store the last next_since. On 429, wait for Retry-After.",
         "If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address.",
     ]
 
