@@ -33,7 +33,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
 
@@ -142,9 +142,7 @@ logger = logging.getLogger(__name__)
 # Constants
 # ---------------------------------------------------------------------------
 
-_PROMPT_VERSION = (
-    "f2-v12"  # Issue #639: grounded direction, section-label suppression and rolling moves.
-)
+_PROMPT_VERSION = "f2-v13"  # Issue #953: mark watched holdings in the Pass 2 portfolio snapshot.
 
 
 def _pass2_route(session: Session, user_id: uuid.UUID) -> tuple[str, dict[str, Any]]:
@@ -195,7 +193,9 @@ def intel_trade_date(session: Session, eff_date: date) -> date | None:
     )
 
 
-def _holding_order(ctx: ReportContext) -> list[str]:
+def _holding_order(
+    ctx: ReportContext, *, tier_weights: Mapping[str, float] | None = None
+) -> list[str]:
     holdings = list(ctx.portfolio_summary.get("holdings") or [])
     total = float(ctx.portfolio_summary.get("total_base") or 0.0)
     anomalies = sorted(
@@ -203,32 +203,64 @@ def _holding_order(ctx: ReportContext) -> list[str]:
         key=lambda a: -abs(float(a.get("window_net_pct") or a.get("pct_change") or 0.0)),
     )
     identifiers = [str(a["identifier"]) for a in anomalies]
-    large = large_weight_identifiers(holdings, total)
+    large = large_weight_identifiers(holdings, total, tier_weights=tier_weights)
     identifiers.extend(large)
     weighted: dict[str, float] = {}
+    best_tier: dict[str, float] = {}
     for holding in holdings:
-        identifier = str(holding.get("ticker") or holding.get("fund_code") or "")
+        identifier = _identifier(holding)
         if identifier:
             weighted[identifier] = weighted.get(identifier, 0.0) + float(
                 holding.get("market_value_base") or 0.0
             )
+            if tier_weights:
+                tier = holding.get("watch_tier")
+                tier_weight = tier_weights.get(tier) if tier else None
+                if tier_weight is not None:
+                    best_tier[identifier] = max(best_tier.get(identifier, 0.0), float(tier_weight))
+    eff_weights = {
+        identifier: (
+            max(value / total if total > 0 else 0.0, best_tier.get(identifier, 0.0))
+            if tier_weights
+            else value
+        )
+        for identifier, value in weighted.items()
+    }
     identifiers.extend(
-        identifier for identifier, _ in sorted(weighted.items(), key=lambda x: -x[1])
+        identifier for identifier, _ in sorted(eff_weights.items(), key=lambda x: -x[1])
     )
     return list(dict.fromkeys(identifiers))
 
 
-def _holding_headline_order(ctx: ReportContext) -> list[str]:
-    stocks = [
-        h for h in ctx.portfolio_summary.get("holdings", []) if h.get("asset_type") == "stock"
-    ]
+def _holding_headline_order(
+    ctx: ReportContext, *, tier_weights: Mapping[str, float] | None = None
+) -> list[str]:
+    holdings = list(ctx.portfolio_summary.get("holdings") or [])
+    total = float(ctx.portfolio_summary.get("total_base") or 0.0)
+    if total <= 0:
+        total = sum(float(h.get("market_value_base") or 0.0) for h in holdings)
+    stocks = [h for h in holdings if h.get("asset_type") == "stock"]
     weights: dict[str, float] = {}
+    best_tier: dict[str, float] = {}
     for holding in stocks:
         identifier = _identifier(holding)
         if identifier:
             weights[identifier] = weights.get(identifier, 0.0) + float(
                 holding.get("market_value_base") or 0.0
             )
+            if tier_weights:
+                tier = holding.get("watch_tier")
+                tier_weight = tier_weights.get(tier) if tier else None
+                if tier_weight is not None:
+                    best_tier[identifier] = max(best_tier.get(identifier, 0.0), float(tier_weight))
+    eff_weights = {
+        identifier: (
+            max(value / total if total > 0 else 0.0, best_tier.get(identifier, 0.0))
+            if tier_weights
+            else value
+        )
+        for identifier, value in weights.items()
+    }
     moves: dict[str, float] = {}
     for anomaly in ctx.price_anomalies:
         members = anomaly.get("constituents") or [anomaly]
@@ -241,7 +273,7 @@ def _holding_headline_order(ctx: ReportContext) -> list[str]:
     return sorted(
         weights,
         key=lambda identifier: (
-            (0, -moves[identifier]) if identifier in moves else (1, -weights[identifier])
+            (0, -moves[identifier]) if identifier in moves else (1, -eff_weights[identifier])
         ),
     )
 
@@ -281,6 +313,8 @@ def _load_report_articles(
     ctx: ReportContext,
     period_start: datetime,
     period_end: datetime,
+    *,
+    tier_weights: Mapping[str, float] | None = None,
 ) -> list[dict[str, Any]]:
     runs = select(IntelSlotRun.id).where(
         IntelSlotRun.started_at > period_start,
@@ -289,7 +323,7 @@ def _load_report_articles(
     seen_articles: set[uuid.UUID] = set()
     seen_url_keys: set[str] = set()
     entries: list[dict[str, Any]] = []
-    for identifier in _holding_order(ctx):
+    for identifier in _holding_order(ctx, tier_weights=tier_weights):
         rows = session.execute(
             select(IntelArticle)
             .join(IntelArticleLink, IntelArticleLink.article_id == IntelArticle.id)
@@ -1517,10 +1551,13 @@ def generate_report(
         # ------------------------------------------------------------------
         # 3-5. Read scheduled intelligence and prepare Pass 2 material.
         # ------------------------------------------------------------------
+        tier_weights = _load_watch_tier_weights_or_alert()
         trade_date = intel_trade_date(session, eff_date)
         ctx.intel_trade_date = trade_date.isoformat() if trade_date else ""
         ctx.search_results = (
-            _load_report_articles(session, ctx, period_start, period_end) if trade_date else []
+            _load_report_articles(session, ctx, period_start, period_end, tier_weights=tier_weights)
+            if trade_date
+            else []
         )
 
         material_ids = list(
@@ -1530,11 +1567,12 @@ def generate_report(
                     *large_weight_identifiers(
                         list(ctx.portfolio_summary.get("holdings") or []),
                         float(ctx.portfolio_summary.get("total_base") or 0.0),
+                        tier_weights=tier_weights,
                     ),
                 ]
             )
         )
-        headline_ids = _holding_headline_order(ctx)
+        headline_ids = _holding_headline_order(ctx, tier_weights=tier_weights)
         linked_news = load_instrument_news_by_identifier(
             session, period_start, period_end, user_id, headline_ids
         )

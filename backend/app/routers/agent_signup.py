@@ -73,6 +73,10 @@ def _next_steps() -> list[str]:
         "It is shown once. Do not repeat it in the conversation.",
         "Enter the user's holdings with the holdings endpoints, then tell the user what you entered.",
         step_3,
+        "If the user already asked for a subscription, tell them that you will start it after "
+        "they have opened that email and chosen a password. When they return or when you next "
+        "run, check email_verified and balance in GET /agent/v1/account, then subscribe without "
+        "asking again. Say that the plan is active only after the subscription request succeeds.",
         "Warn the user that if this address cannot receive mail they may lose access "
         "to the account. For help they can write to info@portfonia.com.",
         "Give the user these links: https://portfonia.com/terms and https://portfonia.com/privacy.",

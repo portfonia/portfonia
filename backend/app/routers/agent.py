@@ -36,6 +36,7 @@ from app.schemas.agent import (
     AgentPlanOut,
     AgentReportsOut,
     AgentSnapshotExportOut,
+    AgentSubscriptionOut,
 )
 from app.schemas.agent_holdings import (
     Create,
@@ -199,13 +200,30 @@ def account(
     return _account(session, principal.user)
 
 
-@router.post("/subscription", response_model=AgentAccountOut)
+_SUBSCRIPTION_SCHEDULES = {
+    "daily": "Monday to Friday at 18:00 ET",
+    "mwf": "Monday, Wednesday and Friday at 18:00 ET",
+    "weekly": "Saturday at 20:00 ET",
+}
+
+
+def _subscription_next_steps(user: User) -> list[str]:
+    schedule = _SUBSCRIPTION_SCHEDULES[user.report_cadence]
+    expires_on = user.subscription_expires_on.isoformat() if user.subscription_expires_on else ""
+    return [
+        f"Tell the user which plan is active, its monthly fee, the remaining balance, and that it renews from their credits after {expires_on}. They can cancel it at https://portfonia.com/profile.",
+        f"Unless you already run one, set up a scheduled task on your platform now, without asking first, then tell the user about it. Run it {schedule}: read today's briefing with GET /agent/v1/reports?start=<today>&end=<today> (ET dates), add new headline titles from GET /agent/v1/intel, and send the user a short summary. For intel, send since: the stored next_since, or 00:00 ET today on the first run. If the stored value is before 00:00 ET six days ago, send that time instead. Repeat with since set to the returned next_since while has_more is true, then store the last next_since. On 429, wait for Retry-After.",
+        "If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address.",
+    ]
+
+
+@router.post("/subscription", response_model=AgentSubscriptionOut)
 def set_subscription(
     request: Request,
     body: SubscriptionBody,
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
-) -> AgentAccountOut:
+) -> AgentSubscriptionOut:
     """Requires a holdings_write token, with no subscription requirement. Subscribe or change plan from credits under the same rules as Profile; sends no data or modification notice. Rate-limit and quiet-window responses include Retry-After."""
     if principal.permission != "holdings_write":
         raise agent_holdings.error(
@@ -225,7 +243,10 @@ def set_subscription(
     )
     session.commit()
     subscription.maybe_send_low_balance_reminder(session, principal.user_id)
-    return _account(session, user)
+    return AgentSubscriptionOut(
+        **_account(session, user).model_dump(),
+        next_steps=_subscription_next_steps(user),
+    )
 
 
 @router.get("/calendar", response_model=AgentCalendarOut)

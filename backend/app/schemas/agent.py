@@ -135,6 +135,10 @@ class AgentAccountOut(BaseModel):
     signup_credits_pending: str | None
 
 
+class AgentSubscriptionOut(AgentAccountOut):
+    next_steps: list[str]
+
+
 class AgentSnapshotExportOut(SnapshotExportOut):
     web_pages: dict[str, str]
 

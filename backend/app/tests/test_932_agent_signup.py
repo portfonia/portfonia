@@ -81,7 +81,7 @@ def test_943_agent_signup_next_steps_mention_home_screen(
 
     assert resp.status_code == 201, resp.text
     steps = resp.json()["next_steps"]
-    assert len(steps) == 5
+    assert len(steps) == 6
     assert "home screen" in steps[2]
     assert ("complimentary credits" in steps[2]) is (credits != "0")
 
@@ -123,7 +123,7 @@ def test_932_a1_agent_signup_creates_account_and_token(
         "performance": "https://portfonia.com/portfolio/performance",
         "account": "https://portfonia.com/profile",
     }
-    assert len(body["next_steps"]) == 5
+    assert len(body["next_steps"]) == 6
     assert "https://portfonia.com/questionnaire" in body["next_steps"][2]
 
     user = db_session.scalar(select(User).where(User.email == "agentuser@example.com"))
@@ -175,6 +175,7 @@ def test_932_a1_agent_signup_creates_account_and_token(
                 "pricing_mode": "auto",
                 "ticker": "AAPL",
                 "shares": "10",
+                "asset_type": "stock",
             },
         },
     )
