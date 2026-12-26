@@ -2,7 +2,7 @@
 
 import datetime as dt
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -58,6 +58,37 @@ class AgentReportsOut(BaseModel):
     total_in_range: int
     truncated: bool
     items: list[AgentReportOut]
+
+
+ReportSectionKey = Literal["portfolio", "macro", "calendar", "holdings", "exposure"]
+
+
+class AgentReportSectionOut(BaseModel):
+    key: ReportSectionKey
+    title: str
+    markdown: str
+    data: dict[str, Any] | None
+
+
+class AgentReportJsonOut(BaseModel):
+    id: UUID
+    report_date: dt.date
+    type: Literal["daily", "mwf", "weekly", "manual", "other"]
+    status: Literal["success", "skipped"]
+    period_start: dt.datetime | None
+    period_end: dt.datetime | None
+    generated_at: dt.datetime | None
+    preamble: str
+    sections: list[AgentReportSectionOut]
+    disclaimer: str
+
+
+class AgentReportsJsonOut(BaseModel):
+    start: dt.date
+    end: dt.date
+    total_in_range: int
+    truncated: bool
+    items: list[AgentReportJsonOut]
 
 
 class AgentHeadlineOut(BaseModel):

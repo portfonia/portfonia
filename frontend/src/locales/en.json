@@ -1697,7 +1697,7 @@
       "reportsPath": "GET /agent/v1/reports",
       "reportsAccess": "Available with or without an active subscription. Read-only tokens and holdings-write tokens are both accepted.",
       "reportsAction": "Read the body of briefings that have already been generated.",
-      "reportsNote": "Give a start date and an end date, including both days, in Eastern Time. At most the five newest briefings in that range are returned. To read older briefings, move the end date earlier.",
+      "reportsNote": "Give a start date and an end date, including both days, in Eastern Time. At most the five newest briefings in that range are returned. To read older briefings, move the end date earlier. You can ask for only some sections, such as macro events or holdings context, and receive them as structured data.",
       "snapshotsHeading": "Read daily snapshots",
       "snapshotsPath": "GET /agent/v1/snapshots",
       "snapshotsAccess": "Available with or without an active subscription. Read-only tokens and holdings-write tokens are both accepted.",

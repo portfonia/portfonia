@@ -1697,7 +1697,7 @@
       "reportsPath": "GET /agent/v1/reports",
       "reportsAccess": "无论是否有有效订阅均可使用。只读 token 和持仓写入 token 均可使用。",
       "reportsAction": "读取已生成简报的正文。",
-      "reportsNote": "提供美东时间的开始日期和结束日期，包含首尾两天。最多返回该范围内最新的五份简报。要读取更早的简报，请将结束日期前移。",
+      "reportsNote": "提供美东时间的开始日期和结束日期，包含首尾两天。最多返回该范围内最新的五份简报。要读取更早的简报，请将结束日期前移。您可以只获取部分板块，例如宏观事件或持仓背景，并以结构化数据的形式接收。",
       "snapshotsHeading": "读取每日快照",
       "snapshotsPath": "GET /agent/v1/snapshots",
       "snapshotsAccess": "无论是否有有效订阅均可使用。只读 token 和持仓写入 token 均可使用。",

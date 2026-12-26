@@ -1697,7 +1697,7 @@
       "reportsPath": "GET /agent/v1/reports",
       "reportsAccess": "Disponible con o sin una suscripción activa. Se aceptan tanto tokens de solo lectura como tokens de escritura de posiciones.",
       "reportsAction": "Leer el cuerpo de resúmenes que ya se han generado.",
-      "reportsNote": "Indique una fecha de inicio y una de fin, incluidos ambos días, en hora del Este. Se devuelven como máximo los cinco resúmenes más recientes de ese intervalo. Para leer resúmenes anteriores, mueva la fecha de fin a una fecha anterior.",
+      "reportsNote": "Indique una fecha de inicio y una de fin, incluidos ambos días, en hora del Este. Se devuelven como máximo los cinco resúmenes más recientes de ese intervalo. Para leer resúmenes anteriores, mueva la fecha de fin a una fecha anterior. Puede solicitar solo algunas secciones, como los eventos macro o el contexto de sus posiciones, y recibirlas como datos estructurados.",
       "snapshotsHeading": "Leer instantáneas diarias",
       "snapshotsPath": "GET /agent/v1/snapshots",
       "snapshotsAccess": "Disponible con o sin suscripción activa. Se aceptan tanto tokens de solo lectura como tokens de escritura de posiciones.",

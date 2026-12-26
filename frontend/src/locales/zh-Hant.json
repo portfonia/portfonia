@@ -1697,7 +1697,7 @@
       "reportsPath": "GET /agent/v1/reports",
       "reportsAccess": "無論是否有有效訂閱皆可使用。唯讀 token 和持倉寫入 token 均可使用。",
       "reportsAction": "讀取已產生簡報的正文。",
-      "reportsNote": "提供美東時間的開始日期和結束日期，包含首尾兩天。最多回傳該範圍內最新的五份簡報。要讀取更早的簡報，請將結束日期前移。",
+      "reportsNote": "提供美東時間的開始日期和結束日期，包含首尾兩天。最多回傳該範圍內最新的五份簡報。要讀取更早的簡報，請將結束日期前移。您可以只取得部分章節，例如總經事件或持倉背景，並以結構化資料的形式接收。",
       "snapshotsHeading": "讀取每日快照",
       "snapshotsPath": "GET /agent/v1/snapshots",
       "snapshotsAccess": "無論是否有有效訂閱皆可使用。唯讀 token 和持倉寫入 token 均可使用。",
