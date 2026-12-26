@@ -175,9 +175,14 @@ class HoldingsBook(StrictModel):
     metadata: list[HoldingMetadata]
 
 
+class HoldingsBookWritten(HoldingsBook):
+    next_steps: list[str] | None = None
+
+
 class HoldingResult(StrictModel):
     version: Version
     holding: AgentHoldingRecord
+    next_steps: list[str] | None = None
 
 
 class HoldingDeleted(StrictModel):

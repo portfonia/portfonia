@@ -268,9 +268,9 @@ def test_953_6_pass2_prompt_marks_only_watched_holding() -> None:
 @pytest.mark.parametrize(
     ("plan", "expected_schedule"),
     [
-        ("daily", "Monday to Friday at 18:00 ET"),
-        ("mwf", "Monday, Wednesday and Friday at 18:00 ET"),
-        ("weekly", "Saturday at 20:00 ET"),
+        ("daily", "Monday to Friday at 18:00 ET, or Monday to Friday at 08:30 ET"),
+        ("mwf", "Monday, Wednesday and Friday at 18:00 ET, or Monday to Friday at 08:30 ET"),
+        ("weekly", "Saturday at 20:00 ET, or Monday at 08:30 ET"),
     ],
 )
 def test_953_7_subscription_next_steps_match_cadence_and_account_omits_them(

@@ -44,6 +44,7 @@ from app.schemas.agent_holdings import (
     HoldingDeleted,
     HoldingResult,
     HoldingsBook,
+    HoldingsBookWritten,
     HoldingsValidationResult,
     Patch,
     ReplaceAll,
@@ -202,10 +203,26 @@ def account(
 
 
 _SUBSCRIPTION_SCHEDULES = {
-    "daily": "Monday to Friday at 18:00 ET, or Tuesday to Saturday at 08:30 ET",
-    "mwf": "Monday, Wednesday and Friday at 18:00 ET, or Tuesday, Thursday and Saturday at 08:30 ET",
-    "weekly": "Saturday at 20:00 ET, or Sunday at 08:30 ET",
+    "daily": "Monday to Friday at 18:00 ET, or Monday to Friday at 08:30 ET",
+    "mwf": "Monday, Wednesday and Friday at 18:00 ET, or Monday to Friday at 08:30 ET",
+    "weekly": "Saturday at 20:00 ET, or Monday at 08:30 ET",
 }
+
+_WATCH_NEXT_STEP_ADVANCED = (
+    "Finish the other rows first. If you already run a daily Portfonia task for this user, "
+    "nothing else is needed: it follows the current list. Otherwise offer one in a single "
+    "sentence, once: a daily summary of macro news, news about their instruments and scheduled "
+    "events. Create it when the user agrees, or at once if they already asked for regular news. "
+    'Setup: step "Set up the daily task" in https://portfonia.com/llms.txt.'
+)
+
+_WATCH_NEXT_STEP_BASIC = (
+    "Finish the other rows first. Headlines for particular instruments and a briefing every "
+    "weekday need the Daily plan. Tell the user this in a single sentence, once, with the fee "
+    "from GET /agent/v1/account, and offer to subscribe and to send a daily summary. If they "
+    "already asked for a subscription or regular news, follow https://portfonia.com/llms.txt, "
+    'section "When the user wants to follow news on certain instruments", without asking again.'
+)
 
 
 def _subscription_next_steps(user: User) -> list[str]:
@@ -213,7 +230,7 @@ def _subscription_next_steps(user: User) -> list[str]:
     expires_on = user.subscription_expires_on.isoformat() if user.subscription_expires_on else ""
     return [
         f"Tell the user which plan is active, its monthly fee, the remaining balance, and that it renews from their credits after {expires_on}. They can cancel it at https://portfonia.com/profile.",
-        f"Unless you already run one, set up one scheduled task on your platform now, without asking first, then tell the user about it. Briefings are also emailed, but do not rely on the email: pull them yourself and answer in the conversation. Choose one time yourself from what you know about the user, the evening if you have no hint: {schedule}. Read the briefing with GET /agent/v1/reports?start=<date>&end=<date>&sections=macro,holdings&format=json, where <date> is today in ET for an evening run and yesterday for a morning run, add new headline titles from GET /agent/v1/intel, and send the user a short summary. For intel, send since: the stored next_since, or 00:00 ET on <date> on the first run. If the stored value is before 00:00 ET six days ago, send that time instead. Repeat with since set to the returned next_since while has_more is true, then store the last next_since. On 429, wait for Retry-After.",
+        f"Unless you already run one, set up one scheduled task on your platform now, without asking first, then tell the user about it. Briefings are also emailed, but do not rely on the email: pull them yourself and answer in the conversation. Choose one time yourself from what you know about the user, the evening if you have no hint: {schedule}. Every summary has four parts, even if the user speaks only of stock news: macro events and the user's instruments from GET /agent/v1/reports?start=<start>&end=<today>&sections=macro,holdings&format=json, new headline titles from GET /agent/v1/intel, and scheduled events from GET /agent/v1/calendar. Follow step \"Set up the daily task\" in https://portfonia.com/llms.txt for the dates and the stored values, and write them into the task's own instructions. On 429, wait for Retry-After.",
         "If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address, and pull the latest one whenever they ask.",
     ]
 
@@ -538,6 +555,16 @@ def validate_holdings(
     return JSONResponse(agent_holdings.validate(session, principal.user_id, body))
 
 
+def _sets_watch_tier(body: Create | ReplaceAll | Patch | None) -> bool:
+    if isinstance(body, Create):
+        return body.holding.watch_tier is not None
+    if isinstance(body, Patch):
+        return body.changes.watch_tier is not None
+    if isinstance(body, ReplaceAll):
+        return any(row.id is None and row.watch_tier is not None for row in body.holdings)
+    return False
+
+
 def _write_result(
     request: Request,
     principal: AgentPrincipal,
@@ -566,6 +593,9 @@ def _write_result(
     )
     if changed:
         _data_notice(principal.user_id, modified=True)
+    if _sets_watch_tier(body):
+        step = _WATCH_NEXT_STEP_ADVANCED if is_advanced(principal.user) else _WATCH_NEXT_STEP_BASIC
+        payload = {**payload, "next_steps": [step]}
     return JSONResponse(
         payload, status_code=status, headers={"Idempotency-Replayed": "true"} if replayed else None
     )
@@ -601,7 +631,7 @@ def create_current_holding(
 
 @router.put(
     "/holdings",
-    responses={200: {"model": HoldingsBook}},
+    responses={200: {"model": HoldingsBookWritten}},
     dependencies=[Depends(holdings_write_access)],
     openapi_extra=_request_documentation(TypeAdapter(ReplaceAll)),
 )
