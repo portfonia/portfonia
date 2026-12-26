@@ -7,6 +7,7 @@ recall, independent of any anomaly threshold.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from app.services.instrument_symbols import InstrumentKey, intelligence_identifier
@@ -35,7 +36,10 @@ def _holding_identifier(holding: dict[str, Any]) -> str:
 
 
 def _weighted_identifiers(
-    holdings: list[dict[str, Any]], portfolio_total: float | None
+    holdings: list[dict[str, Any]],
+    portfolio_total: float | None,
+    *,
+    tier_weights: Mapping[str, float] | None = None,
 ) -> list[tuple[float, str]]:
     """(weight, identifier) pairs, ONE per distinct identifier, weight
     descending.
@@ -53,15 +57,29 @@ def _weighted_identifiers(
     total = float(portfolio_total or 0.0)
     if total <= 0:
         total = sum(float(h.get("market_value_base") or 0.0) for h in rows)
-    if total <= 0:
+    if not tier_weights and total <= 0:
         return []
     combined: dict[str, float] = {}
+    best_tier: dict[str, float] = {}
     for holding in rows:
         ident = _holding_identifier(holding)
         if not ident:
             continue
         combined[ident] = combined.get(ident, 0.0) + float(holding.get("market_value_base") or 0.0)
-    weighted = [(value / total, ident) for ident, value in combined.items()]
+        if tier_weights:
+            tier = holding.get("watch_tier")
+            tier_weight = tier_weights.get(tier) if tier else None
+            if tier_weight is not None:
+                best_tier[ident] = max(best_tier.get(ident, 0.0), float(tier_weight))
+    weighted = [
+        (
+            max(value / total if total > 0 else 0.0, best_tier.get(ident, 0.0))
+            if tier_weights
+            else value / total,
+            ident,
+        )
+        for ident, value in combined.items()
+    ]
     weighted.sort(key=lambda item: item[0], reverse=True)
     return weighted
 
@@ -71,6 +89,8 @@ def large_weight_identifiers(
     portfolio_total: float | None = None,
     top_k: int = _TOP_K_BY_WEIGHT,
     min_weight: float = _MIN_WEIGHT,
+    *,
+    tier_weights: Mapping[str, float] | None = None,
 ) -> list[str]:
     """Identifiers among `holdings` at or above `min_weight`, capped to the
     top `top_k` by weight — a "big holding, no anomaly required" selection for
@@ -84,5 +104,5 @@ def large_weight_identifiers(
     large enough to matter should not need to cross an anomaly threshold to
     get material at all.
     """
-    weighted = _weighted_identifiers(holdings, portfolio_total)
+    weighted = _weighted_identifiers(holdings, portfolio_total, tier_weights=tier_weights)
     return [ident for weight, ident in weighted if weight >= min_weight][:top_k]

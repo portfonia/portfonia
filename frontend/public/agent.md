@@ -71,7 +71,9 @@ Response 201 (`Cache-Control: no-store`):
 `next_steps` instructs the agent to save the one-time token without repeating
 it in chat, enter the user's holdings, send the user to the confirmation email
 (which confirms the address, lets them choose a password and adds complimentary
-credits, once per email address), warn that an
+credits, once per email address), if the user already asked for a subscription
+tell them it starts once they open that email and check `email_verified` in
+`GET /agent/v1/account` before subscribing without asking again, warn that an
 unreachable mailbox may cost them access (`info@portfonia.com` for help), and give
 the Terms and Privacy links. The third entry also states when each chart becomes
 available, and that report preferences are optional and answered by the user,
@@ -139,9 +141,16 @@ Request: `POST /agent/v1/subscription` with JSON
 `{"type":"weekly"}`, `{"type":"mwf"}`, `{"type":"daily"}` or `{"type":"jade"}`.
 No existing subscription is needed. The API uses today's ET date and exactly
 the same subscription service, charges, credit returns and daily adjustment
-lock as web Profile. Success is 200 with the complete updated account response
-above, including the new subscription and remaining balance. Top-up is on
+lock as web Profile. Success is 200 with the updated account fields above
+plus `next_steps`, a three-item list instructing the agent to report the active
+plan, monthly fee, remaining balance, renewal date and cancellation URL, to set
+up a scheduled summary task matching the plan's cadence (`GET /agent/v1/reports`
+and `GET /agent/v1/intel` with `next_since`, honoring `Retry-After` on 429)
+without asking first unless one already runs, and to fall back to mentioning
+email delivery if scheduled tasks are unavailable. Top-up is on
 `top_up_url`, not an Agent endpoint. Subscribe only on the user's instruction.
+A request to subscribe that names no plan is such an instruction; choose the
+plan as described in [llms.txt](https://portfonia.com/llms.txt).
 
 A read-only token returns 403
 `{"detail":{"code":"holdings_write_required","message":"Use a token with holdings_write permission."}}`.
@@ -292,11 +301,13 @@ the 24-hour cap ended the window before the five-minute margin. Store
 last cursor for the next pull.
 
 Current holdings with a ticker are normalized to intelligence identifiers,
-de-duplicated and read in holding position order. Funds without a ticker are
-omitted. Holding headlines match the ET publication date in date mode, or
-the time their direct instrument link was created in since mode; both are
-ordered newest publication first, without a previously-surfaced filter.
-Headline title and summary URLs are removed only in this response.
+de-duplicated and read in holding position order. Holding headlines cover rows
+with `asset_type` `stock`, not ETFs or funds. Collection runs at 07:30 and
+16:15 ET every day, so a new row can have headlines only after the next run.
+Funds without a ticker are omitted. Holding headlines match the ET publication
+date in date mode, or the time their direct instrument link was created in since
+mode; both are ordered newest publication first, without a previously-surfaced
+filter. Headline title and summary URLs are removed only in this response.
 
 Jade articles are included stored records, newest fetch first, with string
 titles and bodies. Date mode matches slot `run_date`; since mode matches slot
@@ -439,7 +450,10 @@ and internal account IDs cannot be submitted. Optional identity/grouping/notes
 fields are strings/null. Currency accepts USD, CNY, CNH, HKD, GBP, EUR, JPY,
 SGD, AUD, CAD, CHF, KRW, TWD, MOP and NZD. `asset_type` is stock/etf/fund/cash/wmf/other
 or null; `market` is US/HK/A-Share/UK/Europe/Japan/Korea/Other or null;
-`watch_tier` is watch/focus/critical or null.
+`watch_tier` is watch/focus/critical or null. A new row with `pricing_mode` `auto`
+and a ticker must have an `asset_type`; otherwise the write returns 422
+`invalid_holding` with the path of the field. An existing row with a ticker and
+a null `asset_type` receives no holding headlines; correct it with PATCH.
 
 Amounts are null or JSON strings matching `^(0|[1-9][0-9]*)(\.[0-9]+)?$`.
 Numbers, signs, exponent notation, NaN and infinity are rejected. Values pass
@@ -539,6 +553,30 @@ access and does not undo saved changes.
 5. Write the change when the user's instruction is clear, then tell the user the exact before and after values. Ask first if anything is unclear.
 
 Worked example: 10 shares at 180.00, buy 20 at 211.50, result 30 shares at 201.00.
+
+### Following an instrument the user does not own
+
+Create a row with `shares` set to `"0"`, `pricing_mode` `"auto"`, the ticker,
+the correct `asset_type`, and a `watch_tier`: `watch` (minimum weight 5%),
+`focus` (10%) or `critical` (15%) when a briefing selects material. Displayed
+portfolio values and weights stay based on real holdings. Each following POST
+uses the `version` returned by the previous response.
+
+```json
+{
+  "version": "0",
+  "holding": {
+    "name": "Apple Inc.",
+    "currency": "USD",
+    "pricing_mode": "auto",
+    "ticker": "AAPL",
+    "shares": "0",
+    "asset_type": "stock",
+    "market": "US",
+    "watch_tier": "focus"
+  }
+}
+```
 
 ## Jade risk results (Jade)
 

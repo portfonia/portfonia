@@ -134,6 +134,22 @@ def normalize(
     return holdings_write.apply_write_defaults(data, leverage_classes)
 
 
+def _require_asset_type(data: dict[str, object], path: str) -> None:
+    ticker = data.get("ticker")
+    if (
+        data["pricing_mode"] == "auto"
+        and isinstance(ticker, str)
+        and ticker.strip()
+        and data.get("asset_type") is None
+    ):
+        raise error(
+            422,
+            "invalid_holding",
+            "asset_type is required for an auto-priced row with a ticker: use stock, etf, fund or other.",
+            path=f"{path}.asset_type",
+        )
+
+
 def writable_json(data: dict[str, object]) -> dict[str, object]:
     return {
         field: fixed(value) if isinstance(value, Decimal) else value
@@ -199,6 +215,8 @@ def plan(
             data = normalize(
                 candidate.model_dump(exclude={"id"}), f"holdings.{index}", leverage_classes
             )
+            if candidate.id is None:
+                _require_asset_type(data, f"holdings.{index}")
             targets.append((owned(rows, candidate.id) if candidate.id else None, data, index))
         deleted = [owned(rows, i) for i in body.delete_ids]
         normalized.update(
@@ -211,6 +229,8 @@ def plan(
     elif isinstance(body, Create):
         current = owned(rows, hid) if hid is not None else None
         data = normalize(body.holding.model_dump(), "holding", leverage_classes)
+        if current is None:
+            _require_asset_type(data, "holding")
         position = (
             current.position
             if current

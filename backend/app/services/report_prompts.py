@@ -700,6 +700,7 @@ def _build_pass2_prompt(
             + value_part
             + weight_part
             + (f" | asset_class: {h['asset_class']}" if h.get("asset_class") else "")
+            + (f" | watched: {h['watch_tier']}" if h.get("watch_tier") else "")
         )
     lines.append("")
     lines.append(f"By market: {portfolio.get('by_market', {})}")

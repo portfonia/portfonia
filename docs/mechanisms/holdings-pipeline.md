@@ -1047,8 +1047,13 @@ SHRANK §3 depth for a real-sized holding tagged watched, e.g. a 40%
 position marked `critical` checked as if it were 15%, the opposite of the
 product intent). `report_generator._build_holding_check_inputs` computes
 `max(real_weight, watch_tier_weights.yml's configured weight)` when
-`watch_tier` is set — the sole call site, per #173's own weight-as-
-parameter contract; `check_section3_proportionality` and
+`watch_tier` is set — originally the sole call site, per #173's own weight-as-
+parameter contract. Issue #953 also loads `watch_tier_weights.yml` once in
+`report_generator.generate_report` and passes it as a minimum weight floor
+(`max(summed real value / total, highest tier weight)`) into
+`large_weight_identifiers`, `_holding_order`, and `_holding_headline_order`
+(including article lookup), and appends `| watched: <tier>` in
+`_build_pass2_prompt` (`f2-v13`). `check_section3_proportionality` and
 `portfolio_calculator.py` never read `watch_tier` at all, so §1
 distribution, `by_asset_class`/`by_broker`/`by_currency`, P&L%, and §4.1
 concentration stay driven purely by real position value (locked by a

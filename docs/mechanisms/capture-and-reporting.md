@@ -1338,7 +1338,8 @@ terminal report status.
 
 Issue #639 lists headlines only for held `asset_type=stock` identifiers with
 at least one keyword-recalled or instrument-linked headline. Anomalies lead,
-ordered by absolute window move; other stocks follow by portfolio weight.
+ordered by absolute window move; other stocks follow by `max(real weight, watch tier weight)`
+(issue #953, with ties keeping holding order).
 `MAX_HOLDINGS_WITH_HEADLINES` caps the list at six, with six titles each. ETFs
 and funds are excluded even at large weights. Both readers require publication
 strictly after `period_start - LATE_INGEST_WINDOW` and at/before `period_end`,
