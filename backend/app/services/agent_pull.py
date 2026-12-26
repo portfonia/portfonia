@@ -23,8 +23,17 @@ from app.schemas.agent import (
     AgentIntelOut,
     AgentMacroOut,
     AgentMacroThemeOut,
+    AgentReportCalendarDataOut,
+    AgentReportCalendarEventOut,
+    AgentReportConcentrationOut,
+    AgentReportConstituentOut,
+    AgentReportExposureDataOut,
     AgentReportJsonOut,
     AgentReportOut,
+    AgentReportPortfolioDataOut,
+    AgentReportPortfolioHoldingOut,
+    AgentReportPriceMoveOut,
+    AgentReportSectionData,
     AgentReportSectionOut,
     AgentReportsJsonOut,
     AgentReportsOut,
@@ -61,19 +70,6 @@ _MARKER_TO_KEY: dict[str, ReportSectionKey] = {
     "4": "exposure",
 }
 _SECTION_HEADING_RE = re.compile(r"^#{1,6}\s+§(1|2\.5|2|3|4)(?![\d.])(.*)$")
-_CONCENTRATION_KEYS = (
-    "top_holding_name",
-    "top_holding_ratio",
-    "top_holding_asset_class",
-    "top3_ratio",
-    "top_asset_class_name",
-    "top_asset_class_ratio",
-    "single_holding_watch",
-    "single_holding_high",
-    "top3_watch",
-    "asset_class_watch",
-    "asset_class_high",
-)
 
 
 def _parse_sections(sections: str | None) -> set[ReportSectionKey] | None:
@@ -94,181 +90,181 @@ def _parse_sections(sections: str | None) -> set[ReportSectionKey] | None:
 
 def _split_report_md(
     report_md: str,
-) -> tuple[str, list[tuple[ReportSectionKey, str, str]], str, str]:
-    lines = report_md.splitlines()
+) -> tuple[str, list[tuple[ReportSectionKey, str, str, str]], str, str]:
+    raw_lines = re.split(r"(?<=\n)", report_md)
     last_rule = -1
-    for i, line in enumerate(lines):
-        if line == "---":
+    for i, raw_line in enumerate(raw_lines):
+        if raw_line.removesuffix("\n") == "---":
             last_rule = i
     if last_rule != -1:
-        body_lines = lines[:last_rule]
-        footer_with_rule = "\n".join(lines[last_rule:])
-        disclaimer = "\n".join(lines[last_rule + 1 :]).strip()
+        body_lines = raw_lines[:last_rule]
+        footer_span = "".join(raw_lines[last_rule:])
+        disclaimer = "".join(raw_lines[last_rule + 1 :]).strip()
     else:
-        body_lines = lines
-        footer_with_rule = ""
+        body_lines = raw_lines
+        footer_span = ""
         disclaimer = ""
 
-    preamble_lines: list[str] = []
-    sections: list[tuple[ReportSectionKey, str, str]] = []
+    preamble_raw: list[str] = []
+    sections: list[tuple[ReportSectionKey, str, str, str]] = []
     cur_key: ReportSectionKey | None = None
-    cur_lines: list[str] = []
-    for line in body_lines:
-        match = _SECTION_HEADING_RE.match(line)
+    cur_raw: list[str] = []
+    for raw_line in body_lines:
+        line_text = raw_line.removesuffix("\n")
+        match = _SECTION_HEADING_RE.match(line_text)
         if match:
             if cur_key is not None:
-                sections.append((cur_key, cur_lines[0], "\n".join(cur_lines[1:])))
+                sections.append(
+                    (
+                        cur_key,
+                        cur_raw[0].removesuffix("\n"),
+                        "".join(cur_raw),
+                        "".join(cur_raw[1:]),
+                    )
+                )
             cur_key = _MARKER_TO_KEY[match.group(1)]
-            cur_lines = [line]
+            cur_raw = [raw_line]
         elif cur_key is None:
-            preamble_lines.append(line)
+            preamble_raw.append(raw_line)
         else:
-            cur_lines.append(line)
+            cur_raw.append(raw_line)
     if cur_key is not None:
-        sections.append((cur_key, cur_lines[0], "\n".join(cur_lines[1:])))
-    return "\n".join(preamble_lines).rstrip(), sections, footer_with_rule, disclaimer
+        sections.append(
+            (
+                cur_key,
+                cur_raw[0].removesuffix("\n"),
+                "".join(cur_raw),
+                "".join(cur_raw[1:]),
+            )
+        )
+    return "".join(preamble_raw), sections, footer_span, disclaimer
 
 
 def _filter_report_md(report_md: str, selected: set[ReportSectionKey]) -> str:
-    preamble, sections, footer_with_rule, _ = _split_report_md(report_md)
-    parts: list[str] = []
-    if preamble:
-        parts.append(preamble)
-    for key, heading, body in sections:
-        if key in selected:
-            block = f"{heading}\n{body}".rstrip() if body else heading
-            parts.append(block)
-    if footer_with_rule:
-        parts.append(footer_with_rule)
-    return "\n\n".join(parts)
+    preamble_span, sections, footer_span, _ = _split_report_md(report_md)
+    return (
+        preamble_span
+        + "".join(span for key, _, span, _ in sections if key in selected)
+        + footer_span
+    )
 
 
-def _section_data(key: ReportSectionKey, inputs: dict[str, Any] | None) -> dict[str, Any] | None:
+def _section_data(
+    key: ReportSectionKey, inputs: dict[str, Any] | None
+) -> AgentReportSectionData | None:
     if inputs is None or key in ("macro", "holdings"):
         return None
-    ps_raw = inputs.get("portfolio_summary")
-    ps = ps_raw if isinstance(ps_raw, dict) else {}
+    ps: dict[str, Any] = inputs.get("portfolio_summary") or {}
     if key == "portfolio":
         total_value = ps.get("total_base")
-        holdings_raw = ps.get("holdings")
-        holdings_out: list[dict[str, Any]] = []
-        if isinstance(holdings_raw, list):
-            for h in holdings_raw:
-                if not isinstance(h, dict):
-                    continue
-                value_base = h.get("market_value_base")
-                if value_base is None:
-                    weight: float | None = None
-                elif total_value is None or total_value == 0:
-                    weight = 0.0
-                else:
-                    weight = float(value_base) / float(total_value)
-                holdings_out.append(
-                    {
-                        "name": h.get("name"),
-                        "ticker": h.get("ticker"),
-                        "fund_code": h.get("fund_code"),
-                        "market": h.get("market"),
-                        "broker": h.get("broker"),
-                        "asset_type": h.get("asset_type"),
-                        "asset_class": h.get("asset_class"),
-                        "currency": h.get("currency"),
-                        "value": h.get("market_value"),
-                        "value_base": value_base,
-                        "weight": weight,
-                        "price_as_of": h.get("price_as_of"),
-                        "watch_tier": h.get("watch_tier"),
-                    }
+        holdings_out: list[AgentReportPortfolioHoldingOut] = []
+        for h in ps.get("holdings") or []:
+            value_base = h.get("market_value_base")
+            if value_base is None:
+                weight: float | None = None
+            elif total_value is None or total_value == 0:
+                weight = 0.0
+            else:
+                weight = float(value_base) / float(total_value)
+            holdings_out.append(
+                AgentReportPortfolioHoldingOut(
+                    name=h.get("name"),
+                    ticker=h.get("ticker"),
+                    fund_code=h.get("fund_code"),
+                    market=h.get("market"),
+                    broker=h.get("broker"),
+                    asset_type=h.get("asset_type"),
+                    asset_class=h.get("asset_class"),
+                    currency=h.get("currency"),
+                    value=h.get("market_value"),
+                    value_base=value_base,
+                    weight=weight,
+                    price_as_of=h.get("price_as_of"),
+                    watch_tier=h.get("watch_tier"),
                 )
-        return {
-            "base_currency": ps.get("base_currency"),
-            "total_value": total_value,
-            "fx_rates_as_of": dict(ps["fx_rates_as_of"])
-            if isinstance(ps.get("fx_rates_as_of"), dict)
-            else {},
-            "by_market": dict(ps["by_market"]) if isinstance(ps.get("by_market"), dict) else {},
-            "by_currency": dict(ps["by_currency"])
-            if isinstance(ps.get("by_currency"), dict)
-            else {},
-            "by_asset_class": dict(ps["by_asset_class"])
-            if isinstance(ps.get("by_asset_class"), dict)
-            else {},
-            "holdings": holdings_out,
-        }
+            )
+        return AgentReportPortfolioDataOut(
+            base_currency=ps.get("base_currency"),
+            total_value=total_value,
+            fx_rates_as_of=dict(ps.get("fx_rates_as_of") or {}),
+            by_market=dict(ps.get("by_market") or {}),
+            by_currency=dict(ps.get("by_currency") or {}),
+            by_asset_class=dict(ps.get("by_asset_class") or {}),
+            holdings=holdings_out,
+        )
     if key == "calendar":
-        events_raw = inputs.get("forward_events")
-        events_in = events_raw if isinstance(events_raw, list) else []
-        holdings_raw = ps.get("holdings")
-        holdings_in = holdings_raw if isinstance(holdings_raw, list) else []
-        links_raw = inputs.get("leverage_links")
-        links_in = links_raw if isinstance(links_raw, dict) else None
+        events_in: list[dict[str, Any]] = inputs.get("forward_events") or []
+        holdings_in: list[dict[str, Any]] = ps.get("holdings") or []
+        links_in: dict[str, dict[str, str]] | None = inputs.get("leverage_links")
         filtered = _reader_events(events_in, holdings_in, links_in)
         events_out = []
         for e in filtered:
             exposed, _ = _forward_exposure(e, holdings_in, links_in)
             sched = e.get("scheduled_date")
             events_out.append(
-                {
-                    "date": str(sched)[:10] if sched is not None else None,
-                    "type": e.get("event_type"),
-                    "name": e.get("name"),
-                    "ticker": e.get("ticker"),
-                    "exposed_holdings": exposed,
-                }
+                AgentReportCalendarEventOut(
+                    date=str(sched)[:10] if sched is not None else None,
+                    type=e.get("event_type"),
+                    name=e.get("name"),
+                    ticker=e.get("ticker"),
+                    exposed_holdings=exposed,
+                )
             )
-        return {"events": events_out}
+        return AgentReportCalendarDataOut(events=events_out)
     # key == "exposure"
     conc_raw = ps.get("concentration")
     concentration = (
-        {k: conc_raw.get(k) for k in _CONCENTRATION_KEYS} if isinstance(conc_raw, dict) else None
+        AgentReportConcentrationOut(
+            top_holding_name=conc_raw.get("top_holding_name"),
+            top_holding_ratio=conc_raw.get("top_holding_ratio"),
+            top_holding_asset_class=conc_raw.get("top_holding_asset_class"),
+            top3_ratio=conc_raw.get("top3_ratio"),
+            top_asset_class_name=conc_raw.get("top_asset_class_name"),
+            top_asset_class_ratio=conc_raw.get("top_asset_class_ratio"),
+            single_holding_watch=conc_raw.get("single_holding_watch"),
+            single_holding_high=conc_raw.get("single_holding_high"),
+            top3_watch=conc_raw.get("top3_watch"),
+            asset_class_watch=conc_raw.get("asset_class_watch"),
+            asset_class_high=conc_raw.get("asset_class_high"),
+        )
+        if conc_raw is not None
+        else None
     )
-    anomalies_raw = inputs.get("price_anomalies")
-    price_moves = []
-    if isinstance(anomalies_raw, list):
-        for a in anomalies_raw:
-            if not isinstance(a, dict):
-                continue
-            constituents_raw = a.get("constituents")
-            constituents = (
-                [
-                    {
-                        "name": c.get("name"),
-                        "identifier": c.get("identifier"),
-                        "pct_change": c.get("pct_change"),
-                    }
-                    for c in constituents_raw
-                    if isinstance(c, dict)
-                ]
-                if isinstance(constituents_raw, list)
-                else []
-            )
-            price_moves.append(
-                {
-                    "name": a.get("name"),
-                    "identifier": a.get("identifier"),
-                    "market": a.get("market"),
-                    "theme": a.get("theme"),
-                    "window_net_pct": a.get("window_net_pct"),
-                    "d3_pct": a.get("d3_pct"),
-                    "d5_pct": a.get("d5_pct"),
-                    "max_day_pct": a.get("max_day_pct"),
-                    "max_day_date": a.get("max_day_date"),
-                    "prev_close": a.get("prev_close"),
-                    "day_open": a.get("day_open"),
-                    "day_high": a.get("day_high"),
-                    "day_low": a.get("day_low"),
-                    "day_close": a.get("day_close"),
-                    "after_hours": a.get("after_hours"),
-                    "trigger": a.get("trigger"),
-                    "constituents": constituents,
-                }
-            )
-    return {
-        "base_currency": ps.get("base_currency"),
-        "concentration": concentration,
-        "by_currency": dict(ps["by_currency"]) if isinstance(ps.get("by_currency"), dict) else {},
-        "price_moves": price_moves,
-    }
+    price_moves = [
+        AgentReportPriceMoveOut(
+            name=a.get("name"),
+            identifier=a.get("identifier"),
+            market=a.get("market"),
+            theme=a.get("theme"),
+            window_net_pct=a.get("window_net_pct"),
+            d3_pct=a.get("d3_pct"),
+            d5_pct=a.get("d5_pct"),
+            max_day_pct=a.get("max_day_pct"),
+            max_day_date=a.get("max_day_date"),
+            prev_close=a.get("prev_close"),
+            day_open=a.get("day_open"),
+            day_high=a.get("day_high"),
+            day_low=a.get("day_low"),
+            day_close=a.get("day_close"),
+            after_hours=a.get("after_hours"),
+            trigger=a.get("trigger"),
+            constituents=[
+                AgentReportConstituentOut(
+                    name=c.get("name"),
+                    identifier=c.get("identifier"),
+                    pct_change=c.get("pct_change"),
+                )
+                for c in a.get("constituents") or []
+            ],
+        )
+        for a in inputs.get("price_anomalies") or []
+    ]
+    return AgentReportExposureDataOut(
+        base_currency=ps.get("base_currency"),
+        concentration=concentration,
+        by_currency=dict(ps.get("by_currency") or {}),
+        price_moves=price_moves,
+    )
 
 
 def _heading_title(heading_line: str) -> str:
@@ -315,7 +311,7 @@ def pull_reports(
                         markdown=body.strip(),
                         data=_section_data(key, inputs),
                     )
-                    for key, heading, body in raw_sections
+                    for key, heading, _, body in raw_sections
                     if selected is None or key in selected
                 ]
             json_items.append(
@@ -327,7 +323,7 @@ def pull_reports(
                     period_start=r.period_start,
                     period_end=r.period_end,
                     generated_at=r.generated_at,
-                    preamble=preamble,
+                    preamble=preamble.strip(),
                     sections=parsed_sections,
                     disclaimer=disclaimer,
                 )

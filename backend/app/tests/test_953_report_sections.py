@@ -233,22 +233,29 @@ def test_953_9_sections_filter_preserves_briefing_order_preamble_and_footer(
     app_client: TestClient, db_session: Session, token: dict[str, object]
 ) -> None:
     inputs = _sample_inputs()
-    md = _build_md(inputs["portfolio_summary"])  # type: ignore[arg-type]
+    preamble = "# Portfonia Holdings Briefing\n\nDate: 2026-12-24\n\n"
+    s1 = "## §1 Portfolio Snapshot\n\nTotal USD 10,000.\n\n"
+    s2 = "## §2 Macro Events\n\nMacro narrative.\n\n"
+    s25 = "## §2.5 Forward Calendar\n\nCalendar table.\n\n"
+    s3 = "## §3 Holdings Context\n\nHoldings narrative.\n\n"
+    s4 = "## §4 Risk & Exposure\n\nExposure details.\n"
+    footer = _build_footer(inputs["portfolio_summary"], "en")  # type: ignore[arg-type]
+    md = preamble + s1 + s2 + s25 + s3 + s4 + footer
     _seed_report(db_session, report_md=md, report_inputs=inputs)
 
     resp = app_client.get(
         REPORTS, params=_params(sections="holdings,macro,macro"), headers=bearer(token)
     )
     assert resp.status_code == 200, resp.text
-    out = resp.json()["items"][0]["report_md"]
-    assert "# Portfonia Holdings Briefing" in out
-    assert "## §2 Macro Events" in out
-    assert "## §3 Holdings Context" in out
-    assert out.index("## §2 Macro Events") < out.index("## §3 Holdings Context")
-    assert "## §1 Portfolio Snapshot" not in out
-    assert "## §2.5 Forward Calendar" not in out
-    assert "## §4 Risk & Exposure" not in out
-    assert "Disclaimer" in out
+    assert resp.json()["items"][0]["report_md"] == preamble + s2 + s3 + footer.lstrip("\n")
+
+    all_resp = app_client.get(
+        REPORTS,
+        params=_params(sections="portfolio,macro,calendar,holdings,exposure"),
+        headers=bearer(token),
+    )
+    assert all_resp.status_code == 200, all_resp.text
+    assert all_resp.json()["items"][0]["report_md"] == md
 
 
 def test_953_10_h3_headings_and_2_5_do_not_collide_with_2(
@@ -303,8 +310,15 @@ def test_953_11_json_shape_data_fields_null_weight_and_no_unlisted_keys(
     assert item["preamble"].startswith("# Portfonia Holdings Briefing")
     assert "Disclaimer" in item["disclaimer"]
 
+    assert [s["key"] for s in item["sections"]] == [
+        "portfolio",
+        "macro",
+        "calendar",
+        "holdings",
+        "exposure",
+    ]
+    assert set(item["sections"][0]) == {"key", "title", "markdown", "data"}
     by_key = {s["key"]: s for s in item["sections"]}
-    assert list(by_key) == ["portfolio", "macro", "calendar", "holdings", "exposure"]
     assert by_key["macro"]["data"] is None
     assert by_key["holdings"]["data"] is None
 
@@ -420,3 +434,42 @@ def test_953_13_missing_calendar_section_omitted_in_both_formats(
     assert json_resp.status_code == 200, json_resp.text
     keys = [s["key"] for s in json_resp.json()["items"][0]["sections"]]
     assert keys == ["macro"]
+
+
+def test_953_openapi_describes_portfolio_holding_row_fields(app_client: TestClient) -> None:
+    resp = app_client.get("/agent/openapi.json")
+    assert resp.status_code == 200, resp.text
+    schemas = resp.json()["components"]["schemas"]
+    holding_props = set(schemas["AgentReportPortfolioHoldingOut"]["properties"])
+    assert holding_props == {
+        "name",
+        "ticker",
+        "fund_code",
+        "market",
+        "broker",
+        "asset_type",
+        "asset_class",
+        "currency",
+        "value",
+        "value_base",
+        "weight",
+        "price_as_of",
+        "watch_tier",
+    }
+
+
+def test_953_empty_report_inputs_returns_200_json(
+    app_client: TestClient, db_session: Session, token: dict[str, object]
+) -> None:
+    md = _build_md({})
+    _seed_report(db_session, report_md=md, report_inputs={})
+
+    resp = app_client.get(REPORTS, params=_params(format="json"), headers=bearer(token))
+    assert resp.status_code == 200, resp.text
+    by_key = {s["key"]: s["data"] for s in resp.json()["items"][0]["sections"]}
+    assert by_key["portfolio"]["holdings"] == []
+    assert by_key["calendar"]["events"] == []
+    assert by_key["exposure"]["price_moves"] == []
+    assert by_key["exposure"]["concentration"] is None
+    assert by_key["macro"] is None
+    assert by_key["holdings"] is None

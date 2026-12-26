@@ -288,14 +288,14 @@ Example: `GET /agent/v1/reports?start=2026-09-01&end=2026-10-04`:
 }
 ```
 
+The example abbreviates the five returned items to one. To request older
+reports, set `end` before the oldest returned `report_date`.
+
 Example: `GET /agent/v1/reports?start=2026-12-24&end=2026-12-24&sections=macro,calendar&format=json`
 
 ```json
 {"start":"2026-12-24","end":"2026-12-24","total_in_range":1,"truncated":false,"items":[{"id":"00000000-0000-0000-0000-000000000001","report_date":"2026-12-24","type":"daily","status":"success","period_start":null,"period_end":null,"generated_at":"2026-12-24T17:10:00-05:00","preamble":"# Portfonia Holdings Briefing ...","sections":[{"key":"macro","title":"Macro Events","markdown":"...","data":null},{"key":"calendar","title":"Forward Calendar","markdown":"...","data":{"events":[{"date":"2026-12-28","type":"macro","name":"Example release","ticker":null,"exposed_holdings":["Example Co"]}]}}],"disclaimer":"..."}]}
 ```
-
-The example abbreviates the five returned items to one. To request older
-reports, set `end` before the oldest returned `report_date`.
 
 ## Holding snapshots (no subscription required)
 

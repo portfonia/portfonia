@@ -2,7 +2,7 @@
 
 import datetime as dt
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -63,11 +63,104 @@ class AgentReportsOut(BaseModel):
 ReportSectionKey = Literal["portfolio", "macro", "calendar", "holdings", "exposure"]
 
 
+class AgentReportPortfolioHoldingOut(BaseModel):
+    name: str | None = None
+    ticker: str | None = None
+    fund_code: str | None = None
+    market: str | None = None
+    broker: str | None = None
+    asset_type: str | None = None
+    asset_class: str | None = None
+    currency: str | None = None
+    value: float | None = None
+    value_base: float | None = None
+    weight: float | None = None
+    price_as_of: str | None = None
+    watch_tier: str | None = None
+
+
+class AgentReportPortfolioDataOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    base_currency: str | None = None
+    total_value: float | None = None
+    fx_rates_as_of: dict[str, str]
+    by_market: dict[str, float]
+    by_currency: dict[str, float]
+    by_asset_class: dict[str, float]
+    holdings: list[AgentReportPortfolioHoldingOut]
+
+
+class AgentReportCalendarEventOut(BaseModel):
+    date: str | None = None
+    type: str | None = None
+    name: str | None = None
+    ticker: str | None = None
+    exposed_holdings: list[str]
+
+
+class AgentReportCalendarDataOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    events: list[AgentReportCalendarEventOut]
+
+
+class AgentReportConcentrationOut(BaseModel):
+    top_holding_name: str | None = None
+    top_holding_ratio: float | None = None
+    top_holding_asset_class: str | None = None
+    top3_ratio: float | None = None
+    top_asset_class_name: str | None = None
+    top_asset_class_ratio: float | None = None
+    single_holding_watch: bool | None = None
+    single_holding_high: bool | None = None
+    top3_watch: bool | None = None
+    asset_class_watch: bool | None = None
+    asset_class_high: bool | None = None
+
+
+class AgentReportConstituentOut(BaseModel):
+    name: str | None = None
+    identifier: str | None = None
+    pct_change: float | None = None
+
+
+class AgentReportPriceMoveOut(BaseModel):
+    name: str | None = None
+    identifier: str | None = None
+    market: str | None = None
+    theme: str | None = None
+    window_net_pct: float | None = None
+    d3_pct: float | None = None
+    d5_pct: float | None = None
+    max_day_pct: float | None = None
+    max_day_date: str | None = None
+    prev_close: float | None = None
+    day_open: float | None = None
+    day_high: float | None = None
+    day_low: float | None = None
+    day_close: float | None = None
+    after_hours: float | None = None
+    trigger: str | None = None
+    constituents: list[AgentReportConstituentOut]
+
+
+class AgentReportExposureDataOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    base_currency: str | None = None
+    concentration: AgentReportConcentrationOut | None = None
+    by_currency: dict[str, float]
+    price_moves: list[AgentReportPriceMoveOut]
+
+
+AgentReportSectionData = (
+    AgentReportPortfolioDataOut | AgentReportCalendarDataOut | AgentReportExposureDataOut
+)
+
+
 class AgentReportSectionOut(BaseModel):
     key: ReportSectionKey
     title: str
     markdown: str
-    data: dict[str, Any] | None
+    data: AgentReportSectionData | None
 
 
 class AgentReportJsonOut(BaseModel):
