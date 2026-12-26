@@ -10,6 +10,7 @@ Authorization: Bearer pfa_...
 ```
 
 If the user has no account yet, follow [Onboarding a new user](https://portfonia.com/llms.txt).
+When the user follows instruments or wants regular news, read [When the user wants to follow news on certain instruments](https://portfonia.com/llms.txt) before you answer.
 
 Personal tokens authenticate only `/agent/v1/*`. Browser session JWTs do
 not authenticate these endpoints. All endpoints except signup share the
@@ -497,10 +498,10 @@ remain read-only. The Agent-only OpenAPI schema is available at
 | Method / path | Body and result |
 | --- | --- |
 | `GET /agent/v1/holdings` | No body. 200 complete book. |
-| `PUT /agent/v1/holdings` | `{version, holdings, delete_ids}`. 200 complete book. |
-| `POST /agent/v1/holdings` | `{version, holding}`. 201 `{version, holding}`. Idempotency-Key required. |
-| `PUT /agent/v1/holdings/{holding_id}` | `{version, holding}`. 200 `{version, holding}`. |
-| `PATCH /agent/v1/holdings/{holding_id}` | `{version, changes}`. 200 `{version, holding}`. |
+| `PUT /agent/v1/holdings` | `{version, holdings, delete_ids}`. 200 complete book, plus optional `next_steps`. |
+| `POST /agent/v1/holdings` | `{version, holding}`. 201 `{version, holding}` plus optional `next_steps`. Idempotency-Key required. |
+| `PUT /agent/v1/holdings/{holding_id}` | `{version, holding}`. 200 `{version, holding}` plus optional `next_steps`. |
+| `PATCH /agent/v1/holdings/{holding_id}` | `{version, changes}`. 200 `{version, holding}` plus optional `next_steps`. |
 | `DELETE /agent/v1/holdings/{holding_id}` | No body; `If-Match: "<version>"`. 200 `{version, deleted_id}`. |
 | `POST /agent/v1/holdings/validate` | Discriminated operation below. 200 validation result; no saving. |
 
@@ -648,6 +649,8 @@ uses the `version` returned by the previous response.
   }
 }
 ```
+
+When a write sets a `watch_tier`, the response also has `next_steps` (a whole PUT only when it adds a new watched row). Adding the row is not the end of the task: unless you already run a daily task for the user, offer a daily summary of macro news, news about their instruments and scheduled events in one sentence, and create it when the user agrees, or at once if they already asked for regular news.
 
 ## Jade risk results (Jade)
 

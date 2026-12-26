@@ -154,21 +154,57 @@ def test_schema_read_has_no_data_access_side_effects(
 def test_schema_documents_existing_holdings_success_responses(app_client: TestClient) -> None:
     document = app_client.get(URL).json()
     expected = [
-        ("/agent/v1/holdings", "post", "201", {"version", "holding"}),
-        ("/agent/v1/holdings", "get", "200", {"version", "holdings", "metadata"}),
-        ("/agent/v1/holdings", "put", "200", {"version", "holdings", "metadata"}),
-        ("/agent/v1/holdings/{holding_id}", "put", "200", {"version", "holding"}),
-        ("/agent/v1/holdings/{holding_id}", "patch", "200", {"version", "holding"}),
-        ("/agent/v1/holdings/{holding_id}", "delete", "200", {"version", "deleted_id"}),
+        (
+            "/agent/v1/holdings",
+            "post",
+            "201",
+            {"version", "holding", "next_steps"},
+            {"version", "holding"},
+        ),
+        (
+            "/agent/v1/holdings",
+            "get",
+            "200",
+            {"version", "holdings", "metadata"},
+            {"version", "holdings", "metadata"},
+        ),
+        (
+            "/agent/v1/holdings",
+            "put",
+            "200",
+            {"version", "holdings", "metadata", "next_steps"},
+            {"version", "holdings", "metadata"},
+        ),
+        (
+            "/agent/v1/holdings/{holding_id}",
+            "put",
+            "200",
+            {"version", "holding", "next_steps"},
+            {"version", "holding"},
+        ),
+        (
+            "/agent/v1/holdings/{holding_id}",
+            "patch",
+            "200",
+            {"version", "holding", "next_steps"},
+            {"version", "holding"},
+        ),
+        (
+            "/agent/v1/holdings/{holding_id}",
+            "delete",
+            "200",
+            {"version", "deleted_id"},
+            {"version", "deleted_id"},
+        ),
     ]
-    for path, method, status, fields in expected:
+    for path, method, status, fields, required in expected:
         responses = document["paths"][path][method]["responses"]
         assert {code for code in responses if code.startswith("2")} == {status}
         body = responses[status]["content"]["application/json"]["schema"]
         model = resolve(document, body["$ref"])
         assert isinstance(model, dict)
         assert set(model["properties"]) == fields
-        assert set(model["required"]) == fields
+        assert set(model["required"]) == required
     validation = document["paths"]["/agent/v1/holdings/validate"]["post"]["responses"]
     assert {code for code in validation if code.startswith("2")} == {"200"}
     body = validation["200"]["content"]["application/json"]["schema"]

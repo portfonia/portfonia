@@ -371,10 +371,10 @@ remain read-only. The Agent-only OpenAPI schema is available at
 | Method / path | Body and result |
 | --- | --- |
 | `GET /agent/v1/holdings` | No body. 200 complete book. |
-| `PUT /agent/v1/holdings` | `{version, holdings, delete_ids}`. 200 complete book. |
-| `POST /agent/v1/holdings` | `{version, holding}`. 201 `{version, holding}`. Idempotency-Key required. |
-| `PUT /agent/v1/holdings/{holding_id}` | `{version, holding}`. 200 `{version, holding}`. |
-| `PATCH /agent/v1/holdings/{holding_id}` | `{version, changes}`. 200 `{version, holding}`. |
+| `PUT /agent/v1/holdings` | `{version, holdings, delete_ids}`. 200 complete book, plus optional `next_steps`. |
+| `POST /agent/v1/holdings` | `{version, holding}`. 201 `{version, holding}` plus optional `next_steps`. Idempotency-Key required. |
+| `PUT /agent/v1/holdings/{holding_id}` | `{version, holding}`. 200 `{version, holding}` plus optional `next_steps`. |
+| `PATCH /agent/v1/holdings/{holding_id}` | `{version, changes}`. 200 `{version, holding}` plus optional `next_steps`. |
 | `DELETE /agent/v1/holdings/{holding_id}` | No body; `If-Match: "<version>"`. 200 `{version, deleted_id}`. |
 | `POST /agent/v1/holdings/validate` | Discriminated operation below. 200 validation result; no saving. |
 
@@ -709,3 +709,4 @@ The removed code remains in PR #929 and PR #930; migration `k93100000001` drops 
 - 2026-12-25 (#943): Updated `_next_steps()` step 3, `llms.txt` step 4, and `agent.md` to explain adding Portfonia to a phone's home screen (Safari on iPhone/iPad, Chrome on Android).
 - 2026-12-25 (#953): Require `asset_type` on newly created auto-priced Agent holdings with a ticker (`plan()`, returning 422 `invalid_holding`); apply `watch_tier_weights.yml` as a minimum weight floor in report selection/ordering (`portfolio_weights.py`, `report_generator.py`) and mark watched rows in `_build_pass2_prompt` (`f2-v13`); return `AgentSubscriptionOut` with cadence-matched `next_steps` from `POST /agent/v1/subscription` (`GET /agent/v1/account` unchanged); add the sixth signup `next_steps` entry; update `llms.txt`, `agent.md`, and mechanism docs.
 - 2026-12-25 (#953 PR B): Add optional `sections` and `format` (`markdown` default, or `json`) query parameters to `GET /agent/v1/reports` with `AgentReportsOut | AgentReportsJsonOut` response union, `§1`/`§2`/`§2.5`/`§3`/`§4` splitting and footer/disclaimer preservation, and explicit named-field `data` projections for `portfolio`, `calendar`, and `exposure` (`null` for `macro` and `holdings`); update `_subscription_next_steps`, `llms.txt`, `agent.md`, four locale `reportsNote` entries, and this mechanism doc.
+- 2026-12-26 (#956): Return one-entry `next_steps` from holdings writes that set a `watch_tier` (`_write_result` in `routers/agent.py`, after `mutate` so the stored idempotency payload is unchanged; `HoldingResult` and new `HoldingsBookWritten` schemas); update `_SUBSCRIPTION_SCHEDULES`, `_subscription_next_steps`, `llms.txt`, and `agent.md` to use the weekday morning 08:30 ET schedule, four-part summary instructions, and the `report_date`-to-today briefing range.

@@ -209,7 +209,10 @@ def test_patch_null_put_defaults_noop_and_identity_price_reset(
     target = f"{URL}/{hid}"
     before = app_client.get(URL, headers=writer).json()
     no_op = app_client.patch(target, headers=writer, json={"version": "1", "changes": {}})
-    assert no_op.status_code == 200 and no_op.json() == {**saved, "version": "2"}
+    assert no_op.status_code == 200 and no_op.json() == {
+        "version": "2",
+        "holding": saved["holding"],
+    }
     assert app_client.get(URL, headers=writer).json()["holdings"] == before["holdings"]
     same = app_client.patch(
         target, headers=writer, json={"version": "2", "changes": {"notes": "keep"}}
