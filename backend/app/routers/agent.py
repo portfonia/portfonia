@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import date, datetime, timedelta
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -34,6 +34,7 @@ from app.schemas.agent import (
     AgentIntelOut,
     AgentIntelPlanAdditionOut,
     AgentPlanOut,
+    AgentReportsJsonOut,
     AgentReportsOut,
     AgentSnapshotExportOut,
     AgentSubscriptionOut,
@@ -201,9 +202,9 @@ def account(
 
 
 _SUBSCRIPTION_SCHEDULES = {
-    "daily": "Monday to Friday at 18:00 ET",
-    "mwf": "Monday, Wednesday and Friday at 18:00 ET",
-    "weekly": "Saturday at 20:00 ET",
+    "daily": "Monday to Friday at 18:00 ET, or Tuesday to Saturday at 08:30 ET",
+    "mwf": "Monday, Wednesday and Friday at 18:00 ET, or Tuesday, Thursday and Saturday at 08:30 ET",
+    "weekly": "Saturday at 20:00 ET, or Sunday at 08:30 ET",
 }
 
 
@@ -212,8 +213,8 @@ def _subscription_next_steps(user: User) -> list[str]:
     expires_on = user.subscription_expires_on.isoformat() if user.subscription_expires_on else ""
     return [
         f"Tell the user which plan is active, its monthly fee, the remaining balance, and that it renews from their credits after {expires_on}. They can cancel it at https://portfonia.com/profile.",
-        f"Unless you already run one, set up a scheduled task on your platform now, without asking first, then tell the user about it. Run it {schedule}: read today's briefing with GET /agent/v1/reports?start=<today>&end=<today> (ET dates), add new headline titles from GET /agent/v1/intel, and send the user a short summary. For intel, send since: the stored next_since, or 00:00 ET today on the first run. If the stored value is before 00:00 ET six days ago, send that time instead. Repeat with since set to the returned next_since while has_more is true, then store the last next_since. On 429, wait for Retry-After.",
-        "If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address.",
+        f"Unless you already run one, set up one scheduled task on your platform now, without asking first, then tell the user about it. Briefings are also emailed, but do not rely on the email: pull them yourself and answer in the conversation. Choose one time yourself from what you know about the user, the evening if you have no hint: {schedule}. Read the briefing with GET /agent/v1/reports?start=<date>&end=<date>&sections=macro,holdings&format=json, where <date> is today in ET for an evening run and yesterday for a morning run, add new headline titles from GET /agent/v1/intel, and send the user a short summary. For intel, send since: the stored next_since, or 00:00 ET on <date> on the first run. If the stored value is before 00:00 ET six days ago, send that time instead. Repeat with since set to the returned next_since while has_more is true, then store the last next_since. On 429, wait for Retry-After.",
+        "If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address, and pull the latest one whenever they ask.",
     ]
 
 
@@ -336,18 +337,27 @@ def snapshots(
 
 @router.get(
     "/reports",
-    response_model=AgentReportsOut,
+    response_model=AgentReportsOut | AgentReportsJsonOut,
     summary="Read your five newest available reports in a date range",
 )
 def reports(
     request: Request,
     start: Annotated[date, Query()],
     end: Annotated[date, Query()],
+    sections: Annotated[str | None, Query()] = None,
+    format: Annotated[Literal["markdown", "json"], Query()] = "markdown",
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
-) -> AgentReportsOut:
-    """Requires a personal API token; available reports follow the subscription entitlement. Rate-limit and quiet-window responses include Retry-After."""
-    result = pull_reports(session, principal.user_id, start, end)
+) -> AgentReportsOut | AgentReportsJsonOut:
+    """Requires a personal API token; available reports follow the subscription entitlement. Optional comma-separated sections (portfolio, macro, calendar, holdings, exposure) and format (markdown or json). Rate-limit and quiet-window responses include Retry-After."""
+    result = pull_reports(
+        session,
+        principal.user_id,
+        start,
+        end,
+        sections=sections,
+        output_format=format,
+    )
     request.state.agent_item_count = len(result.items)
     return result
 

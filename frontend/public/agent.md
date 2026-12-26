@@ -145,10 +145,9 @@ No existing subscription is needed. The API uses today's ET date and exactly
 the same subscription service, charges, credit returns and daily adjustment
 lock as web Profile. Success is 200 with the updated account fields above
 plus `next_steps`, a three-item list instructing the agent to report the active
-plan, monthly fee, remaining balance, renewal date and cancellation URL, an
-entry on setting up a scheduled task matching the plan's cadence without asking
-first unless one already runs, and to fall back to mentioning email delivery if
-scheduled tasks are unavailable. Top-up is on
+plan, monthly fee, remaining balance, renewal date and cancellation URL, to set
+up a scheduled task matching the plan's cadence without asking first unless one
+already runs, and to mention email delivery if scheduled tasks are unavailable. Top-up is on
 `top_up_url`, not an Agent endpoint. Subscribe only on the user's instruction.
 A request to subscribe that names no plan is such an instruction; choose the
 plan as described in [llms.txt](https://portfonia.com/llms.txt).
@@ -181,12 +180,42 @@ only. Dates are scheduled dates, not forecasts. No data notice is sent.
 
 ## Reports (any token)
 
-`GET /agent/v1/reports?start=YYYY-MM-DD&end=YYYY-MM-DD`
+`GET /agent/v1/reports?start=YYYY-MM-DD&end=YYYY-MM-DD&sections=...&format=markdown|json`
 
 Both dates are required, inclusive and interpreted in Eastern Time (ET,
 America/New_York). `start` must be on or before `end`; `end` must not be
 later than today ET. Missing, malformed, reversed or future dates return
 422. There is no maximum range length.
+
+Optional parameters:
+
+- `sections`: comma-separated list of section keys (default: all sections).
+  Repeated keys count once. Output order always follows the briefing order.
+  Blank or unknown keys return 422 with the accepted keys in `detail`.
+- `format`: `markdown` (default) or `json`.
+
+| Key | Marker | Holds | `data` in JSON |
+| --- | --- | --- | --- |
+| `portfolio` | §1 | Portfolio snapshot and position table | Yes |
+| `macro` | §2 | Macro events analysis | `null` |
+| `calendar` | §2.5 | Scheduled US macro releases and held-company earnings | Yes |
+| `holdings` | §3 | Holdings context and news analysis | `null` |
+| `exposure` | §4 | Concentration, currency exposure and price moves | Yes |
+
+Choosing guide:
+
+- Macro question: `sections=macro`
+- News about the user's instruments: `sections=holdings`
+- Daily digest: `sections=macro,holdings`
+- Scheduled events: `sections=calendar`
+- Position tables: `sections=portfolio`
+- Concentration, currency and price moves: `sections=exposure`
+- Whole briefing: omit `sections`
+
+A section missing from the response is not present in that briefing (for
+example `calendar` when no event is scheduled). `macro` and `holdings` are
+analysis text with `data: null`. Text follows the language of the briefing
+while field names are English.
 
 Returns the caller's available reports (`success` or `skipped`) ordered by
 `report_date` descending, then creation time descending. At most the five
@@ -194,7 +223,12 @@ newest reports in the range are returned. `total_in_range` counts all
 available reports in the range; `truncated` is true when that count exceeds
 five. Reports under review, still generating or failed are excluded.
 
-Response schema (date and timestamp fields serialize as ISO strings):
+With `format=markdown` and no `sections`, the stored `report_md` is returned
+untouched. With `format=markdown` and `sections`, `report_md` contains the
+preamble, the selected sections, and the footer with its disclaimer, each
+unchanged.
+
+Markdown response schema (date and timestamp fields serialize as ISO strings):
 
 ```text
 {
@@ -208,6 +242,34 @@ Response schema (date and timestamp fields serialize as ISO strings):
   }]
 }
 ```
+
+JSON response schema (`format=json`): each item omits `report_md` and instead
+returns `preamble: string`, `sections: [{key, title, markdown, data}]` and
+`disclaimer: string` (the footer text). `title` is the heading without `#`
+marks or the `§` number; `markdown` is the section body without its heading
+line. A null `report_md` yields empty strings and an empty `sections` list.
+
+`data` comes from the stored `report_inputs` (null when `report_inputs` is
+null). Amounts are JSON numbers in the stated currency; weights and percentages
+are fractions:
+
+- `portfolio`: `base_currency`, `total_value`, `fx_rates_as_of`, `by_market`,
+  `by_currency`, `by_asset_class` (base-currency amounts), and `holdings[]`
+  (`name`, `ticker`, `fund_code`, `market`, `broker`, `asset_type`,
+  `asset_class`, `currency`, `value`, `value_base`, `weight`, `price_as_of`,
+  `watch_tier`). `weight` is `value_base / total_value`, `0` for a zero total,
+  and `null` when the row has no value.
+- `calendar`: `events[]` (`date`, `type`, `name`, `ticker`,
+  `exposed_holdings`).
+- `exposure`: `base_currency`, `concentration` (`top_holding_name`,
+  `top_holding_ratio`, `top_holding_asset_class`, `top3_ratio`,
+  `top_asset_class_name`, `top_asset_class_ratio`, `single_holding_watch`,
+  `single_holding_high`, `top3_watch`, `asset_class_watch`,
+  `asset_class_high`), `by_currency`, and `price_moves[]` (`name`,
+  `identifier`, `market`, `theme`, `window_net_pct`, `d3_pct`, `d5_pct`,
+  `max_day_pct`, `max_day_date`, `prev_close`, `day_open`, `day_high`,
+  `day_low`, `day_close`, `after_hours`, `trigger`, `constituents[]` with
+  `name`, `identifier`, `pct_change`).
 
 `type` maps the stored session node: `daily_close` to `daily`, `after_close`
 to `mwf`, `weekend_snapshot` to `weekly`, `manual` to `manual`, otherwise
@@ -228,6 +290,12 @@ Example: `GET /agent/v1/reports?start=2026-09-01&end=2026-10-04`:
 
 The example abbreviates the five returned items to one. To request older
 reports, set `end` before the oldest returned `report_date`.
+
+Example: `GET /agent/v1/reports?start=2026-12-24&end=2026-12-24&sections=macro,calendar&format=json`
+
+```json
+{"start":"2026-12-24","end":"2026-12-24","total_in_range":1,"truncated":false,"items":[{"id":"00000000-0000-0000-0000-000000000001","report_date":"2026-12-24","type":"daily","status":"success","period_start":null,"period_end":null,"generated_at":"2026-12-24T17:10:00-05:00","preamble":"# Portfonia Holdings Briefing ...","sections":[{"key":"macro","title":"Macro Events","markdown":"...","data":null},{"key":"calendar","title":"Forward Calendar","markdown":"...","data":{"events":[{"date":"2026-12-28","type":"macro","name":"Example release","ticker":null,"exposed_holdings":["Example Co"]}]}}],"disclaimer":"..."}]}
+```
 
 ## Holding snapshots (no subscription required)
 
@@ -301,6 +369,7 @@ the 24-hour cap ended the window before the five-minute margin. Store
 `next_since`, call again with it, repeat while `has_more`, and retain the
 last cursor for the next pull. A first call can use 00:00 ET today; replace a
 cursor older than the accepted range with its start (00:00 ET six days ago).
+Suggested pull times are in [llms.txt](https://portfonia.com/llms.txt).
 
 Current holdings with a ticker are normalized to intelligence identifiers,
 de-duplicated and read in holding position order. Collection of holding

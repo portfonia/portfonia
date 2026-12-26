@@ -195,13 +195,26 @@ notice. They do not change report generation, collection or web report pages.
 
 `GET /agent/v1/reports?start=YYYY-MM-DD&end=YYYY-MM-DD` requires both inclusive
 ET dates, `start <= end`, and `end <= today_et()`; invalid dates/ranges return
-422. There is no maximum range length. Read only the caller's `success` and
-`skipped` reports, ordered by `report_date desc, created_at desc`, limited to
-five. Response `AgentReportsOut` contains `start`, `end`, `total_in_range`,
-`truncated` (`total_in_range > 5`), and `items`. Each item contains `id`,
-`report_date`, `type`, `status`, nullable `period_start`, `period_end`,
-`generated_at`, and nullable stored `report_md`. No report inputs or email
-HTML are exposed. Markdown remains in the language chosen at generation.
+422. There is no maximum range length. Optional `sections` (comma-separated
+keys `portfolio`, `macro`, `calendar`, `holdings`, `exposure`; blank or unknown
+keys return 422 with accepted keys in `detail`; duplicates deduplicated; output
+always in briefing order) filters the briefing by `§1`/`§2`/`§2.5`/`§3`/`§4`
+headings. Optional `format` (`markdown` default, or `json`) switches between
+`AgentReportsOut` and `AgentReportsJsonOut`. Without `sections` and with
+`format=markdown`, the stored `report_md` is returned untouched. With
+`sections` in markdown mode, `report_md` keeps the preamble, selected sections,
+and footer/disclaimer. In JSON mode, each item replaces `report_md` with
+`preamble`, `sections` (`{key, title, markdown, data}`), and `disclaimer`;
+`data` is explicitly projected from named `report_inputs` fields for
+`portfolio`, `calendar` (via `_reader_events` and `_forward_exposure`), and
+`exposure`, and `null` for `macro` and `holdings` (or when `report_inputs` is
+null). No other `report_inputs` fields or email HTML are exposed. Read only
+the caller's `success` and `skipped` reports, ordered by
+`report_date desc, created_at desc`, limited to five. Response metadata
+contains `start`, `end`, `total_in_range`, `truncated` (`total_in_range > 5`),
+and `items` with `id`, `report_date`, `type`, `status`, nullable
+`period_start`, `period_end`, and `generated_at`. Markdown remains in the
+language chosen at generation.
 
 Map `session_node`: `daily_close` to `daily`, `after_close` to `mwf`,
 `weekend_snapshot` to `weekly`, `manual` to `manual`, otherwise `other`.
@@ -695,3 +708,4 @@ The removed code remains in PR #929 and PR #930; migration `k93100000001` drops 
 - 2026-12-24 (#938): Updated `_next_steps()` step 3, `llms.txt` step 4, and `agent.md` to state real chart timing (allocation immediately, performance after the 8:30 PM ET daily snapshot, risk after 10 trading days) and that report preferences at `https://portfonia.com/questionnaire` are optional and answered by the user.
 - 2026-12-25 (#943): Updated `_next_steps()` step 3, `llms.txt` step 4, and `agent.md` to explain adding Portfonia to a phone's home screen (Safari on iPhone/iPad, Chrome on Android).
 - 2026-12-25 (#953): Require `asset_type` on newly created auto-priced Agent holdings with a ticker (`plan()`, returning 422 `invalid_holding`); apply `watch_tier_weights.yml` as a minimum weight floor in report selection/ordering (`portfolio_weights.py`, `report_generator.py`) and mark watched rows in `_build_pass2_prompt` (`f2-v13`); return `AgentSubscriptionOut` with cadence-matched `next_steps` from `POST /agent/v1/subscription` (`GET /agent/v1/account` unchanged); add the sixth signup `next_steps` entry; update `llms.txt`, `agent.md`, and mechanism docs.
+- 2026-12-25 (#953 PR B): Add optional `sections` and `format` (`markdown` default, or `json`) query parameters to `GET /agent/v1/reports` with `AgentReportsOut | AgentReportsJsonOut` response union, `§1`/`§2`/`§2.5`/`§3`/`§4` splitting and footer/disclaimer preservation, and explicit named-field `data` projections for `portfolio`, `calendar`, and `exposure` (`null` for `macro` and `holdings`); update `_subscription_next_steps`, `llms.txt`, `agent.md`, four locale `reportsNote` entries, and this mechanism doc.
