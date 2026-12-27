@@ -11,6 +11,24 @@ vi.mock("next/navigation", () => ({
 // (issue #262), whose module pulls logout() from the server-only-guarded
 // Supabase server client — mock it like holdings-manager.test.tsx does.
 vi.mock("@/lib/auth-actions", () => ({ logout: vi.fn() }));
+vi.mock("@/lib/supabase/browser", () => ({
+  createClient: () => ({
+    auth: {
+      signOut: vi.fn(async () => ({ error: null })),
+      registerPasskey: vi.fn(async () => ({ data: null, error: null })),
+      passkey: {
+        list: vi.fn(async () => ({ data: [], error: null })),
+        delete: vi.fn(async () => ({ data: null, error: null })),
+      },
+    },
+  }),
+  createPasskeyCheckClient: () => ({
+    auth: {
+      signInWithPasskey: vi.fn(async () => ({ data: { session: null, user: null }, error: null })),
+      signOut: vi.fn(async () => ({ error: null })),
+    },
+  }),
+}));
 // Partial mock of lib/api.ts so the resend success path can be exercised
 // (PR #270 review: no test covered a successful resend re-enabling the
 // buttons) — same importActual pattern as questionnaire-form.test.tsx.
@@ -296,6 +314,7 @@ describe("Section order (issue #269 §1/§4, issue #308)", () => {
       "Report management",
       "Refer someone",
       "Where you're signed in",
+      "Passkeys",
       "Change password",
       "Delete account",
     ]);

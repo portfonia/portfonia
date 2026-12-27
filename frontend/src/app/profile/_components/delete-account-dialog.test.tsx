@@ -6,9 +6,31 @@ import { catalogs } from "@/locales";
 import type { Me } from "@/lib/api";
 import { ProfilePageBody } from "./profile-page-body";
 
-const { signOut, replace } = vi.hoisted(() => ({ signOut: vi.fn(), replace: vi.fn() }));
+const { signOut, replace, passkeyList, passkeyDelete, registerPasskey, checkSignInWithPasskey, checkSignOut } = vi.hoisted(() => ({
+  signOut: vi.fn(),
+  replace: vi.fn(),
+  passkeyList: vi.fn(),
+  passkeyDelete: vi.fn(),
+  registerPasskey: vi.fn(),
+  checkSignInWithPasskey: vi.fn(),
+  checkSignOut: vi.fn(),
+}));
 vi.mock("@/lib/auth-actions", () => ({ logout: vi.fn() }));
-vi.mock("@/lib/supabase/browser", () => ({ createClient: () => ({ auth: { signOut } }) }));
+vi.mock("@/lib/supabase/browser", () => ({
+  createClient: () => ({
+    auth: {
+      signOut,
+      registerPasskey,
+      passkey: { list: passkeyList, delete: passkeyDelete },
+    },
+  }),
+  createPasskeyCheckClient: () => ({
+    auth: {
+      signInWithPasskey: checkSignInWithPasskey,
+      signOut: checkSignOut,
+    },
+  }),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), replace }), usePathname: () => "/profile" }));
 vi.mock("next/script", () => ({ default: () => null }));
 const me: Me = {
@@ -24,6 +46,15 @@ let result = new Response(null, { status: 204 });
 beforeEach(() => {
   signOut.mockReset();
   signOut.mockResolvedValue({ error: null });
+  passkeyList.mockReset();
+  passkeyList.mockResolvedValue({ data: [], error: null });
+  passkeyDelete.mockReset();
+  passkeyDelete.mockResolvedValue({ data: null, error: null });
+  registerPasskey.mockReset();
+  registerPasskey.mockResolvedValue({ data: null, error: null });
+  checkSignInWithPasskey.mockReset();
+  checkSignOut.mockReset();
+  checkSignOut.mockResolvedValue({ error: null });
   replace.mockReset();
   summary = { cash_balance: "0.00", refundable_cash: "0.00", gift_balance: "3.01", subscription_active: true };
   result = new Response(null, { status: 204 });
@@ -190,4 +221,67 @@ it("shows the negative balance contact message without deleting or signing out",
   expect(await screen.findByRole("alert")).toHaveTextContent("Your account has a negative credit balance. Please contact info@portfonia.com to delete your account.");
   expect(signOut).not.toHaveBeenCalled();
   expect(replace).not.toHaveBeenCalled();
+});
+
+it("deletes account using passkey on the separate check client with no password", async () => {
+  const originalPkc = Object.getOwnPropertyDescriptor(window, "PublicKeyCredential");
+  Object.defineProperty(window, "PublicKeyCredential", { value: function PublicKeyCredential() {}, configurable: true });
+  passkeyList.mockResolvedValue({
+    data: [{ id: "pk-1", friendly_name: "MacBook", created_at: "2026-12-20T15:00:00Z" }],
+    error: null,
+  });
+  checkSignInWithPasskey.mockResolvedValue({
+    data: { session: { access_token: "pk-deletion-jwt" }, user: { id: "u1" } },
+    error: null,
+  });
+  try {
+    renderProfile();
+    const dialog = await open();
+    await userEvent.type(within(dialog).getByRole("textbox"), "user@example.com");
+    const passkeyBtn = await within(dialog).findByRole("button", { name: /Use a passkey instead/i });
+    await userEvent.click(passkeyBtn);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith("/"));
+    expect(checkSignInWithPasskey).toHaveBeenCalledTimes(1);
+    expect(checkSignOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+    expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+    const postCall = fetchMock.mock.calls.find((c) => c[0] === "/api/me/account-deletion" && c[1]?.method === "POST");
+    expect(postCall).toBeDefined();
+    const sentBody = JSON.parse(String(postCall?.[1]?.body)) as Record<string, unknown>;
+    expect(sentBody.passkey_token).toBe("pk-deletion-jwt");
+    expect(sentBody).not.toHaveProperty("password");
+  } finally {
+    if (originalPkc) Object.defineProperty(window, "PublicKeyCredential", originalPkc);
+    else Reflect.deleteProperty(window, "PublicKeyCredential");
+  }
+});
+
+it("keeps deletion dialog open with error when passkey verification fails", async () => {
+  const originalPkc = Object.getOwnPropertyDescriptor(window, "PublicKeyCredential");
+  Object.defineProperty(window, "PublicKeyCredential", { value: function PublicKeyCredential() {}, configurable: true });
+  passkeyList.mockResolvedValue({
+    data: [{ id: "pk-1", friendly_name: "MacBook", created_at: "2026-12-20T15:00:00Z" }],
+    error: null,
+  });
+  checkSignInWithPasskey.mockResolvedValue({
+    data: { session: { access_token: "pk-deletion-jwt" }, user: { id: "u1" } },
+    error: null,
+  });
+  result = Response.json({ detail: "passkey_invalid" }, { status: 403 });
+  try {
+    renderProfile();
+    const dialog = await open();
+    await userEvent.type(within(dialog).getByRole("textbox"), "user@example.com");
+    await userEvent.click(await within(dialog).findByRole("button", { name: /Use a passkey instead/i }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The passkey could not be verified. Try again or use your password.",
+    );
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(checkSignOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+    expect(signOut).not.toHaveBeenCalled();
+  } finally {
+    if (originalPkc) Object.defineProperty(window, "PublicKeyCredential", originalPkc);
+    else Reflect.deleteProperty(window, "PublicKeyCredential");
+  }
 });

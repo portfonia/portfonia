@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
-import { createClient } from "@/lib/supabase/browser";
+import { createClient, createPasskeyCheckClient } from "@/lib/supabase/browser";
 
 interface DeletionSummary {
   cash_balance: string;
@@ -44,6 +44,7 @@ export function DeleteAccountDialog({ email }: { email: string }) {
   const [proof, setProof] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasPasskeys, setHasPasskeys] = useState(false);
 
   function discard() {
     setSummary(null);
@@ -51,6 +52,7 @@ export function DeleteAccountDialog({ email }: { email: string }) {
     setSignature("");
     setPassword("");
     setProof(null);
+    setHasPasskeys(false);
   }
   async function start() {
     if (pending) return;
@@ -61,6 +63,14 @@ export function DeleteAccountDialog({ email }: { email: string }) {
       const response = await fetch("/api/me/account-deletion");
       if (!response.ok) throw new Error("account deletion summary unavailable");
       setSummary(await response.json() as DeletionSummary);
+      if (typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined") {
+        try {
+          const { data, error: listError } = await createClient().auth.passkey.list();
+          setHasPasskeys(!listError && Array.isArray(data) && data.length > 0);
+        } catch {
+          setHasPasskeys(false);
+        }
+      }
     } catch {
       setError(t("errorLoadFailed"));
     } finally {
@@ -71,6 +81,49 @@ export function DeleteAccountDialog({ email }: { email: string }) {
   const relinquishing = step === "relinquish";
   const hasCash = summary !== null && Number(summary.cash_balance) > 0;
   const submittingStep = !hasCash || relinquishing;
+
+  async function submitDeletion(
+    payload: {
+      confirm_email: string;
+      password?: string;
+      passkey_token?: string;
+      relinquish_cash: string;
+      altcha: string | null;
+    },
+  ) {
+    const response = await fetch("/api/me/account-deletion", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (response.status === 204) {
+      discard();
+      // Not a Server Action: the Auth user is gone, so the proxy would
+      // redirect any POST to /profile before the action ran (#667).
+      await createClient().auth.signOut({ scope: "local" });
+      router.replace("/");
+      return;
+    }
+    const data: unknown = await response.json();
+    const detail = data && typeof data === "object" && "detail" in data ? data.detail : null;
+    if (response.status === 403 && detail === "password_incorrect") {
+      setError(t("deleteAccountPasswordIncorrect"));
+    } else if (response.status === 403 && detail === "passkey_invalid") {
+      setError(t("deleteAccountPasskeyInvalid"));
+    } else if (response.status === 429) {
+      setError(tAuth("tooManyAttempts"));
+    } else if (response.status === 409 && detail === "balance_changed") {
+      setError(t("deleteAccountBalanceChanged"));
+      discard();
+    } else if (response.status === 409 && detail === "account has a negative balance; contact info@portfonia.com") {
+      setError(t("deleteAccountNegativeBalance"));
+    } else if (response.status === 400 && detail === "invalid captcha") {
+      setError(t("deleteAccountInvalidCaptcha"));
+      discard();
+    } else {
+      setError(t(response.status === 500 ? "deleteAccountIncomplete" : "deleteAccountFailed"));
+    }
+  }
 
   async function confirm() {
     if (!summary || pending || !matched) return;
@@ -87,38 +140,50 @@ export function DeleteAccountDialog({ email }: { email: string }) {
     setPending(true);
     setError(null);
     try {
-      const response = await fetch("/api/me/account-deletion", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirm_email: signature, password, relinquish_cash: summary.cash_balance, altcha: proof }),
+      await submitDeletion({
+        confirm_email: signature,
+        password,
+        relinquish_cash: summary.cash_balance,
+        altcha: proof,
       });
-      if (response.status === 204) {
-        discard();
-        // Not a Server Action: the Auth user is gone, so the proxy would
-        // redirect any POST to /profile before the action ran (#667).
-        await createClient().auth.signOut({ scope: "local" });
-        router.replace("/");
-        return;
-      }
-      const data: unknown = await response.json();
-      const detail = data && typeof data === "object" && "detail" in data ? data.detail : null;
-      if (response.status === 403 && detail === "password_incorrect") {
-        setError(t("deleteAccountPasswordIncorrect"));
-      } else if (response.status === 429) {
-        setError(tAuth("tooManyAttempts"));
-      } else if (response.status === 409 && detail === "balance_changed") {
-        setError(t("deleteAccountBalanceChanged"));
-        discard();
-      } else if (response.status === 409 && detail === "account has a negative balance; contact info@portfonia.com") {
-        setError(t("deleteAccountNegativeBalance"));
-      } else if (response.status === 400 && detail === "invalid captcha") {
-        setError(t("deleteAccountInvalidCaptcha"));
-        discard();
-      } else {
-        setError(t(response.status === 500 ? "deleteAccountIncomplete" : "deleteAccountFailed"));
-      }
     } catch {
       setError(t("deleteAccountFailed"));
     } finally {
+      setPending(false);
+    }
+  }
+
+  async function confirmWithPasskey() {
+    if (!summary || pending || !matched || !submittingStep) return;
+    if (relinquishing && !proof) return;
+    setPending(true);
+    setError(null);
+    const checkClient = createPasskeyCheckClient();
+    let signedIn = false;
+    try {
+      const { data, error: passkeyError } = await checkClient.auth.signInWithPasskey();
+      const accessToken = data?.session?.access_token;
+      if (passkeyError || !accessToken) {
+        setError(t("deleteAccountPasskeyInvalid"));
+        return;
+      }
+      signedIn = true;
+      await submitDeletion({
+        confirm_email: signature,
+        passkey_token: accessToken,
+        relinquish_cash: summary.cash_balance,
+        altcha: proof,
+      });
+    } catch {
+      setError(signedIn ? t("deleteAccountFailed") : t("deleteAccountPasskeyInvalid"));
+    } finally {
+      if (signedIn) {
+        try {
+          await checkClient.auth.signOut({ scope: "local" });
+        } catch {
+          // Ignore check-client sign-out failure.
+        }
+      }
       setPending(false);
     }
   }
@@ -150,6 +215,16 @@ export function DeleteAccountDialog({ email }: { email: string }) {
         {submittingStep && <div className="space-y-2">
           <label htmlFor="deletion-password" className="text-sm font-medium">{tAuth("passwordLabel")}</label>
           <Input id="deletion-password" type="password" autoComplete="current-password" value={password} disabled={pending} onChange={(event) => setPassword(event.target.value)} />
+          {hasPasskeys && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending || !matched || (relinquishing && !proof)}
+              onClick={() => void confirmWithPasskey()}
+            >
+              {t("deleteAccountUsePasskey")}
+            </Button>
+          )}
         </div>}
         {relinquishing && <DeletionProof onChange={setProof} />}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

@@ -82,7 +82,9 @@
     "rememberDialogBody": "Cualquier persona que pueda usar este dispositivo podrá ver y modificar sus posiciones y su cuenta. Cada visita extiende los 30 días. Use esta opción solo en su propio dispositivo, no en una computadora compartida o pública. Puede cerrar sesión en sus dispositivos desde su página de Perfil.",
     "rememberDialogCancel": "Cancelar",
     "rememberDialogConfirm": "Mantener la sesión",
-    "resetPasswordNeedEmailLink": "Abra el enlace del correo de restablecimiento de contraseña para elegir una nueva contraseña."
+    "resetPasswordNeedEmailLink": "Abra el enlace del correo de restablecimiento de contraseña para elegir una nueva contraseña.",
+    "passkeyButton": "Iniciar sesión con una llave de acceso",
+    "passkeyError": "No se pudo completar el inicio de sesión con llave de acceso. Inténtelo de nuevo o use su contraseña."
   },
   "holdings": {
     "pageTitle": "Posiciones",
@@ -557,7 +559,28 @@
     "deleteAccountPasswordIncorrect": "Contraseña incorrecta.",
     "sessionsSignOutAllBodyPrefix": "Esto cierra la sesión en todos los dispositivos, incluido este. No revoca sus tokens de AI Agent. Revóquelos en la ",
     "sessionsSignOutAllBodyLink": "página de AI Agent",
-    "sessionsSignOutAllBodySuffix": "."
+    "sessionsSignOutAllBodySuffix": ". Sus llaves de acceso siguen activas. Puede eliminarlas en esta página.",
+    "passkeysHeading": "Llaves de acceso",
+    "passkeysDescription": "Inicie sesión con su huella dactilar, rostro o PIN del dispositivo en lugar de su contraseña. Su contraseña sigue funcionando.",
+    "passkeysLoading": "Cargando llaves de acceso...",
+    "passkeysEmpty": "Aún no ha agregado ninguna llave de acceso.",
+    "passkeyDefaultName": "Llave de acceso",
+    "passkeyAdded": "Agregada el {time}",
+    "passkeyLastUsed": "Último uso: {time}",
+    "passkeyNeverUsed": "Nunca",
+    "passkeyDelete": "Eliminar",
+    "passkeyDeleteConfirmTitle": "Eliminar llave de acceso",
+    "passkeyDeleteConfirmBody": "Esta llave de acceso ya no podrá iniciar sesión en Portfonia. Elimínela también del dispositivo o gestor de contraseñas donde la guardó.",
+    "passkeyAddButton": "Agregar una llave de acceso",
+    "passkeyAddTitle": "Agregar una llave de acceso",
+    "passkeyAddPasswordBody": "Ingrese su contraseña actual para continuar.",
+    "passkeyAddReadyBody": "Su contraseña ha sido verificada. Haga clic abajo para crear una llave de acceso en este dispositivo.",
+    "passkeyCreateButton": "Crear llave de acceso",
+    "passkeyAddError": "No se agregó la llave de acceso. Inténtelo de nuevo.",
+    "passkeyLoadError": "No se pudieron cargar las llaves de acceso.",
+    "passkeyDeleteError": "No se pudo eliminar la llave de acceso.",
+    "deleteAccountUsePasskey": "Usar una llave de acceso en su lugar",
+    "deleteAccountPasskeyInvalid": "No se pudo verificar la llave de acceso. Inténtelo de nuevo o use su contraseña."
   },
   "portfolio": {
     "riskPanel": {
@@ -1449,7 +1472,8 @@
             "Datos de posiciones e inversión: posiciones, corredores o custodios y cantidades que suba, además de sus respuestas al cuestionario de preferencias de informes.",
             "Datos de uso: cuando inicia sesión, registramos las páginas que abre y las acciones que realiza (inicios de sesión y cambios de suscripción, posiciones, cargas, descargas, tokens, correo electrónico y configuración, sin registrar las posiciones en sí), junto con la hora, su dirección IP y el agente de usuario de su navegador, para operar y mejorar el Servicio.",
             "Registros de acceso al sitio web: cuando cualquier persona visita nuestro sitio web público, nuestro servidor web registra la hora, la página solicitada (sin su cadena de consulta), el estado de la respuesta, el agente de usuario del navegador y la página de referencia (sin su cadena de consulta). No registra direcciones IP. Conservamos estos registros durante 90 días para entender cómo las personas y los servicios de búsqueda encuentran el sitio web y para mantenerlo en funcionamiento.",
-            "Datos de pago y créditos: {merchantOfRecord} procesa las compras como comerciante registrado (Merchant of Record). {merchantOfRecord} recopila sus datos de pago y facturación bajo su propio aviso de privacidad; recibimos registros como identificador de pedido, importe, moneda, país y correo usado al pagar, pero nunca el número completo de su tarjeta. También registramos su saldo y cada crédito agregado o utilizado."
+            "Datos de pago y créditos: {merchantOfRecord} procesa las compras como comerciante registrado (Merchant of Record). {merchantOfRecord} recopila sus datos de pago y facturación bajo su propio aviso de privacidad; recibimos registros como identificador de pedido, importe, moneda, país y correo usado al pagar, pero nunca el número completo de su tarjeta. También registramos su saldo y cada crédito agregado o utilizado.",
+            "Llaves de acceso: si agrega una llave de acceso, nuestro proveedor de autenticación almacena su clave pública, su nombre y las fechas de creación y último uso; su huella dactilar, sus datos faciales y el PIN de su dispositivo nunca salen de su dispositivo."
           ]
         },
         {

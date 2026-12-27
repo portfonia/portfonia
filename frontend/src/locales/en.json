@@ -82,7 +82,9 @@
     "rememberDialogBody": "Anyone who can use this device will be able to view and change your holdings and account. Each visit extends the 30 days. Use this only on your own device, not on a shared or public computer. You can sign out devices on your Profile page.",
     "rememberDialogCancel": "Cancel",
     "rememberDialogConfirm": "Stay signed in",
-    "resetPasswordNeedEmailLink": "Open the link in the password reset email to choose a new password."
+    "resetPasswordNeedEmailLink": "Open the link in the password reset email to choose a new password.",
+    "passkeyButton": "Sign in with a passkey",
+    "passkeyError": "Passkey sign-in did not complete. Try again or use your password."
   },
   "holdings": {
     "pageTitle": "Holdings",
@@ -557,7 +559,28 @@
     "deleteAccountPasswordIncorrect": "Incorrect password.",
     "sessionsSignOutAllBodyPrefix": "This signs out every device, including this one. It does not revoke your AI agent tokens. Revoke those on the ",
     "sessionsSignOutAllBodyLink": "AI Agent page",
-    "sessionsSignOutAllBodySuffix": "."
+    "sessionsSignOutAllBodySuffix": ". Your passkeys stay active. You can delete them on this page.",
+    "passkeysHeading": "Passkeys",
+    "passkeysDescription": "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working.",
+    "passkeysLoading": "Loading passkeys...",
+    "passkeysEmpty": "No passkeys added yet.",
+    "passkeyDefaultName": "Passkey",
+    "passkeyAdded": "Added {time}",
+    "passkeyLastUsed": "Last used {time}",
+    "passkeyNeverUsed": "Never",
+    "passkeyDelete": "Delete",
+    "passkeyDeleteConfirmTitle": "Delete passkey",
+    "passkeyDeleteConfirmBody": "This passkey will no longer sign you in to Portfonia. Also remove it from the device or password manager where you saved it.",
+    "passkeyAddButton": "Add a passkey",
+    "passkeyAddTitle": "Add a passkey",
+    "passkeyAddPasswordBody": "Enter your current password to continue.",
+    "passkeyAddReadyBody": "Your password is verified. Click below to create a passkey on this device.",
+    "passkeyCreateButton": "Create passkey",
+    "passkeyAddError": "The passkey was not added. Try again.",
+    "passkeyLoadError": "Could not load passkeys.",
+    "passkeyDeleteError": "Could not delete passkey.",
+    "deleteAccountUsePasskey": "Use a passkey instead",
+    "deleteAccountPasskeyInvalid": "The passkey could not be verified. Try again or use your password."
   },
   "portfolio": {
     "riskPanel": {
@@ -1449,7 +1472,8 @@
             "Holdings and investment data: positions, brokers/custodians, and quantities you upload, plus any report preferences questionnaire responses you provide.",
             "Usage information: when you are signed in, we record which pages you open and the actions you take (sign-ins, subscription, holdings, upload, download, token, email and settings changes, without the holdings themselves), with the time, your IP address and your browser's user agent, to operate and improve the Service.",
             "Website access logs: when anyone visits our public website, our web server records the time, the page requested (without its query string), the response status, the browser's user agent and the referring page (without its query string). It does not record IP addresses. We keep these logs for 90 days to understand how people and search services find the website and to keep it working.",
-            "Payment and credit information: purchases are processed by {merchantOfRecord} as Merchant of Record. {merchantOfRecord} collects your payment details and billing information under its own privacy notice; we receive transaction records such as order ID, amount, currency, country, and the email used at checkout, but never your full card number. We also keep a record of your credit balance and every credit added or used."
+            "Payment and credit information: purchases are processed by {merchantOfRecord} as Merchant of Record. {merchantOfRecord} collects your payment details and billing information under its own privacy notice; we receive transaction records such as order ID, amount, currency, country, and the email used at checkout, but never your full card number. We also keep a record of your credit balance and every credit added or used.",
+            "Passkeys: if you add a passkey, our authentication provider stores its public key, name, and creation and last-use times; your fingerprint, face data and device PIN never leave your device."
           ]
         },
         {

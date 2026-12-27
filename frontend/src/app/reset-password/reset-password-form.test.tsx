@@ -80,6 +80,22 @@ describe("ResetPasswordForm", () => {
     );
   });
 
+  it("shows no form for a passkey session and links to /forgot-password", async () => {
+    getSession.mockResolvedValue({
+      data: { session: { access_token: fakeJwt([{ method: "passkey", timestamp: 1700000000 }]) } },
+    });
+    renderForm();
+
+    expect(
+      await screen.findByText(/open the link in the password reset email to choose a new password/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /update password/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /forgot password/i })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
+  });
+
   it("does not call setSession for a fragment whose access token only has password amr", async () => {
     const passwordToken = fakeJwt([{ method: "password", timestamp: 1700000000 }]);
     window.history.replaceState(
