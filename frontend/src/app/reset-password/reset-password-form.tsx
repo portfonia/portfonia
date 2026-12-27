@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -8,24 +9,59 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/browser";
 
-// Consumption side of issue #231's forgot-password flow — client-direct to
-// Supabase, same privilege level as login (no PoW, no backend involvement,
-// no Bearer token: see docs/mechanisms/identity-and-auth.md's issue #190
-// section). Supabase's own recovery link puts a session in the URL, which
-// supabase-js's browser client detects automatically on load
-// (detectSessionInUrl, the default) — by the time this component mounts,
-// updateUser({ password }) already has a session to act on. If the link
-// was invalid/expired, that call itself fails and reports the generic error
-// below; there is no separate "is this link valid" pre-check, matching
-// KISS over building a bespoke state machine for an edge case Supabase's
-// own call already reports.
+const ALLOWED_RESET_AMR_METHODS = new Set(["otp", "magiclink", "recovery"]);
+
+function hasResetAmr(accessToken: string | undefined): boolean {
+  if (!accessToken) return false;
+  const parts = accessToken.split(".");
+  if (parts.length < 2) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const payload: unknown = JSON.parse(atob(padded));
+    if (!payload || typeof payload !== "object" || !("amr" in payload)) return false;
+    const amr = (payload as { amr?: unknown }).amr;
+    if (!Array.isArray(amr)) return false;
+    return amr.some(
+      (entry) =>
+        entry &&
+        typeof entry === "object" &&
+        "method" in entry &&
+        typeof (entry as { method?: unknown }).method === "string" &&
+        ALLOWED_RESET_AMR_METHODS.has((entry as { method: string }).method),
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function ResetPasswordForm() {
   const t = useTranslations("auth");
   const router = useRouter();
+  const [allowed, setAllowed] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mismatch, setMismatch] = useState(false);
   const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    const checkSession = (token: string | undefined) => {
+      if (active) setAllowed(hasResetAmr(token));
+    };
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => checkSession(data.session?.access_token))
+      .catch(() => checkSession(undefined));
+    const subscription = supabase.auth.onAuthStateChange?.((_event, session) => {
+      checkSession(session?.access_token);
+    });
+    return () => {
+      active = false;
+      subscription?.data?.subscription?.unsubscribe();
+    };
+  }, []);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -44,17 +80,35 @@ export function ResetPasswordForm() {
     const supabase = createClient();
     const { error: updateError } = await supabase.auth.updateUser({ password });
 
-    setPending(false);
     if (updateError) {
+      setPending(false);
       setError(t("resetPasswordFailed"));
       return;
     }
+    try {
+      await fetch("/api/me/sessions", { method: "DELETE" });
+    } catch {
+      // Ignore network failure so local sign-out still runs.
+    }
+    await supabase.auth.signOut({ scope: "local" });
+    setPending(false);
     setSuccess(true);
-    // Supabase revokes other sessions after a password change (same
-    // accepted side effect as change-password/actions.ts's changePassword) — send
-    // the user to log back in with the new password rather than pretending
-    // this page can carry them straight into an authenticated route.
-    setTimeout(() => router.push("/login"), 2000);
+    router.replace("/login");
+  }
+
+  if (allowed === null) {
+    return null;
+  }
+
+  if (!allowed) {
+    return (
+      <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-center">
+        <p className="text-sm text-foreground/80">{t("resetPasswordNeedEmailLink")}</p>
+        <Link href="/forgot-password" className="text-sm underline">
+          {t("forgotPasswordLink")}
+        </Link>
+      </div>
+    );
   }
 
   if (success) {

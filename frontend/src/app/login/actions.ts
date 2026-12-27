@@ -3,8 +3,11 @@
 import { redirect } from "next/navigation";
 
 import { safeNext } from "@/lib/safe-next";
+import { forwardedClientHeaders } from "@/lib/server-api";
 import { createClient } from "@/lib/supabase/server";
 import { catalogs, DEFAULT_LOCALE, isLocale } from "@/locales";
+
+const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 
 export interface LoginState {
   error: string | null;
@@ -31,12 +34,28 @@ export async function login(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     // Never surface the Auth provider's own error text (e.g. "invalid_grant")
     // to the client — it can distinguish "no such account" from "wrong
     // password" for an attacker probing emails.
     return { error: auth.errorInvalidCredentials };
+  }
+
+  const remember = Boolean(formData.get("remember"));
+  if (remember && data?.session?.access_token) {
+    try {
+      const clientHeaders = await forwardedClientHeaders();
+      await fetch(`${BACKEND_URL}/me/sessions/current/remember`, {
+        method: "POST",
+        headers: {
+          ...clientHeaders,
+          authorization: `Bearer ${data.session.access_token}`,
+        },
+      });
+    } catch {
+      // If remembering fails, sign-in still succeeds with the normal limits.
+    }
   }
 
   // Issue #586: /login only ever serves returning users — signup

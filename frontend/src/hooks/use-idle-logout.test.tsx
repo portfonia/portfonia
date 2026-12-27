@@ -92,6 +92,17 @@ describe("useIdleLogout", () => {
     expect(logout).not.toHaveBeenCalled();
   });
 
+  it("does not run the idle timer for a remembered session", async () => {
+    armAuthed();
+    renderHook(() => useIdleLogout("authed", logout, true));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+    });
+
+    expect(logout).not.toHaveBeenCalled();
+  });
+
   it("arms when the session flips from guest to authed without remounting", async () => {
     session.current = { status: "guest" };
     const { rerender } = renderHook(

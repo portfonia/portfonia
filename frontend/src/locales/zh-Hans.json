@@ -76,7 +76,13 @@
     "signupHint": "还没有账户？",
     "signupLink": "注册",
     "signupAgentLead": "通过 AI 智能体注册？",
-    "signupAgentLink": "AI 智能体操作说明"
+    "signupAgentLink": "AI 智能体操作说明",
+    "rememberLabel": "在此设备上保持登录 30 天",
+    "rememberDialogTitle": "在此设备上保持登录？",
+    "rememberDialogBody": "任何能使用此设备的人都将可以查看和修改您的持仓与账户。每次访问都会顺延 30 天。请仅在您自己的设备上使用，不要在共享或公共电脑上勾选。您可以随时在账户页退出已登录的设备。",
+    "rememberDialogCancel": "取消",
+    "rememberDialogConfirm": "保持登录",
+    "resetPasswordNeedEmailLink": "请打开密码重置邮件中的链接以设置新密码。"
   },
   "holdings": {
     "pageTitle": "持仓",
@@ -534,7 +540,24 @@
     "referralError": "无法提交推荐，请重试。",
     "subscriptionJadeCadence": "简报频率：{cadence}。您可随时在润玉平台调整。",
     "jadeManage": "前往润玉平台管理",
-    "jadeScheduleNote": "您的简报频率在润玉平台设置。"
+    "jadeScheduleNote": "您的简报频率在润玉平台设置。",
+    "sessionsHeading": "已登录设备",
+    "sessionsLoading": "正在加载已登录设备...",
+    "sessionsEmpty": "当前没有活跃登录。",
+    "sessionsLoadError": "无法加载已登录设备。",
+    "sessionsSignOutError": "退出失败，请重试。",
+    "sessionDevice": "{os} 上的 {browser}",
+    "sessionUnknownDevice": "未知设备",
+    "sessionThisDevice": "当前设备",
+    "sessionRemembered": "30 天",
+    "sessionSignedIn": "登录于 {time}",
+    "sessionLastUsed": "最近使用 {time}",
+    "sessionSignOut": "退出登录",
+    "sessionsSignOutAll": "退出全部设备",
+    "deleteAccountPasswordIncorrect": "密码不正确。",
+    "sessionsSignOutAllBodyPrefix": "这将退出所有设备上的登录，包括当前设备，但不会吊销您的 AI Agent token。如需吊销，请前往",
+    "sessionsSignOutAllBodyLink": "AI Agent 页面",
+    "sessionsSignOutAllBodySuffix": "。"
   },
   "portfolio": {
     "riskPanel": {
@@ -1474,7 +1497,7 @@
         {
           "heading": "9. Cookie 与会话",
           "body": [
-            "我们使用会话 Cookie 来保持您的登录状态，并在闲置一段时间后强制自动登出。我们不使用第三方广告或跟踪 Cookie。"
+            "我们使用会话 Cookie 来保持您的登录状态，并在闲置一段时间后强制自动登出。如果您选择在某台设备上保持登录 30 天，该会话将一直保持有效，直至连续 30 天未访问或您主动退出。对于每个活跃的网页登录，我们会记录设备类型（浏览器和操作系统）以及登录与最近使用时间，方便您在账户页查看和退出设备。我们不使用第三方广告或跟踪 Cookie。"
           ]
         },
         {
@@ -1650,7 +1673,7 @@
     "settingsTitle": "Token 设置",
     "tokenRule": "最多可有 5 把有效 token。连续 60 天未使用的 token 会自动失效。",
     "permissionLabel": "权限",
-    "permissionNote": "权限在创建时确定，不能修改。更换权限须新建 token 并吊销旧的。读取当前持仓、校验和读取变更记录无需订阅；修改须持仓写入权限。持仓写入 token 还可使用账户的 credits 余额订阅或更改套餐。",
+    "permissionNote": "权限在创建时确定，不能修改。更换权限须新建 token 并吊销旧的。读取当前持仓、校验和读取变更记录无需订阅；修改须持仓写入权限。持仓写入 token 还可使用账户的 credits 余额订阅或更改套餐。同时也可退出网页端登录设备，不会影响您的 AI Agent token。",
     "permissions": {
       "read_only": "只读",
       "holdings_write": "持仓写入"
@@ -1783,7 +1806,22 @@
       "technicalSeriesPath": "GET /agent/v1/technical/series",
       "technicalSeriesAccess": "进阶或润玉有效期间可用。只读及持仓写入 token 均可读取。",
       "technicalSeriesAction": "读取单项持仓：ticker 必填；start 和 end 为可选美东日期（YYYY-MM-DD）。end 默认为今天，start 默认为其前 91 天；每次最多 92 天（含首尾）。",
-      "technicalSeriesNote": "适用常规智能体限额；读取不发送访问通知。"
+      "technicalSeriesNote": "适用常规智能体限额；读取不发送访问通知。",
+      "sessionsListHeading": "查看已登录设备",
+      "sessionsListPath": "GET https://api.portfonia.com/agent/v1/sessions",
+      "sessionsListAccess": "任意个人 token；无需订阅。",
+      "sessionsListAction": "返回当前活跃的网页登录列表，包含浏览器、操作系统、登录时间、最近使用时间及是否为 30 天保持登录。",
+      "sessionsListNote": "不会返回原始会话 ID、User-Agent 字符串或 IP 地址。",
+      "sessionsSignOutOneHeading": "退出单个设备",
+      "sessionsSignOutOnePath": "DELETE https://api.portfonia.com/agent/v1/sessions/{session_id}",
+      "sessionsSignOutOneAccess": "持仓写入 token；无需订阅。",
+      "sessionsSignOutOneAction": "按 ID 退出一个活跃网页会话。",
+      "sessionsSignOutOneNote": "不会吊销 AI Agent token。Agent 仅在用户明确要求时才应退出设备。",
+      "sessionsSignOutAllHeading": "退出全部设备",
+      "sessionsSignOutAllPath": "DELETE https://api.portfonia.com/agent/v1/sessions",
+      "sessionsSignOutAllAccess": "持仓写入 token；无需订阅。",
+      "sessionsSignOutAllAction": "退出该账户下的所有活跃网页设备。",
+      "sessionsSignOutAllNote": "不会吊销 AI Agent token。Agent 仅在用户明确要求时才应退出设备。"
     },
     "guideLink": "了解您的智能体能做什么以及如何操作。"
   },

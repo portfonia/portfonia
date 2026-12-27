@@ -15,6 +15,7 @@ import type { Me, SubscriptionType } from "@/lib/api";
 import { serviceLocale, REPORT_LANGUAGES, type ReportLanguage } from "@/locales";
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { PendingVerificationsList } from "./pending-verifications-list";
+import { SessionsCard } from "./sessions-card";
 import { CreditPurchase } from "./credit-purchase";
 import { useReportCurrency } from "./use-report-currency";
 import { SubscriptionDialog } from "./subscription-dialog";
@@ -440,6 +441,8 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
           </AlertDialog>
         </CardContent>
       </Card>
+
+      <SessionsCard />
 
       {/* Issue #269 §4: Change password stays just before Delete account.
           Issue #393: the inline form moved to /profile/change-password;

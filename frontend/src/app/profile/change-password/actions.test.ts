@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { signInWithPassword, updateUser, getUser, getSession } = vi.hoisted(() => ({
+const { signInWithPassword, ephemeralSignOut, updateUser, getUser, getSession } = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
+  ephemeralSignOut: vi.fn(),
   updateUser: vi.fn(),
   getUser: vi.fn(),
   getSession: vi.fn(),
@@ -10,7 +11,10 @@ const { signInWithPassword, updateUser, getUser, getSession } = vi.hoisted(() =>
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { signInWithPassword, updateUser, getUser, getSession },
+    auth: { updateUser, getUser, getSession },
+  }),
+  createEphemeralClient: () => ({
+    auth: { signInWithPassword, signOut: ephemeralSignOut },
   }),
   currentAccessToken: async () => {
     const {
@@ -168,6 +172,7 @@ describe("changePassword action", () => {
     global.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     getUser.mockResolvedValue({ data: { user: { email: "real@b.com" } } });
     signInWithPassword.mockResolvedValue({ error: null });
+    ephemeralSignOut.mockResolvedValue({ error: null });
     updateUser.mockResolvedValue({ error: null });
 
     await changePassword(
@@ -187,14 +192,27 @@ describe("changePassword action", () => {
 
   it("succeeds and calls updateUser once PoW and the current password verify", async () => {
     getSession.mockResolvedValue({ data: { session: { access_token: "tok" } } });
-    global.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    global.fetch = fetchMock;
     getUser.mockResolvedValue({ data: { user: { email: "a@b.com" } } });
     signInWithPassword.mockResolvedValue({ error: null });
+    ephemeralSignOut.mockResolvedValue({ error: null });
     updateUser.mockResolvedValue({ error: null });
 
     const state = await changePassword(undefined, formData(VALID_FIELDS));
 
-    expect(updateUser).toHaveBeenCalledWith({ password: "newpassword1" });
+    expect(ephemeralSignOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(updateUser).toHaveBeenCalledWith({
+      password: "newpassword1",
+      current_password: "oldpassword",
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/me\/sessions\?keep_current=true$/),
+      expect.objectContaining({
+        method: "DELETE",
+        headers: expect.objectContaining({ authorization: "Bearer tok" }),
+      }),
+    );
     expect(state?.success).toBe(true);
     expect(state?.error).toBeFalsy();
   });
@@ -204,6 +222,7 @@ describe("changePassword action", () => {
     global.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     getUser.mockResolvedValue({ data: { user: { email: "a@b.com" } } });
     signInWithPassword.mockResolvedValue({ error: null });
+    ephemeralSignOut.mockResolvedValue({ error: null });
     updateUser.mockResolvedValue({ error: { message: "boom" } });
 
     const state = await changePassword(undefined, formData(VALID_FIELDS));

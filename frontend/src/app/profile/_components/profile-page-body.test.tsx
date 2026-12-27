@@ -46,6 +46,13 @@ import zhHans from "@/locales/zh-Hans.json";
 import zhHant from "@/locales/zh-Hant.json";
 import { ProfilePageBody } from "./profile-page-body";
 
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    if (String(input) === "/api/me/sessions") return Response.json([]);
+    return new Response(null, { status: 204 });
+  }));
+});
+
 function renderBody(me: Me | null, hadLoadError = false) {
   return render(
     <LocaleProvider routeLocale={null}>
@@ -288,6 +295,7 @@ describe("Section order (issue #269 §1/§4, issue #308)", () => {
       "Holdings",
       "Report management",
       "Refer someone",
+      "Where you're signed in",
       "Change password",
       "Delete account",
     ]);
@@ -759,7 +767,10 @@ describe("referrals (#675)", () => {
     [422, "Please enter an email address."],
     [429, "You've reached today's referral limit. Please try again tomorrow."],
   ])("shows the %s submission message", async (status, message) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ status, ok: false }));
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === "/api/me/sessions") return Response.json([]);
+      return { status, ok: false };
+    }));
     renderBody(BASE_ME);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("Email"), "friend@example.com");

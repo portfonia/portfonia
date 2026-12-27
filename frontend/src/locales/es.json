@@ -76,7 +76,13 @@
     "signupHint": "¿No tiene una cuenta? ",
     "signupLink": "Registrarse",
     "signupAgentLead": "¿Se registra mediante un agente de IA?",
-    "signupAgentLink": "Instrucciones para agentes de IA"
+    "signupAgentLink": "Instrucciones para agentes de IA",
+    "rememberLabel": "Mantener la sesión iniciada en este dispositivo durante 30 días",
+    "rememberDialogTitle": "¿Mantener la sesión iniciada en este dispositivo?",
+    "rememberDialogBody": "Cualquier persona que pueda usar este dispositivo podrá ver y modificar sus posiciones y su cuenta. Cada visita extiende los 30 días. Use esta opción solo en su propio dispositivo, no en una computadora compartida o pública. Puede cerrar sesión en sus dispositivos desde su página de Perfil.",
+    "rememberDialogCancel": "Cancelar",
+    "rememberDialogConfirm": "Mantener la sesión",
+    "resetPasswordNeedEmailLink": "Abra el enlace del correo de restablecimiento de contraseña para elegir una nueva contraseña."
   },
   "holdings": {
     "pageTitle": "Posiciones",
@@ -534,7 +540,24 @@
     "referralError": "No se pudo enviar su referido. Inténtelo de nuevo.",
     "subscriptionJadeCadence": "Calendario de resúmenes: {cadence}. Puede cambiarlo en la página Jade cuando quiera.",
     "jadeManage": "Gestionar en la página Jade",
-    "jadeScheduleNote": "El calendario de resúmenes se establece en la página Jade."
+    "jadeScheduleNote": "El calendario de resúmenes se establece en la página Jade.",
+    "sessionsHeading": "Dónde tiene la sesión iniciada",
+    "sessionsLoading": "Cargando dispositivos con sesión iniciada...",
+    "sessionsEmpty": "No hay sesiones activas.",
+    "sessionsLoadError": "No se pudieron cargar los dispositivos con sesión iniciada.",
+    "sessionsSignOutError": "No se pudo cerrar la sesión. Inténtelo de nuevo.",
+    "sessionDevice": "{browser} en {os}",
+    "sessionUnknownDevice": "Dispositivo desconocido",
+    "sessionThisDevice": "Este dispositivo",
+    "sessionRemembered": "30 días",
+    "sessionSignedIn": "Inicio de sesión {time}",
+    "sessionLastUsed": "Último uso {time}",
+    "sessionSignOut": "Cerrar sesión",
+    "sessionsSignOutAll": "Cerrar sesión en todos los dispositivos",
+    "deleteAccountPasswordIncorrect": "Contraseña incorrecta.",
+    "sessionsSignOutAllBodyPrefix": "Esto cierra la sesión en todos los dispositivos, incluido este. No revoca sus tokens de AI Agent. Revóquelos en la ",
+    "sessionsSignOutAllBodyLink": "página de AI Agent",
+    "sessionsSignOutAllBodySuffix": "."
   },
   "portfolio": {
     "riskPanel": {
@@ -1474,7 +1497,7 @@
         {
           "heading": "9. Cookies y sesiones",
           "body": [
-            "Usamos cookies de sesión para mantener su sesión y cerrarla automáticamente tras un período de inactividad. No usamos cookies publicitarias o de seguimiento de terceros."
+            "Usamos cookies de sesión para mantener su sesión y cerrarla automáticamente tras un período de inactividad. Si elige mantener la sesión iniciada durante 30 días en un dispositivo, esa sesión permanece activa hasta que pasen 30 días sin visitas o usted la cierre. Para cada sesión web activa registramos el tipo de dispositivo (navegador y sistema operativo) junto con las horas de inicio y último uso, para que pueda revisarlos y cerrar sesión desde su página de Perfil. No usamos cookies publicitarias o de seguimiento de terceros."
           ]
         },
         {
@@ -1650,7 +1673,7 @@
     "settingsTitle": "Configuración de tokens",
     "tokenRule": "Puede tener hasta 5 tokens activos. Los no utilizados durante 60 días vencen automáticamente.",
     "permissionLabel": "Permiso",
-    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios no requieren suscripción; los cambios requieren permiso de escritura de posiciones. Un token de escritura de posiciones también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta.",
+    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios no requieren suscripción; los cambios requieren permiso de escritura de posiciones. Un token de escritura de posiciones también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta. También puede cerrar sesión en dispositivos web sin afectar los tokens de AI Agent.",
     "permissions": {
       "read_only": "Solo lectura",
       "holdings_write": "Escritura de posiciones"
@@ -1783,7 +1806,22 @@
       "technicalSeriesPath": "GET /agent/v1/technical/series",
       "technicalSeriesAccess": "Disponible durante un período Advanced o Jade activo. Se aceptan tokens de solo lectura y de escritura de posiciones.",
       "technicalSeriesAction": "Lea una posición: ticker es obligatorio; start y end son fechas ET opcionales (YYYY-MM-DD). End toma hoy por defecto y start, 91 días antes. Máximo 92 días inclusivos por solicitud.",
-      "technicalSeriesNote": "Se aplican los límites normales del agente; no se envía aviso de acceso."
+      "technicalSeriesNote": "Se aplican los límites normales del agente; no se envía aviso de acceso.",
+      "sessionsListHeading": "Listar dispositivos con sesión iniciada",
+      "sessionsListPath": "GET https://api.portfonia.com/agent/v1/sessions",
+      "sessionsListAccess": "Cualquier token personal; no requiere suscripción.",
+      "sessionsListAction": "Devuelve las sesiones web activas con navegador, sistema operativo, hora de inicio, último uso y estado de 30 días.",
+      "sessionsListNote": "Nunca se devuelven el identificador interno de sesión, el User-Agent sin procesar ni la dirección IP.",
+      "sessionsSignOutOneHeading": "Cerrar sesión en un dispositivo",
+      "sessionsSignOutOnePath": "DELETE https://api.portfonia.com/agent/v1/sessions/{session_id}",
+      "sessionsSignOutOneAccess": "Token de escritura de posiciones; no requiere suscripción.",
+      "sessionsSignOutOneAction": "Cierra una sesión web activa por su identificador.",
+      "sessionsSignOutOneNote": "No revoca los tokens de AI Agent. Un agente solo debe cerrar sesión en dispositivos cuando el usuario lo solicite.",
+      "sessionsSignOutAllHeading": "Cerrar sesión en todos los dispositivos",
+      "sessionsSignOutAllPath": "DELETE https://api.portfonia.com/agent/v1/sessions",
+      "sessionsSignOutAllAccess": "Token de escritura de posiciones; no requiere suscripción.",
+      "sessionsSignOutAllAction": "Cierra sesión en todos los dispositivos web activos de esta cuenta.",
+      "sessionsSignOutAllNote": "No revoca los tokens de AI Agent. Un agente solo debe cerrar sesión en dispositivos cuando el usuario lo solicite."
     },
     "guideLink": "Vea qué puede hacer su agente y cómo."
   },

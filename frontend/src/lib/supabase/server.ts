@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 import { supabasePublicEnv } from "./env";
@@ -39,6 +40,17 @@ export async function createClient() {
           // Called from a Server Component — see comment above.
         }
       },
+    },
+  });
+}
+
+export function createEphemeralClient() {
+  const { url, anonKey } = supabasePublicEnv();
+  return createSupabaseClient(url, anonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
   });
 }

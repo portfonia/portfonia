@@ -17,7 +17,10 @@ function show(s: Partial<Subscription> = {}, verified = true) {
   return screen.getByRole("combobox", { name: "reportScheduleHeading" });
 }
 const active = { status: "active", type: "weekly", cadence: "weekly", expires_on: "2026-11-15" } as const;
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+});
 describe("subscription selector and account", () => {
   it.each(["inactive", "expired", "cancelled"] as const)("selector uses non-selectable placeholder for %s", (status) => {
     const select = show({ status, expires_on: "2026-11-15" });

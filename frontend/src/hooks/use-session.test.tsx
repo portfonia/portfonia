@@ -52,7 +52,7 @@ function Probe() {
   return (
     <div data-testid="session-state">
       {session.status}
-      {session.status === "authed" ? `:${session.email}` : ""}
+      {session.status === "authed" ? `:${session.email}${session.remembered ? ":remembered" : ""}` : ""}
     </div>
   );
 }
@@ -97,6 +97,20 @@ describe("useSession", () => {
       "authed:a@b.com",
     );
     expect(recordBackendTouch).toHaveBeenCalledWith(expect.any(Number));
+  });
+
+  it("reports authed with remembered when session-status returns remembered: true", async () => {
+    getUser.mockResolvedValue({ data: { user: { email: "a@b.com" } } });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ advanced: false, jade: false, remembered: true }),
+    });
+    render(<Probe />);
+
+    expect(await screen.findByTestId("session-state")).toHaveTextContent(
+      "authed:a@b.com:remembered",
+    );
   });
 
   it("reports guest when getUser verifies no session", async () => {
