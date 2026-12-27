@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -18,19 +18,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/app/_components/locale-provider";
 import { markPendingLogin } from "@/hooks/use-session";
+import { safeNext } from "@/lib/safe-next";
 import { settleAuthAction } from "@/lib/settle-auth-action";
+import { createClient } from "@/lib/supabase/browser";
 import { login, type LoginState } from "./actions";
+
+const subscribeNoop = () => () => {};
+const getPasskeySupport = () =>
+  typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined";
+const getServerPasskeySupport = () => false;
 
 export function LoginForm({ next }: { next?: string }) {
   const t = useTranslations("auth");
   const { locale } = useLocale();
   const [remember, setRemember] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const passkeySupported = useSyncExternalStore(
+    subscribeNoop,
+    getPasskeySupport,
+    getServerPasskeySupport,
+  );
+  const [passkeyPending, setPasskeyPending] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
 
   async function loginAndDisarmOnError(
     prev: LoginState | undefined,
     formData: FormData,
   ): Promise<LoginState | undefined> {
+    setPasskeyError(null);
     return settleAuthAction(() => login(prev, formData), t("signinThrownError"));
   }
 
@@ -38,6 +53,35 @@ export function LoginForm({ next }: { next?: string }) {
     loginAndDisarmOnError,
     undefined,
   );
+
+  const busy = pending || passkeyPending;
+
+  async function handlePasskeySignIn() {
+    if (busy) return;
+    setPasskeyError(null);
+    setPasskeyPending(true);
+    try {
+      const { data, error } = await createClient().auth.signInWithPasskey();
+      if (error || !data?.session) {
+        setPasskeyError(t("passkeyError"));
+        setPasskeyPending(false);
+        return;
+      }
+      if (remember) {
+        try {
+          await fetch("/api/me/sessions/current/remember", { method: "POST" });
+        } catch {
+          // Ignore remember failure so sign-in still completes.
+        }
+      }
+      window.location.assign(safeNext(next));
+    } catch {
+      setPasskeyError(t("passkeyError"));
+      setPasskeyPending(false);
+    }
+  }
+
+  const displayError = passkeyError ?? state?.error ?? null;
 
   return (
     <form
@@ -103,14 +147,24 @@ export function LoginForm({ next }: { next?: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {state?.error && (
+      {displayError && (
         <p className="text-sm text-destructive" role="alert">
-          {state.error}
+          {displayError}
         </p>
       )}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={busy}>
         {pending ? t("loggingIn") : t("loginButton")}
       </Button>
+      {passkeySupported && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void handlePasskeySignIn()}
+        >
+          {t("passkeyButton")}
+        </Button>
+      )}
       <Link href="/forgot-password" className="text-center text-xs text-muted-foreground underline">
         {t("forgotPasswordLink")}
       </Link>

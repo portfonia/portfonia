@@ -30,6 +30,7 @@ class AccessTokenClaims:
     session_id: str
     authenticated_at: float
     email: str | None = None
+    passkey_at: float | None = None
 
 
 class InvalidAccessToken(Exception):
@@ -109,12 +110,22 @@ def verify_access_token(token: str) -> AccessTokenClaims:
     if not timestamps:
         raise InvalidAccessToken("invalid token")
     authenticated_at = float(min(timestamps))
+    passkey_timestamps = [
+        entry["timestamp"]
+        for entry in amr
+        if isinstance(entry, dict)
+        and entry.get("method") == "passkey"
+        and isinstance(entry.get("timestamp"), (int, float))
+        and not isinstance(entry["timestamp"], bool)
+    ]
+    passkey_at = float(max(passkey_timestamps)) if passkey_timestamps else None
     email = payload.get("email")
     return AccessTokenClaims(
         sub=sub,
         email=email if isinstance(email, str) else None,
         session_id=session_id,
         authenticated_at=authenticated_at,
+        passkey_at=passkey_at,
     )
 
 

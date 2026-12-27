@@ -6,10 +6,28 @@
 // Server Component. NEXT_PUBLIC_* vars are inlined at build time (see
 // frontend/Dockerfile), so this file has no server-only dependency.
 import { createBrowserClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 import { supabasePublicEnv } from "./env";
 
 export function createClient() {
   const { url, anonKey } = supabasePublicEnv();
-  return createBrowserClient(url, anonKey);
+  return createBrowserClient(url, anonKey, {
+    auth: {
+      experimental: { passkey: true },
+    },
+  });
+}
+
+export function createPasskeyCheckClient() {
+  const { url, anonKey } = supabasePublicEnv();
+  return createSupabaseClient(url, anonKey, {
+    auth: {
+      experimental: { passkey: true },
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: "portfonia-passkey-check",
+    },
+  });
 }

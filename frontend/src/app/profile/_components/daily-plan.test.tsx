@@ -3,6 +3,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 const { getSubscriptionQuote } = vi.hoisted(() => ({ getSubscriptionQuote: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/auth-actions", () => ({ logout: vi.fn() }));
+vi.mock("@/lib/supabase/browser", () => ({
+  createClient: () => ({
+    auth: {
+      passkey: { list: vi.fn(async () => ({ data: [], error: null })), delete: vi.fn() },
+    },
+  }),
+}));
 vi.mock("./credit-purchase", () => ({ CreditPurchase: () => null }));
 vi.mock("@/lib/api", async () => ({ ...await vi.importActual<typeof import("@/lib/api")>("@/lib/api"), getSubscriptionQuote }));
 import { LocaleProvider } from "@/app/_components/locale-provider";

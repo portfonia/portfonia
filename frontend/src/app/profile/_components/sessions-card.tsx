@@ -30,7 +30,7 @@ interface UserSession {
   current: boolean;
 }
 
-function formatSessionTime(value: string): string {
+export function formatSessionTime(value: string): string {
   return (
     new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/New_York",

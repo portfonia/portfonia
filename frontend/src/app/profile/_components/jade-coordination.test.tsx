@@ -6,6 +6,13 @@ vi.mock("@/app/_components/locale-provider", () => ({ useLocale: () => ({ locale
 vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 vi.mock("./credit-purchase", () => ({ CreditPurchase: () => null }));
 vi.mock("@/lib/auth-actions", () => ({ logout: vi.fn() }));
+vi.mock("@/lib/supabase/browser", () => ({
+  createClient: () => ({
+    auth: {
+      passkey: { list: vi.fn(async () => ({ data: [], error: null })), delete: vi.fn() },
+    },
+  }),
+}));
 import type { Me } from "@/lib/api";
 import { ProfilePageBody } from "./profile-page-body";
 const me: Me = { email: "jade@example.com", credit_balance: "10.00", delivery_email: null, email_verified_at: "2026-10-01T12:00:00Z", delivery_email_verified_at: null, tos_accepted_at: null, has_questionnaire: true, has_holdings: false, missing: [], pending_email_verifications: [], report_language: "en", report_currency: "USD", subscription: { status: "active", type: "jade", cadence: "mwf", expires_on: "2026-11-16", cancel_pending: false, next_adjustment_at: null } };

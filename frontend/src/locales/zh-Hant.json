@@ -82,7 +82,9 @@
     "rememberDialogBody": "任何能使用此裝置的人都將可以檢視和修改您的持倉與帳戶。每次造訪都會順延 30 天。請僅在您自己的裝置上使用，不要在共用或公共電腦上勾選。您可以隨時在帳戶頁登出已登入的裝置。",
     "rememberDialogCancel": "取消",
     "rememberDialogConfirm": "保持登入",
-    "resetPasswordNeedEmailLink": "請開啟密碼重設電子郵件中的連結以設定新密碼。"
+    "resetPasswordNeedEmailLink": "請開啟密碼重設電子郵件中的連結以設定新密碼。",
+    "passkeyButton": "使用通行密鑰登入",
+    "passkeyError": "通行密鑰登入未完成，請重試或使用密碼登入。"
   },
   "holdings": {
     "pageTitle": "持倉",
@@ -557,7 +559,28 @@
     "deleteAccountPasswordIncorrect": "密碼不正確。",
     "sessionsSignOutAllBodyPrefix": "這將登出所有裝置上的登入，包括目前裝置，但不會撤銷您的 AI Agent token。如需撤銷，請前往",
     "sessionsSignOutAllBodyLink": "AI Agent 頁面",
-    "sessionsSignOutAllBodySuffix": "。"
+    "sessionsSignOutAllBodySuffix": "。您的通行密鑰仍保持有效，您可以在本頁面將其刪除。",
+    "passkeysHeading": "通行密鑰",
+    "passkeysDescription": "使用您的指紋、臉部或裝置 PIN 碼代替密碼登入。您的密碼仍可繼續使用。",
+    "passkeysLoading": "正在載入通行密鑰...",
+    "passkeysEmpty": "尚未新增通行密鑰。",
+    "passkeyDefaultName": "通行密鑰",
+    "passkeyAdded": "新增時間：{time}",
+    "passkeyLastUsed": "上次使用：{time}",
+    "passkeyNeverUsed": "從未",
+    "passkeyDelete": "刪除",
+    "passkeyDeleteConfirmTitle": "刪除通行密鑰",
+    "passkeyDeleteConfirmBody": "此通行密鑰將無法再用於登入 Portfonia。請同時在儲存它的裝置或密碼管理器中將其刪除。",
+    "passkeyAddButton": "新增通行密鑰",
+    "passkeyAddTitle": "新增通行密鑰",
+    "passkeyAddPasswordBody": "請輸入您目前的密碼以繼續。",
+    "passkeyAddReadyBody": "密碼已驗證。點擊下方按鈕在此裝置上建立通行密鑰。",
+    "passkeyCreateButton": "建立通行密鑰",
+    "passkeyAddError": "未能新增通行密鑰，請重試。",
+    "passkeyLoadError": "無法載入通行密鑰。",
+    "passkeyDeleteError": "無法刪除通行密鑰。",
+    "deleteAccountUsePasskey": "改用通行密鑰驗證",
+    "deleteAccountPasskeyInvalid": "無法驗證該通行密鑰，請重試或使用密碼。"
   },
   "portfolio": {
     "riskPanel": {
@@ -1449,7 +1472,8 @@
             "持倉與投資資料：您上傳的持倉、經紀商/託管機構及數量，以及您提供的任何報告偏好問卷回答。",
             "使用資訊：當您登入後，我們會記錄您開啟的頁面及執行的操作（登入、訂閱、持倉、上傳、下載、權杖、電子郵件及設定變更，但不記錄持倉本身），以及時間、您的 IP 位址和瀏覽器的使用者代理，以營運及改善本服務。",
             "網站存取記錄：任何人造訪我們的公開網站時，網站伺服器會記錄時間、所請求的頁面（不含查詢字串）、回應狀態、瀏覽器的使用者代理以及來源頁面（不含查詢字串），不記錄 IP 位址。我們將這些記錄保留 90 天，用於了解使用者和搜尋服務如何找到本網站，並維持網站正常運作。",
-            "付款與 credits 資訊：購買由 {merchantOfRecord} 作為記錄商戶處理。{merchantOfRecord} 依其自身隱私聲明收集您的付款及帳單資訊；我們會收到訂單編號、金額、幣別、國家及結帳所用電子郵件等交易紀錄，但絕不會取得您的完整卡號。我們亦會記錄您的 credits 餘額及每一筆 credits 的增加與使用。"
+            "付款與 credits 資訊：購買由 {merchantOfRecord} 作為記錄商戶處理。{merchantOfRecord} 依其自身隱私聲明收集您的付款及帳單資訊；我們會收到訂單編號、金額、幣別、國家及結帳所用電子郵件等交易紀錄，但絕不會取得您的完整卡號。我們亦會記錄您的 credits 餘額及每一筆 credits 的增加與使用。",
+            "通行密鑰：如果您新增了通行密鑰，我們的身分驗證服務供應商儲存其公鑰、名稱以及建立與上次使用時間；您的指紋、臉部資料與裝置 PIN 碼絕不會離開您的裝置。"
           ]
         },
         {

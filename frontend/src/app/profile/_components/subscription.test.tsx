@@ -6,6 +6,13 @@ vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname,
 vi.mock("@/app/_components/locale-provider", () => ({ useLocale: () => ({ locale: "en" }) }));
 vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string, values?: object) => key + (values ? JSON.stringify(values) : "") }));
 vi.mock("@/lib/auth-actions", () => ({ logout: vi.fn() }));
+vi.mock("@/lib/supabase/browser", () => ({
+  createClient: () => ({
+    auth: {
+      passkey: { list: vi.fn(async () => ({ data: [], error: null })), delete: vi.fn() },
+    },
+  }),
+}));
 vi.mock("@/lib/api", async () => ({ ...await vi.importActual<typeof import("@/lib/api")>("@/lib/api"), getSubscriptionQuote, setSubscription, cancelSubscription }));
 vi.mock("./credit-purchase", () => ({ CreditPurchase: () => null }));
 import type { Me, Subscription } from "@/lib/api";
