@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.idle_activity import is_idle, session_lifetime_expired, touch_activity
+from app.core.rate_limit import UNAVAILABLE_DETAIL
 from app.core.timezones import ET
 from app.models.user import User
 from app.models.user_session import UserSession
@@ -134,8 +135,12 @@ def current_principal(request: Request, session: Session = Depends(get_session))
                 user_activity.record(session, user.id, "login", request=request)
             session.commit()
         except Exception:
-            logger.error("Account activity commit failed")
+            logger.error("Session registration commit failed")
             session.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=UNAVAILABLE_DETAIL,
+            ) from None
     else:
         changed = False
         if (now - session_row.last_seen_at) > timedelta(seconds=LAST_SEEN_UPDATE_INTERVAL_SECONDS):

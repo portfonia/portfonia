@@ -124,6 +124,8 @@ def test_normal_session_rejected_at_16m_idle_and_9h_lifetime(
     db_session: Session,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from app.core import idle_activity
+
     user = seed_user(db_session, TEST_USER_ID, "normal@example.com")
     now_ts = time.time()
     claims = _claims(user, session_id="sess-normal", authenticated_at=now_ts)
@@ -133,12 +135,12 @@ def test_normal_session_rejected_at_16m_idle_and_9h_lifetime(
     assert resp.status_code == 200
     assert resp.json()["remembered"] is False
 
-    # 16 minutes idle -> 401.
-    monkeypatch.setattr("app.core.deps.is_idle", lambda *a, **k: True)
+    # 16 minutes idle via real is_idle and stored activity timestamp -> 401.
+    idle_activity.touch_activity(user.id, session_id="sess-normal", now=now_ts - 16 * 60)
     assert raw_client.get("/auth/session-status", headers=_auth_headers()).status_code == 401
 
     # Not idle, but 9 hours after sign-in -> 401.
-    monkeypatch.setattr("app.core.deps.is_idle", lambda *a, **k: False)
+    idle_activity.touch_activity(user.id, session_id="sess-normal", now=now_ts)
     claims = _claims(user, session_id="sess-normal", authenticated_at=now_ts - 9 * 3600)
     monkeypatch.setattr("app.core.deps.verify_access_token", lambda _: claims)
     assert raw_client.get("/auth/session-status", headers=_auth_headers()).status_code == 401
@@ -341,7 +343,19 @@ def test_account_deletion_password_check_and_rate_limit(
     db_session: Session,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from decimal import Decimal
+
+    from app.services import credit_ledger as ledger
+
     user = seed_user(db_session, TEST_USER_ID, "del@example.com")
+    ledger.record_purchase(
+        db_session,
+        user_id=user.id,
+        credits=Decimal("12.00"),
+        transaction_id="txn-del-960",
+        note="fixture",
+    )
+    db_session.commit()
     delete_mock = MagicMock(return_value=True)
     verify_mock = MagicMock(return_value=False)
     monkeypatch.setattr("app.routers.me.delete_auth_user", delete_mock)
@@ -349,20 +363,24 @@ def test_account_deletion_password_check_and_rate_limit(
 
     payload = {
         "confirm_email": user.email,
-        "relinquish_cash": "0.00",
+        "relinquish_cash": "12.00",
         "password": "wrong-password",
     }
     for _ in range(5):
         resp = app_client.post("/me/account-deletion", json=payload)
         assert resp.status_code == 403
         assert resp.json()["detail"] == "password_incorrect"
-    assert db_session.get(User, TEST_USER_ID) is not None
+    db_session.refresh(user)
+    assert user.credit_cash_balance == Decimal("12.00")
+    assert verify_mock.call_count == 5
     delete_mock.assert_not_called()
 
-    # Sixth attempt in 15 minutes returns 429.
+    # Sixth attempt in 15 minutes returns 429 without calling verify_user_password again.
     sixth = app_client.post("/me/account-deletion", json=payload)
     assert sixth.status_code == 429
-    assert db_session.get(User, TEST_USER_ID) is not None
+    db_session.refresh(user)
+    assert user.credit_cash_balance == Decimal("12.00")
+    assert verify_mock.call_count == 5
     delete_mock.assert_not_called()
 
     # Auth unavailable returns 502 and changes nothing (use a fresh user/rate bucket).

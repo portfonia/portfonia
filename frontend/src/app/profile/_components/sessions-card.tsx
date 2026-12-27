@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { logout } from "@/lib/auth-actions";
 import { createClient } from "@/lib/supabase/browser";
 
 interface UserSession {
@@ -57,11 +58,15 @@ export function SessionsCard() {
     let cancelled = false;
     void fetch("/api/me/sessions", { cache: "no-store" })
       .then(async (res) => {
+        if (res.status === 401) {
+          await logout("expired");
+          return null;
+        }
         if (!res.ok) throw new Error("failed");
         return (await res.json()) as UserSession[];
       })
       .then((rows) => {
-        if (!cancelled) setSessions(rows);
+        if (!cancelled && rows !== null) setSessions(rows);
       })
       .catch(() => {
         if (!cancelled) setError(t("sessionsLoadError"));
@@ -82,6 +87,10 @@ export function SessionsCard() {
       const res = await fetch(`/api/me/sessions/${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
+      if (res.status === 401) {
+        await logout("expired");
+        return;
+      }
       if (!res.ok) throw new Error("failed");
       setSessions((prev) => prev.filter((item) => item.id !== id));
     } catch {
@@ -97,6 +106,10 @@ export function SessionsCard() {
     setError(null);
     try {
       const res = await fetch("/api/me/sessions", { method: "DELETE" });
+      if (res.status === 401) {
+        await logout("expired");
+        return;
+      }
       if (!res.ok) throw new Error("failed");
       setSignOutAllOpen(false);
       await createClient().auth.signOut({ scope: "global" });

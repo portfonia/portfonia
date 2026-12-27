@@ -2,15 +2,17 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { signOut, replace } = vi.hoisted(() => ({
+const { signOut, replace, logout } = vi.hoisted(() => ({
   signOut: vi.fn(),
   replace: vi.fn(),
+  logout: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, refresh: vi.fn() }),
   usePathname: () => "/profile",
 }));
+vi.mock("@/lib/auth-actions", () => ({ logout }));
 vi.mock("@/lib/supabase/browser", () => ({
   createClient: () => ({ auth: { signOut } }),
 }));
@@ -94,5 +96,26 @@ describe("SessionsCard", () => {
       expect.objectContaining({ method: "DELETE" }),
     );
     expect(signOut).toHaveBeenCalledWith({ scope: "global" });
+  });
+
+  it("calls logout('expired') on 401 when signing out a device", async () => {
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/api/me/sessions" && (!init?.method || init.method === "GET")) {
+        return Response.json(SESSIONS);
+      }
+      return new Response(null, { status: 401 });
+    });
+    const user = userEvent.setup();
+    render(
+      <LocaleProvider routeLocale={null}>
+        <SessionsCard />
+      </LocaleProvider>,
+    );
+
+    const signOutBtn = await screen.findByRole("button", { name: /^Sign out$/i });
+    await user.click(signOutBtn);
+
+    await waitFor(() => expect(logout).toHaveBeenCalledWith("expired"));
   });
 });

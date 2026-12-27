@@ -75,24 +75,18 @@ def test_01_login_session(db_session: Session, monkeypatch: pytest.MonkeyPatch) 
     assert {s.session_id for s in sessions} == {"session-one", "session-two"}
 
 
-def test_login_commit_failure_returns_principal(
+def test_login_commit_failure_raises_503_and_existing_row_update_failure_succeeds(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from fastapi import HTTPException
+
+    from app.core.rate_limit import UNAVAILABLE_DETAIL
+    from app.models.user_session import UserSession
+
     user = seed_user(db_session, TEST_USER_ID)
     user.auth_subject = str(uuid4())
     db_session.commit()
     auth_ts = datetime.now(tz=ET).timestamp()
-    expected = Principal(
-        user_id=user.id,
-        email=user.email,
-        locale=user.locale,
-        base_currency=user.base_currency,
-        advanced=subscription.is_advanced(user),
-        jade=subscription.is_jade(user),
-        session_id="commit-failure",
-        authenticated_at=auth_ts,
-        remembered=False,
-    )
     claims = SimpleNamespace(
         sub=user.auth_subject,
         session_id="commit-failure",
@@ -102,11 +96,47 @@ def test_login_commit_failure_returns_principal(
     monkeypatch.setattr("app.core.deps.is_idle", lambda *a, **k: False)
     monkeypatch.setattr("app.core.deps.session_lifetime_expired", lambda *a, **k: False)
     monkeypatch.setattr("app.core.deps.touch_activity", lambda *a, **k: None)
+    real_commit = db_session.commit
     monkeypatch.setattr(db_session, "commit", Mock(side_effect=RuntimeError("commit failed")))
     rollback = Mock(wraps=db_session.rollback)
     monkeypatch.setattr(db_session, "rollback", rollback)
     request = Request({"type": "http", "headers": [(b"authorization", b"Bearer valid")]})
 
+    with pytest.raises(HTTPException) as exc_info:
+        current_principal(request, db_session)
+    assert exc_info.value.status_code == 503
+    assert exc_info.value.detail == UNAVAILABLE_DETAIL
+    rollback.assert_called_once_with()
+
+    # Existing row: a failed last_seen_at/user_agent update still returns the principal.
+    monkeypatch.setattr(db_session, "commit", real_commit)
+    db_session.add(
+        UserSession(
+            user_id=user.id,
+            session_id="existing-row",
+            signed_in_at=datetime.fromtimestamp(auth_ts, tz=ET),
+            last_seen_at=datetime.now(tz=ET) - timedelta(seconds=120),
+            remembered=False,
+            user_agent=None,
+        )
+    )
+    db_session.commit()
+    claims.session_id = "existing-row"
+    expected = Principal(
+        user_id=user.id,
+        email=user.email,
+        locale=user.locale,
+        base_currency=user.base_currency,
+        advanced=subscription.is_advanced(user),
+        jade=subscription.is_jade(user),
+        session_id="existing-row",
+        authenticated_at=auth_ts,
+        remembered=False,
+    )
+    monkeypatch.setattr(
+        db_session, "commit", Mock(side_effect=RuntimeError("update commit failed"))
+    )
+    rollback.reset_mock()
     assert current_principal(request, db_session) == expected
     rollback.assert_called_once_with()
 
