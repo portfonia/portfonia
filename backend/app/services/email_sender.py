@@ -392,8 +392,8 @@ def send_report_email(report: Report, session: Session) -> bool:
 
     recipient, purpose = resolved
     user_row = session.get(User, report.user_id)
-    raw_sections = getattr(user_row, "email_sections", None)
-    selected_sections = raw_sections if isinstance(raw_sections, list) else list(SECTION_ORDER)
+    assert user_row is not None
+    selected_sections = user_row.email_sections
 
     if len(selected_sections) == 0:
         logger.info(

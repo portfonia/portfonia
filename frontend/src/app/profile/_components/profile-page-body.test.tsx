@@ -675,7 +675,7 @@ describe("Email sections (issue #967)", () => {
 
   it("sends the full new list on click and updates local state from the PATCH response", async () => {
     updateEmailSections
-      .mockResolvedValueOnce({ email_sections: ["macro"] })
+      .mockResolvedValueOnce({ email_sections: ["portfolio", "macro"] })
       .mockResolvedValueOnce({ email_sections: [] });
     const user = userEvent.setup();
     renderBody({ ...BASE_ME, email_sections: ["macro", "exposure"] });
@@ -684,11 +684,27 @@ describe("Email sections (issue #967)", () => {
 
     await user.click(checkboxes[4]);
     expect(updateEmailSections).toHaveBeenNthCalledWith(1, ["macro"]);
-    await waitFor(() => expect((checkboxes[4] as HTMLInputElement).checked).toBe(false));
+    await waitFor(() =>
+      expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+        true,
+        true,
+        false,
+        false,
+        false,
+      ]),
+    );
 
     await user.click(checkboxes[1]);
-    expect(updateEmailSections).toHaveBeenNthCalledWith(2, []);
-    await waitFor(() => expect((checkboxes[1] as HTMLInputElement).checked).toBe(false));
+    expect(updateEmailSections).toHaveBeenNthCalledWith(2, ["portfolio"]);
+    await waitFor(() =>
+      expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+        false,
+        false,
+        false,
+        false,
+        false,
+      ]),
+    );
     expect(within(card).getByText(en.profile.emailSectionsAllOff)).toBeInTheDocument();
   });
 
@@ -719,6 +735,25 @@ describe("Email sections (issue #967)", () => {
       false,
     ]);
     expect(within(card).getByText(en.profile.emailSectionsAllOff)).toBeInTheDocument();
+  });
+
+  it("initializes five checked boxes when rerendering from load error to a valid me", () => {
+    const { rerender } = renderBody(null, true);
+    rerender(
+      <LocaleProvider routeLocale={null}>
+        <ProfilePageBody me={BASE_ME} hadLoadError={false} />
+      </LocaleProvider>,
+    );
+    const card = reportManagementCard();
+    const checkboxes = within(card).getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(5);
+    expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
   });
 });
 

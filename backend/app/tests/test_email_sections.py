@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from datetime import UTC, date, datetime
 from unittest.mock import MagicMock, patch
@@ -266,7 +267,13 @@ def test_send_report_email_all_five_unchanged(
 
     payload = mock_client.__enter__.return_value.post.call_args.kwargs["json"]
     text_body: str = payload["text"]
-    assert text_body.startswith(SAMPLE_REPORT_MD + "\n\n")
+    unsub_url = payload["headers"]["List-Unsubscribe"].strip("<>")
+    expected_text = (
+        SAMPLE_REPORT_MD
+        + "\n\n"
+        + email_sender._UNSUBSCRIBE_FOOTER_COPY["en"]["text"].format(url=unsub_url)
+    )
+    assert text_body == expected_text
     assert f"https://portfonia.com/reports/{report.id}" not in text_body
     assert f"https://portfonia.com/reports/{report.id}" not in payload["html"]
 
@@ -296,6 +303,7 @@ def test_send_report_email_subset_macro_and_exposure(
     text_body: str = payload["text"]
     html_body: str = payload["html"]
     full_url = f"https://portfonia.com/reports/{report.id}"
+    unsub_url = payload["headers"]["List-Unsubscribe"].strip("<>")
 
     for body in (text_body, html_body):
         assert "Portfonia Holdings Briefing" in body
@@ -303,15 +311,18 @@ def test_send_report_email_subset_macro_and_exposure(
         assert "Exposure content here." in body
         assert full_url in body
         assert "For informational purposes only." in body
-        assert "https://portfonia.com/unsubscribe?token=" in body
+        assert unsub_url in body
         assert "Portfolio content here." not in body
         assert "Calendar content here." not in body
         assert "Holdings content here." not in body
 
     soup = BeautifulSoup(html_body, "html.parser")
     assert soup.find("hr") is not None
-    headings = [h.get_text() for h in soup.find_all(["h1", "h2", "h3", "h4", "h5", "h6"])]
-    assert not any("Read the full report" in h for h in headings)
+    full_link = soup.find("a", href=full_url)
+    unsub_link = soup.find("a", href=unsub_url)
+    assert full_link is not None
+    assert unsub_link is not None
+    assert full_link.find_parent(["h1", "h2", "h3", "h4", "h5", "h6"]) is None
     assert report.report_md == SAMPLE_REPORT_MD
 
 
@@ -375,7 +386,14 @@ def test_send_report_email_localized_zh_and_zh_hant(
     assert copy["no_content"] in payload["text"]
     assert copy["no_content"] in payload["html"]
     assert copy["full_report_text"].format(url=full_url) in payload["text"]
-    assert full_url in payload["html"]
+
+    soup = BeautifulSoup(payload["html"], "html.parser")
+    full_link = soup.find("a", href=full_url)
+    assert full_link is not None
+    para = full_link.find_parent("p")
+    assert para is not None
+    expected_visible = re.sub(r"\[([^\]]+)\]\(\{url\}\)", r"\1", copy["full_report_html_md"])
+    assert para.get_text() == expected_visible
 
 
 @patch("app.services.email_sender.send_ops_alert")
