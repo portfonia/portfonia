@@ -91,6 +91,13 @@ failures; 422 for invalid input (including missing or false `terms_accepted`);
 429 for signup rate limits: 5 requests per minute and 20 per hour from one IP
 address. The account limits and quiet windows below do not apply to signup.
 
+If the signup response is lost and a retry returns `email_unavailable`, your
+first request may have created the account. The 409 alone does not prove this:
+the account may have existed before. If your first request did create it, its
+one-time token cannot be retrieved. Tell the user this, and direct them to set a
+password at `https://portfonia.com/forgot-password`, sign in and create a token
+at `https://portfonia.com/agent`.
+
 ## Account (any token)
 
 Request: `GET /agent/v1/account`, with no body and no subscription requirement.
@@ -159,6 +166,12 @@ Subscription errors return 409 `{"detail":"<code>"}`: `jade_managed`,
 `daily_limit`, `insufficient_credits` or `no_change`. An invalid plan or body
 returns 422. Normal 401/429/503 responses still apply. No data or modification
 notice is sent; the existing low-balance subscription reminder still applies.
+
+If the response is lost, call `GET /agent/v1/account` before you retry or report
+a result. If `subscription` shows the requested plan in `type`, with `status`
+`"active"` and `cancel_pending` `false`, the request succeeded. `daily_limit` or
+`no_change` on a retry can also mean that the first request succeeded; check the
+account in the same way. A retry does not charge twice.
 
 ## Calendar (any token)
 
