@@ -85,7 +85,8 @@ def test_elevated_tier(app_client: TestClient, agent_settings: None) -> None:
     assert app_client.post("/admin/payments/refunds", headers=auth).status_code == 403
 
 
-def test_admin_tier_unchanged(app_client: TestClient) -> None:
+def test_admin_tier_unchanged(app_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.routers.admin.get_auth_user", lambda _sub: None)
     auth = headers(get_settings().ADMIN_API_TOKEN.get_secret_value())
     assert app_client.delete(f"/admin/users/{uuid4()}", headers=auth).status_code == 404
 

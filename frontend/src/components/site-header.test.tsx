@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LocaleProvider } from "@/app/_components/locale-provider";
 import { catalogs } from "@/locales";
-import { JADE_BI_DATA_URI } from "@/components/icons/jade-bi";
 import { SiteHeader } from "./site-header";
 
 const { usePathname, getUser } = vi.hoisted(() => ({
@@ -153,11 +152,12 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: /portfonia/i })).toHaveAttribute("href", "/zh-Hans");
   });
 
-  it("818 brand link holds the decorative jade bi image and keeps its accessible name", () => {
+  it("952 brand link holds the decorative app icon image, hides the label below sm, and keeps its accessible name", () => {
     usePathname.mockReturnValue("/holdings");
     renderHeader();
     const link = screen.getByRole("link", { name: /portfonia/i });
-    expect(link.querySelector("img")).toHaveAttribute("src", JADE_BI_DATA_URI);
+    expect(link.querySelector("img")).toHaveAttribute("src", "/icon-192.png");
+    expect(link.querySelector("span")).toHaveClass("sr-only", "sm:not-sr-only");
     expect(link).toHaveAccessibleName(catalogs.en.common.brandName);
   });
 

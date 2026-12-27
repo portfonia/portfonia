@@ -489,9 +489,18 @@ Final gates (enforced by the local quality gate above, not CI — see CI-First P
 - Type check passes (mypy strict, tsc strict).
 - Lint passes with zero warnings.
 - Format check passes (non-mutating).
-- All tests pass.
+- All tests pass (the related tests, for a small frontend change).
 - Frontend production build (`bun run build`) passes when `frontend/` code changed.
 - No `any` / `Any`, no non-null assertions, no unused exports.
+
+**A small frontend change runs a lighter gate** (product owner, 2026-12-26,
+after PR #962 swapped a logo and ran all 1474 frontend tests). A change is small
+when it touches only styles, icons or copy, and not data, sign-in, payments or
+dependencies. It runs `bun run lint:fix`, `bun run typecheck`, the test files that
+cover the changed components (`bun run test <files>`) and one `bun run build`; a
+layout change also gets browser screenshots. No Docker build unless the paragraph
+below on Docker images requires one. Name the tests that ran in the PR body. Every other
+frontend change, and any doubt about which tier applies, runs the full suite.
 
 **Gap this doesn't cover**: none of the above actually builds the Docker
 images. A change that only breaks `docker build` (e.g. deleting the last
