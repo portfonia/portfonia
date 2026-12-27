@@ -450,6 +450,16 @@
     "reportLanguageError": "無法更新報告語言，請重試。",
     "reportCurrencyLabel": "報告貨幣",
     "reportCurrencyError": "無法更新報告貨幣，請重試。",
+    "emailSectionsLabel": "簡報郵件包含的區塊",
+    "emailSections": {
+      "portfolio": "投資組合快照",
+      "macro": "總經事件",
+      "calendar": "前瞻日曆",
+      "holdings": "持倉背景",
+      "exposure": "曝險與價格資料"
+    },
+    "emailSectionsError": "無法更新郵件區塊，請再試一次。",
+    "emailSectionsAllOff": "將不再寄送簡報郵件。您的訂閱和扣款照常繼續，報告仍可在網站上查看，您的智能體也可照常讀取。",
     "inviteHeading": "產生推薦邀請",
     "inviteBody": "輸入您想推薦的人的電子郵件，我們會依序向對方發出邀請函。對方註冊後首次訂閱，以及之後每次購買 credits，您都會獲得一定數量的 credits 作為推薦獎勵。獎勵規則可能調整，詳見服務條款。",
     "deleteAccountHeading": "刪除帳戶",

@@ -37,7 +37,7 @@ const me: Me = {
   email: "user@example.com", credit_balance: "5.00", delivery_email: null,
   email_verified_at: null, delivery_email_verified_at: null, tos_accepted_at: null,
   has_questionnaire: true, has_holdings: true, missing: [], pending_email_verifications: [],
-  report_language: "en", report_currency: "USD",
+  report_language: "en", report_currency: "USD", email_sections: ["portfolio", "macro", "calendar", "holdings", "exposure"],
   subscription: { status: "inactive", type: null, cadence: "none", expires_on: null, cancel_pending: false, next_adjustment_at: null },
 };
 const fetchMock = vi.fn<typeof fetch>();

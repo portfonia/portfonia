@@ -11,13 +11,14 @@ import { BASE_CURRENCIES, type BaseCurrency } from "@/app/portfolio/_components/
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Me, SubscriptionType } from "@/lib/api";
+import { EMAIL_SECTION_KEYS, type Me, type SubscriptionType } from "@/lib/api";
 import { serviceLocale, REPORT_LANGUAGES, type ReportLanguage } from "@/locales";
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { PasskeysCard } from "./passkeys-card";
 import { PendingVerificationsList } from "./pending-verifications-list";
 import { SessionsCard } from "./sessions-card";
 import { CreditPurchase } from "./credit-purchase";
+import { useEmailSections } from "./use-email-sections";
 import { useReportCurrency } from "./use-report-currency";
 import { SubscriptionDialog } from "./subscription-dialog";
 import { useSubscription } from "./use-subscription";
@@ -85,6 +86,7 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
   // Issue #350 item 1: the Report Currency control's save-immediately flow,
   // sharing the same card as Report Language.
   const reportCurrency = useReportCurrency();
+  const emailSections = useEmailSections(me?.email_sections ?? []);
   const subscription = useSubscription(me?.subscription);
 
   if (hadLoadError || !me) {
@@ -378,6 +380,34 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
               {subscription.error && !subscription.dialog && <p className="text-sm text-destructive" role="alert">{subscription.error}</p>}
               {noVerifiedRecipient && <p className="text-sm text-muted-foreground">{t("subscriptionVerifyEmail")}</p>}
             </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm text-foreground/80">{t("emailSectionsLabel")}</span>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {EMAIL_SECTION_KEYS.map((key) => (
+                <label
+                  key={key}
+                  className="flex cursor-pointer items-center gap-2 text-sm select-none"
+                >
+                  <input
+                    type="checkbox"
+                    checked={emailSections.sections.includes(key)}
+                    disabled={emailSections.pending}
+                    onChange={() => void emailSections.handleToggle(key)}
+                    className="size-4 rounded border-input accent-primary"
+                  />
+                  <span>{t(`emailSections.${key}`)}</span>
+                </label>
+              ))}
+            </div>
+            {emailSections.sections.length === 0 && (
+              <p className="text-sm text-muted-foreground">{t("emailSectionsAllOff")}</p>
+            )}
+            {emailSections.error && (
+              <p className="text-sm text-destructive" role="alert">
+                {emailSections.error}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-sm text-foreground/80">{t("deliveryEmailHeading")}</span>

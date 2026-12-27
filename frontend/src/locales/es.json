@@ -450,6 +450,16 @@
     "reportLanguageError": "No se pudo actualizar el idioma de sus informes. Inténtelo de nuevo.",
     "reportCurrencyLabel": "Moneda de los informes",
     "reportCurrencyError": "No se pudo actualizar la moneda de sus informes. Inténtelo de nuevo.",
+    "emailSectionsLabel": "Secciones del resumen por correo",
+    "emailSections": {
+      "portfolio": "Resumen de la cartera",
+      "macro": "Eventos macroeconómicos",
+      "calendar": "Calendario próximo",
+      "holdings": "Contexto de posiciones",
+      "exposure": "Exposición y datos de precios"
+    },
+    "emailSectionsError": "No se pudieron actualizar las secciones del correo. Inténtelo de nuevo.",
+    "emailSectionsAllOff": "No se enviarán resúmenes por correo. Su suscripción y sus cargos continúan, y sus informes siguen disponibles en el sitio web y para su agente.",
     "inviteHeading": "Referir a alguien",
     "inviteBody": "Ingrese el correo de la persona que desea referir y le enviaremos una carta de invitación cuando corresponda. Cuando se registre y suscriba por primera vez, y cada vez que después compre créditos, usted recibirá créditos como recompensa. Las reglas pueden cambiar; consulte los Términos de servicio.",
     "deleteAccountHeading": "Eliminar cuenta",
