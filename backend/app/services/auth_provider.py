@@ -8,6 +8,7 @@ not used as the default since 2025-10-01.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from dataclasses import dataclass
 from urllib.error import URLError
@@ -208,6 +209,49 @@ def set_auth_password(sub: str, password: str) -> None:
     if resp.status_code not in (200, 204):
         logger.error("auth provider set_password failed status=%s", resp.status_code)
         raise AuthProviderError("set_password failed")
+
+
+def verify_user_password(email: str, password: str) -> bool:
+    """Verify an account's password via GoTrue's password grant and revoke the created session.
+
+    Returns True on 200, False on 400 (wrong password), and raises AuthProviderError
+    on network or other HTTP failures. Never logs the password or returned token.
+    """
+    anon_key = get_settings().SUPABASE_ANON_KEY.get_secret_value()
+    url = f"{_issuer()}/token"
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.post(
+                url,
+                params={"grant_type": "password"},
+                headers={"apikey": anon_key, "Content-Type": "application/json"},
+                json={"email": email, "password": password},
+            )
+            if resp.status_code == 400:
+                return False
+            if resp.status_code != 200:
+                logger.error("auth provider verify_password failed status=%s", resp.status_code)
+                raise AuthProviderError("verify_password failed")
+            access_token: object = None
+            try:
+                body = resp.json()
+                if isinstance(body, dict):
+                    access_token = body.get("access_token")
+            except ValueError:
+                access_token = None
+            if isinstance(access_token, str) and access_token:
+                with contextlib.suppress(httpx.HTTPError):
+                    client.post(
+                        f"{_issuer()}/logout",
+                        params={"scope": "local"},
+                        headers={
+                            "apikey": anon_key,
+                            "Authorization": f"Bearer {access_token}",
+                        },
+                    )
+            return True
+    except httpx.HTTPError as exc:
+        raise AuthProviderError("verify_password failed") from exc
 
 
 def delete_auth_user(sub: str) -> bool:

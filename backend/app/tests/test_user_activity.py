@@ -49,6 +49,8 @@ def admin_session(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_01_login_session(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.models.user_session import UserSession
+
     user = seed_user(db_session, TEST_USER_ID)
     user.auth_subject = str(uuid4())
     db_session.commit()
@@ -61,9 +63,6 @@ def test_01_login_session(db_session: Session, monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr("app.core.deps.is_idle", lambda *a, **k: False)
     monkeypatch.setattr("app.core.deps.session_lifetime_expired", lambda *a, **k: False)
     monkeypatch.setattr("app.core.deps.touch_activity", lambda *a, **k: None)
-    backend = Mock()
-    backend.set_nx.side_effect = [True, False, True]
-    monkeypatch.setattr("app.core.rate_limit.get_backend", lambda: backend)
     request = Request({"type": "http", "headers": [(b"authorization", b"Bearer valid")]})
     current_principal(request, db_session)
     current_principal(request, db_session)
@@ -72,7 +71,8 @@ def test_01_login_session(db_session: Session, monkeypatch: pytest.MonkeyPatch) 
     claims.session_id = "session-two"
     current_principal(request, db_session)
     assert len(activity(db_session, "login")) == 2
-    assert backend.set_nx.call_args.args == ("activity:login:session-two", 8 * 3600)
+    sessions = list(db_session.scalars(select(UserSession).where(UserSession.user_id == user.id)))
+    assert {s.session_id for s in sessions} == {"session-one", "session-two"}
 
 
 def test_login_commit_failure_returns_principal(
@@ -81,6 +81,7 @@ def test_login_commit_failure_returns_principal(
     user = seed_user(db_session, TEST_USER_ID)
     user.auth_subject = str(uuid4())
     db_session.commit()
+    auth_ts = datetime.now(tz=ET).timestamp()
     expected = Principal(
         user_id=user.id,
         email=user.email,
@@ -88,19 +89,19 @@ def test_login_commit_failure_returns_principal(
         base_currency=user.base_currency,
         advanced=subscription.is_advanced(user),
         jade=subscription.is_jade(user),
+        session_id="commit-failure",
+        authenticated_at=auth_ts,
+        remembered=False,
     )
     claims = SimpleNamespace(
         sub=user.auth_subject,
         session_id="commit-failure",
-        authenticated_at=datetime.now(tz=ET).timestamp(),
+        authenticated_at=auth_ts,
     )
     monkeypatch.setattr("app.core.deps.verify_access_token", lambda _: claims)
     monkeypatch.setattr("app.core.deps.is_idle", lambda *a, **k: False)
     monkeypatch.setattr("app.core.deps.session_lifetime_expired", lambda *a, **k: False)
     monkeypatch.setattr("app.core.deps.touch_activity", lambda *a, **k: None)
-    backend = Mock()
-    backend.set_nx.return_value = True
-    monkeypatch.setattr("app.core.rate_limit.get_backend", lambda: backend)
     monkeypatch.setattr(db_session, "commit", Mock(side_effect=RuntimeError("commit failed")))
     rollback = Mock(wraps=db_session.rollback)
     monkeypatch.setattr(db_session, "rollback", rollback)

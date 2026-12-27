@@ -2,12 +2,13 @@ import hashlib
 import logging
 import secrets
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -15,9 +16,15 @@ from app.core.database import get_session
 from app.core.idle_activity import is_idle, session_lifetime_expired, touch_activity
 from app.core.timezones import ET
 from app.models.user import User
+from app.models.user_session import UserSession
 from app.services import user_activity
 from app.services.auth_provider import InvalidAccessToken, verify_access_token
 from app.services.subscription import is_advanced, is_jade
+from app.services.user_sessions import (
+    LAST_SEEN_UPDATE_INTERVAL_SECONDS,
+    REMEMBERED_IDLE_DAYS,
+    browser_user_agent,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +44,9 @@ class Principal:
     base_currency: str | None = None
     advanced: bool = False
     jade: bool = False
+    session_id: str | None = None
+    authenticated_at: float | None = None
+    remembered: bool = False
 
 
 def _request_access_token(request: Request) -> str | None:
@@ -78,10 +88,20 @@ def current_principal(request: Request, session: Session = Depends(get_session))
     ).scalar_one_or_none()
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized")
-    if is_idle(user.id, session_id=claims.session_id):
+    now = datetime.now(tz=ET)
+    session_row = session.scalar(
+        select(UserSession).where(UserSession.session_id == claims.session_id)
+    )
+    if session_row is not None and session_row.revoked_at is not None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized")
-    if session_lifetime_expired(claims.authenticated_at):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized")
+    if session_row is not None and session_row.remembered:
+        if (now - session_row.last_seen_at) > timedelta(days=REMEMBERED_IDLE_DAYS):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized")
+    else:
+        if is_idle(user.id, session_id=claims.session_id):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized")
+        if session_lifetime_expired(claims.authenticated_at):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized")
     touch_activity(user.id, session_id=claims.session_id)
     principal = Principal(
         user_id=user.id,
@@ -90,23 +110,48 @@ def current_principal(request: Request, session: Session = Depends(get_session))
         base_currency=user.base_currency,
         advanced=is_advanced(user),
         jade=is_jade(user),
+        session_id=claims.session_id,
+        authenticated_at=claims.authenticated_at,
+        remembered=bool(session_row is not None and session_row.remembered),
     )
-    from app.core import rate_limit
-
-    try:
-        new_session = rate_limit.get_backend().set_nx(
-            f"activity:login:{claims.session_id}", 8 * 3600
-        )
-    except rate_limit.RateLimitUnavailable:
-        new_session = False
-    if new_session:
+    if session_row is None:
         try:
-            user.last_login_at = datetime.now(tz=ET)
-            user_activity.record(session, user.id, "login", request=request)
+            inserted_id = session.scalar(
+                pg_insert(UserSession)
+                .values(
+                    user_id=user.id,
+                    session_id=claims.session_id,
+                    signed_in_at=datetime.fromtimestamp(claims.authenticated_at, tz=ET),
+                    last_seen_at=now,
+                    remembered=False,
+                    user_agent=browser_user_agent(request),
+                )
+                .on_conflict_do_nothing(index_elements=["session_id"])
+                .returning(UserSession.id)
+            )
+            if inserted_id is not None:
+                user.last_login_at = now
+                user_activity.record(session, user.id, "login", request=request)
             session.commit()
         except Exception:
             logger.error("Account activity commit failed")
             session.rollback()
+    else:
+        changed = False
+        if (now - session_row.last_seen_at) > timedelta(seconds=LAST_SEEN_UPDATE_INTERVAL_SECONDS):
+            session_row.last_seen_at = now
+            changed = True
+        if session_row.user_agent is None:
+            ua = browser_user_agent(request)
+            if ua is not None:
+                session_row.user_agent = ua
+                changed = True
+        if changed:
+            try:
+                session.commit()
+            except Exception:
+                logger.error("Session metadata commit failed")
+                session.rollback()
     return principal
 
 

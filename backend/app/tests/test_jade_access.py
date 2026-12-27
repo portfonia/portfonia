@@ -47,7 +47,7 @@ def test_a5_session(
     )
     r = real_auth_client.get("/auth/session-status", headers={"Authorization": "Bearer test.token"})
     assert r.status_code == 200
-    assert r.json() == {"advanced": advanced, "jade": jade}
+    assert r.json() == {"advanced": advanced, "jade": jade, "remembered": False}
 
 
 def test_a5_agent_snapshot(
@@ -102,4 +102,4 @@ def test_d10_8_cancelled_session_status(
     )
     r = real_auth_client.get("/auth/session-status", headers={"Authorization": "Bearer test.token"})
     assert r.status_code == 200
-    assert r.json() == {"advanced": False, "jade": False}
+    assert r.json() == {"advanced": False, "jade": False, "remembered": False}

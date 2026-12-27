@@ -36,6 +36,7 @@ from app.schemas.agent import (
     AgentPlanOut,
     AgentReportsJsonOut,
     AgentReportsOut,
+    AgentSessionOut,
     AgentSnapshotExportOut,
     AgentSubscriptionOut,
 )
@@ -60,7 +61,14 @@ from app.schemas.jade import (
 )
 from app.schemas.me import SubscriptionBody
 from app.schemas.technical import TechnicalSeriesOut, TechnicalTableOut
-from app.services import agent_holdings, api_tokens, holding_changes, subscription, user_activity
+from app.services import (
+    agent_holdings,
+    api_tokens,
+    holding_changes,
+    subscription,
+    user_activity,
+    user_sessions,
+)
 from app.services.agent_pull import pull_intel, pull_reports
 from app.services.email_verification import signup_credits_pending
 from app.services.jade_replay import compute_replay
@@ -846,3 +854,69 @@ def get_technical_series(
 ) -> TechnicalSeriesOut:
     """Requires a personal API token and an active Advanced or Jade subscription; either token permission may read. Supply ticker and optional start/end ET dates, at most 92 inclusive days. End defaults to today, start to 91 days earlier. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After. No access notice is sent."""
     return technical_series(session, principal.user_id, ticker, start, end)
+
+
+@router.get(
+    "/sessions",
+    response_model=list[AgentSessionOut],
+    summary="List active web sign-ins (available without a paid subscription)",
+)
+def list_agent_sessions(
+    request: Request,
+    principal: AgentPrincipal = Depends(agent_principal),
+    session: Session = Depends(get_session),
+) -> list[AgentSessionOut]:
+    """Requires a personal API token, with no subscription requirement; either token permission may read. Lists active web sign-ins, most recent activity first. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
+    rows = user_sessions.list_active_sessions(session, principal.user_id, datetime.now(tz=ET))
+    result: list[AgentSessionOut] = []
+    for row in rows:
+        browser, os_name = user_sessions.parse_user_agent(row.user_agent)
+        result.append(
+            AgentSessionOut(
+                id=row.id,
+                browser=browser,
+                os=os_name,
+                signed_in_at=row.signed_in_at,
+                last_seen_at=row.last_seen_at,
+                remembered=row.remembered,
+            )
+        )
+    request.state.agent_item_count = len(result)
+    return result
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    status_code=204,
+    dependencies=[Depends(holdings_write_access)],
+    summary="Sign out one web device (available without a paid subscription)",
+)
+def revoke_agent_session(
+    session_id: UUID,
+    principal: AgentPrincipal = Depends(agent_principal),
+    session: Session = Depends(get_session),
+) -> Response:
+    """Requires a holdings_write personal API token, with no subscription requirement. Signs out one active web session without affecting personal API tokens. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
+    revoked = user_sessions.revoke_session_by_id(
+        session, principal.user_id, session_id, datetime.now(tz=ET)
+    )
+    if not revoked:
+        raise HTTPException(status_code=404, detail="session not found")
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete(
+    "/sessions",
+    status_code=204,
+    dependencies=[Depends(holdings_write_access)],
+    summary="Sign out every web device (available without a paid subscription)",
+)
+def revoke_all_agent_sessions(
+    principal: AgentPrincipal = Depends(agent_principal),
+    session: Session = Depends(get_session),
+) -> Response:
+    """Requires a holdings_write personal API token, with no subscription requirement. Signs out every active web session without affecting personal API tokens. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
+    user_sessions.revoke_all_sessions(session, principal.user_id, datetime.now(tz=ET))
+    session.commit()
+    return Response(status_code=204)

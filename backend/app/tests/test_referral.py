@@ -427,8 +427,14 @@ def test_self_deletion_negative_and_positive_and_pointers(
     )
     delete = MagicMock()
     monkeypatch.setattr("app.routers.me.delete_auth_user", delete)
+    monkeypatch.setattr("app.routers.me.verify_user_password", MagicMock(return_value=True))
     response = app_client.post(
-        "/me/account-deletion", json={"confirm_email": child.email, "relinquish_cash": "-0.01"}
+        "/me/account-deletion",
+        json={
+            "confirm_email": child.email,
+            "password": "valid-password",
+            "relinquish_cash": "-0.01",
+        },
     )
     assert (
         response.status_code == 409
@@ -448,7 +454,12 @@ def test_self_deletion_negative_and_positive_and_pointers(
     assert (
         app_client.post(
             "/me/account-deletion",
-            json={"confirm_email": child.email, "relinquish_cash": "1.00", "altcha": "mock"},
+            json={
+                "confirm_email": child.email,
+                "password": "valid-password",
+                "relinquish_cash": "1.00",
+                "altcha": "mock",
+            },
         ).status_code
         == 204
     )
