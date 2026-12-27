@@ -23,6 +23,7 @@ from app.models.user import User
 from app.models.user_investment_context import UserInvestmentContext
 from app.models.user_session import UserSession
 from app.models.waitlist_entry import WaitlistEntry
+from app.schemas.agent import ReportSectionKey
 from app.schemas.holdings import VALID_CURRENCIES
 from app.schemas.me import (
     JadeCadenceBody,
@@ -50,6 +51,7 @@ from app.services.auth_provider import (
 from app.services.email_sender import send_ops_alert
 from app.services.invites import signup_email_taken
 from app.services.report_currency import apply_report_currency_change
+from app.services.report_markdown import SECTION_ORDER
 from app.services.user_purge import _normalize_email, purge_user
 from app.tasks.admin_tasks import send_admin_alert_task
 
@@ -127,6 +129,7 @@ def get_me(
         ],
         report_language=user.locale,
         report_currency=user.base_currency,
+        email_sections=list(user.email_sections),
     )
 
 
@@ -223,6 +226,38 @@ def update_report_currency(
     )
     session.commit()
     return UpdateReportCurrencyOut(report_currency=user.base_currency)
+
+
+class UpdateEmailSectionsBody(BaseModel):
+    email_sections: list[ReportSectionKey]
+
+
+class UpdateEmailSectionsOut(BaseModel):
+    email_sections: list[ReportSectionKey]
+
+
+@router.patch("/email-sections", response_model=UpdateEmailSectionsOut)
+def update_email_sections(
+    request: Request,
+    body: UpdateEmailSectionsBody,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> UpdateEmailSectionsOut:
+    """Self-service write of the caller's own briefing email sections (#967)."""
+    user = session.get(User, principal.user_id)
+    assert user is not None
+    selected = set(body.email_sections)
+    normalized: list[ReportSectionKey] = [key for key in SECTION_ORDER if key in selected]
+    user.email_sections = list(normalized)
+    user_activity.record(
+        session,
+        principal.user_id,
+        "settings",
+        {"setting": "email_sections", "value": list(normalized)},
+        request,
+    )
+    session.commit()
+    return UpdateEmailSectionsOut(email_sections=normalized)
 
 
 @router.get("/change-password/altcha-challenge")

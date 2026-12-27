@@ -450,6 +450,16 @@
     "reportLanguageError": "Could not update your report language. Try again.",
     "reportCurrencyLabel": "Report currency",
     "reportCurrencyError": "Could not update your report currency. Try again.",
+    "emailSectionsLabel": "Sections in the briefing email",
+    "emailSections": {
+      "portfolio": "Portfolio Snapshot",
+      "macro": "Macro Events",
+      "calendar": "Forward Calendar",
+      "holdings": "Holdings Context",
+      "exposure": "Exposure & Price Data"
+    },
+    "emailSectionsError": "Could not update your email sections. Try again.",
+    "emailSectionsAllOff": "No briefing emails will be sent. Your subscription and its charges continue, and your reports stay available on the website and to your agent.",
     "inviteHeading": "Refer someone",
     "inviteBody": "Enter the email of someone you'd like to refer, and we'll send them an invitation letter in turn. When they sign up and subscribe for the first time, and each time they later buy credits, you receive credits as a referral reward. Reward rules may change; see the Terms of Service.",
     "deleteAccountHeading": "Delete account",

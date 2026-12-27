@@ -15,7 +15,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TIMESTAMP, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.encryption import EncryptedString
@@ -31,6 +31,7 @@ VALID_SUBSCRIPTION_TYPES = ("daily", "jade", "mwf", "weekly")
 # zh always means Simplified Chinese; zh-Hant uses shared source text and
 # conversion. See the per-user report language mechanism documentation.
 VALID_REPORT_LANGUAGES = ("en", "zh", "zh-Hant")
+VALID_EMAIL_SECTIONS = ("portfolio", "macro", "calendar", "holdings", "exposure")
 
 
 def _in_list_sql(column: str, values: tuple[str, ...]) -> str:
@@ -74,6 +75,10 @@ class User(Base):
         ),
         CheckConstraint("credit_gift_balance >= 0", name="credit_gift_balance"),
         CheckConstraint("holdings_version >= 0", name="holdings_version"),
+        CheckConstraint(
+            "email_sections <@ ARRAY['portfolio','macro','calendar','holdings','exposure']::text[]",
+            name="email_sections",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -142,4 +147,10 @@ class User(Base):
     )
     holdings_version: Mapped[int] = mapped_column(
         BigInteger, nullable=False, server_default=text("0"), default=0
+    )
+    email_sections: Mapped[list[str]] = mapped_column(
+        ARRAY(Text),
+        nullable=False,
+        server_default=text("ARRAY['portfolio','macro','calendar','holdings','exposure']::text[]"),
+        default=lambda: list(VALID_EMAIL_SECTIONS),
     )

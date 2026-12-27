@@ -93,7 +93,7 @@ cancellation. This system action ignores and does not consume the daily
 adjustment lock. Another verified address prevents cancellation. Re-verifying
 an email does not automatically resume a cancelled subscription. The scheduled check transitions to cancelled after expiry.
 
-Issue #876: subscribing, resuming, quotes and scheduled renewal/recovery no longer require a verified email; scheduled report delivery still does.
+Issue #876: subscribing, resuming, quotes and scheduled renewal/recovery no longer require a verified email; scheduled report delivery still does. Turning off all briefing email sections in Profile (#967) stops report emails without changing the subscription or its charges.
 
 ## API and integrations
 

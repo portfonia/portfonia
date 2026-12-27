@@ -103,5 +103,6 @@ class MeOut(BaseModel):
     # currency sibling of report_language above (same column-naming split:
     # "report currency" at the API boundary, users.base_currency in the DB).
     report_currency: str
+    email_sections: list[str]
 
     subscription: SubscriptionOut

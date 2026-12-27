@@ -450,6 +450,16 @@
     "reportLanguageError": "无法更新报告语言，请重试。",
     "reportCurrencyLabel": "报告货币",
     "reportCurrencyError": "无法更新报告货币，请重试。",
+    "emailSectionsLabel": "简报邮件包含的板块",
+    "emailSections": {
+      "portfolio": "投资组合快照",
+      "macro": "宏观事件",
+      "calendar": "前瞻日历",
+      "holdings": "持仓背景",
+      "exposure": "敞口与价格数据"
+    },
+    "emailSectionsError": "无法更新邮件板块，请重试。",
+    "emailSectionsAllOff": "将不再发送简报邮件。您的订阅和扣费照常继续，报告仍可在网站上查看，您的智能体也可照常读取。",
     "inviteHeading": "生成推荐邀请",
     "inviteBody": "输入您想推荐的人的邮箱，我们会按顺序向对方发出邀请函。对方注册后首次订阅，以及之后每次购买 credits，您都会获得一定数量的 credits 作为推荐奖励。奖励规则可能调整，详见服务条款。",
     "deleteAccountHeading": "删除账户",

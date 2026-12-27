@@ -39,11 +39,13 @@ const {
   createEmailVerification,
   updateReportLanguage,
   updateReportCurrency,
+  updateEmailSections,
 } = vi.hoisted(() => ({
   resendEmailVerification: vi.fn(),
   createEmailVerification: vi.fn(),
   updateReportLanguage: vi.fn(),
   updateReportCurrency: vi.fn(),
+  updateEmailSections: vi.fn(),
 }));
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
@@ -53,6 +55,7 @@ vi.mock("@/lib/api", async () => {
     createEmailVerification,
     updateReportLanguage,
     updateReportCurrency,
+    updateEmailSections,
   };
 });
 
@@ -136,6 +139,7 @@ const BASE_ME: Me = {
   pending_email_verifications: [],
   report_language: "en",
   report_currency: "USD",
+  email_sections: ["portfolio", "macro", "calendar", "holdings", "exposure"],
 };
 
 describe("ProfilePageBody", () => {
@@ -144,6 +148,7 @@ describe("ProfilePageBody", () => {
     createEmailVerification.mockReset();
     updateReportLanguage.mockReset();
     updateReportCurrency.mockReset();
+    updateEmailSections.mockReset();
     routerRefresh.mockReset();
   });
 
@@ -649,6 +654,106 @@ describe("Report language (issue #308)", () => {
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(select).toBeEnabled();
+  });
+});
+
+describe("Email sections (issue #967)", () => {
+  it("renders five checkboxes reflecting me.email_sections and hides all-off notice when any is on", () => {
+    renderBody({ ...BASE_ME, email_sections: ["macro", "exposure"] });
+    const card = reportManagementCard();
+    const checkboxes = within(card).getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(5);
+    expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      true,
+    ]);
+    expect(within(card).queryByText(en.profile.emailSectionsAllOff)).not.toBeInTheDocument();
+  });
+
+  it("sends the full new list on click and updates local state from the PATCH response", async () => {
+    updateEmailSections
+      .mockResolvedValueOnce({ email_sections: ["portfolio", "macro"] })
+      .mockResolvedValueOnce({ email_sections: [] });
+    const user = userEvent.setup();
+    renderBody({ ...BASE_ME, email_sections: ["macro", "exposure"] });
+    const card = reportManagementCard();
+    const checkboxes = within(card).getAllByRole("checkbox");
+
+    await user.click(checkboxes[4]);
+    expect(updateEmailSections).toHaveBeenNthCalledWith(1, ["macro"]);
+    await waitFor(() =>
+      expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+        true,
+        true,
+        false,
+        false,
+        false,
+      ]),
+    );
+
+    await user.click(checkboxes[1]);
+    expect(updateEmailSections).toHaveBeenNthCalledWith(2, ["portfolio"]);
+    await waitFor(() =>
+      expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+        false,
+        false,
+        false,
+        false,
+        false,
+      ]),
+    );
+    expect(within(card).getByText(en.profile.emailSectionsAllOff)).toBeInTheDocument();
+  });
+
+  it("keeps previous state and shows an error when the update fails", async () => {
+    updateEmailSections.mockRejectedValue(new ApiError(500, "boom"));
+    const user = userEvent.setup();
+    renderBody({ ...BASE_ME, email_sections: ["macro"] });
+    const card = reportManagementCard();
+    const checkboxes = within(card).getAllByRole("checkbox");
+
+    await user.click(checkboxes[1]);
+    expect(await within(card).findByRole("alert")).toHaveTextContent(
+      en.profile.emailSectionsError,
+    );
+    expect((checkboxes[1] as HTMLInputElement).checked).toBe(true);
+    expect(within(card).queryByText(en.profile.emailSectionsAllOff)).not.toBeInTheDocument();
+  });
+
+  it("shows the all-off text when me.email_sections is empty", () => {
+    renderBody({ ...BASE_ME, email_sections: [] });
+    const card = reportManagementCard();
+    const checkboxes = within(card).getAllByRole("checkbox");
+    expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(within(card).getByText(en.profile.emailSectionsAllOff)).toBeInTheDocument();
+  });
+
+  it("initializes five checked boxes when rerendering from load error to a valid me", () => {
+    const { rerender } = renderBody(null, true);
+    rerender(
+      <LocaleProvider routeLocale={null}>
+        <ProfilePageBody me={BASE_ME} hadLoadError={false} />
+      </LocaleProvider>,
+    );
+    const card = reportManagementCard();
+    const checkboxes = within(card).getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(5);
+    expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
   });
 });
 

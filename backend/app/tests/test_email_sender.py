@@ -24,7 +24,6 @@ from sqlalchemy.orm import Session
 from app.models.report import Report
 from app.models.user import User
 from app.services.email_sender import (
-    _TAG_STYLES,
     _UNSUBSCRIBE_FOOTER_COPY,
     _VERIFICATION_EMAIL_COPY,
     _WRAPPER_TD_STYLE,
@@ -34,6 +33,7 @@ from app.services.email_sender import (
     send_report_email,
     send_verification_email,
 )
+from app.services.report_markdown import SECTION_ORDER
 from app.services.unsubscribe_token import verify_token
 
 
@@ -229,21 +229,59 @@ def test_render_html_cjk_content_survives_bs4_round_trip() -> None:
     assert "&amp;" in html
 
 
-def test_head_style_block_matches_tag_styles_single_source() -> None:
-    """Grok review (PR #117): the <head><style> per-tag rules and _TAG_STYLES
-    (used for inline injection) must not silently drift — both must be
-    generated from the same source, so every _TAG_STYLES declaration is also
-    present in the <style> block for the same tag."""
-    html = _render_html("# T\n\nx")
+def test_head_style_block_has_no_per_tag_table_rules() -> None:
+    """Issue #967: per-tag rules are removed from <head><style> (inline styles
+    carry every rule); only body and tr:nth-child(even) stay."""
+    html = _render_html("# T\n\n| A |\n|---|\n| 1 |")
     head = html.split("<style>", 1)[1].split("</style>", 1)[0]
 
-    for tag, style in _TAG_STYLES.items():
-        rule = head.split(f"{tag} {{", 1)
-        assert len(rule) == 2, f"<style> block has no rule for {tag!r}"
-        rule_body = rule[1].split("}", 1)[0]
-        assert style.rstrip(";").replace(";", "; ") in rule_body or all(
-            decl.strip() in rule_body for decl in style.split(";") if decl.strip()
-        ), f"{tag!r} inline style {style!r} not reflected in <style> block: {rule_body!r}"
+    assert "body {" in head
+    assert "tr:nth-child(even)" in head
+    for forbidden in ("table {", "td {", "th {", "h1 {", "p {"):
+        assert forbidden not in head, f"unexpected per-tag rule {forbidden!r} in <head><style>"
+
+
+def test_render_html_body_font_size_and_layout_tables() -> None:
+    """Issue #967: 16px body font, responsive 720px inner layout table with
+    table-layout:fixed on both layout tables, and tighter wrapper padding."""
+    html = _render_html("Body")
+    soup = BeautifulSoup(html, "html.parser")
+
+    body = soup.find("body")
+    assert isinstance(body, Tag)
+    assert "font-size:16px" in str(body.get("style", ""))
+    assert _WRAPPER_TD_STYLE == "padding:20px 14px;"
+
+    layout_tables = soup.find_all("table", attrs={"role": "presentation"})
+    assert len(layout_tables) == 2
+    outer, inner = layout_tables[0], layout_tables[1]
+    assert "table-layout:fixed" in str(outer.get("style", ""))
+    inner_style = str(inner.get("style", ""))
+    assert "width:100%" in inner_style
+    assert "max-width:720px" in inner_style
+    assert "table-layout:fixed" in inner_style
+    assert inner.get("width") == "720"
+
+
+def test_render_html_wraps_report_tables_in_overflow_box_with_zebra() -> None:
+    """Issue #967: each report data table is wrapped in an overflow-x:auto div,
+    keeps automatic column layout, and retains zebra striping."""
+    md = "| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\n| C | D |\n|---|---|\n| 5 | 6 |\n| 7 | 8 |"
+    html = _render_html(md)
+    soup = BeautifulSoup(html, "html.parser")
+
+    data_tables = [t for t in soup.find_all("table") if t.get("role") != "presentation"]
+    assert len(data_tables) == 2
+    for table in data_tables:
+        parent = table.parent
+        assert isinstance(parent, Tag) and parent.name == "div"
+        assert "overflow-x:auto" in str(parent.get("style", ""))
+        assert "table-layout:fixed" not in str(table.get("style", ""))
+
+        tbody = table.find("tbody")
+        assert isinstance(tbody, Tag)
+        rows = tbody.find_all("tr")
+        assert "background-color" in str(_td(rows[1]).get("style", ""))
 
 
 def test_wrapper_td_style_constant_is_real_and_used() -> None:
@@ -293,6 +331,12 @@ def _mock_settings() -> MagicMock:
     return s
 
 
+def _mock_session(*, locale: str | None = None) -> MagicMock:
+    s = MagicMock()
+    s.get.return_value = SimpleNamespace(locale=locale, email_sections=list(SECTION_ORDER))
+    return s
+
+
 # ---------------------------------------------------------------------------
 # send_report_email
 # ---------------------------------------------------------------------------
@@ -314,7 +358,7 @@ def test_send_success(
     mock_client_cls.return_value.__enter__.return_value.post.return_value = mock_resp
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
     session.execute.return_value.rowcount = 1
 
     result = send_report_email(report, session)
@@ -391,7 +435,7 @@ def test_send_persists_provider_message_id(
     mock_client_cls.return_value.__enter__.return_value.post.return_value = mock_resp
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
     session.execute.return_value.rowcount = 1
 
     result = send_report_email(report, session)
@@ -422,7 +466,7 @@ def test_send_missing_resend_id_persists_none(
     mock_client_cls.return_value.__enter__.return_value.post.return_value = mock_resp
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
     session.execute.return_value.rowcount = 1
 
     result = send_report_email(report, session)
@@ -451,7 +495,7 @@ def test_send_concurrent_dedup(
     mock_client_cls.return_value.__enter__.return_value.post.return_value = mock_resp
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
     session.execute.return_value.rowcount = 0
 
     result = send_report_email(report, session)
@@ -468,7 +512,7 @@ def test_send_dedup_skips(mock_client_cls: MagicMock, mock_settings: MagicMock) 
     mock_settings.return_value = _mock_settings()
     already_sent = datetime(2026, 6, 6, 10, 0, tzinfo=UTC)
     report = _make_report(email_sent_at=already_sent)
-    session = MagicMock()
+    session = _mock_session()
 
     result = send_report_email(report, session)
 
@@ -482,7 +526,7 @@ def test_send_dedup_skips(mock_client_cls: MagicMock, mock_settings: MagicMock) 
 def test_send_empty_md_returns_false(mock_client_cls: MagicMock, mock_settings: MagicMock) -> None:
     mock_settings.return_value = _mock_settings()
     report = _make_report(md="")
-    session = MagicMock()
+    session = _mock_session()
 
     result = send_report_email(report, session)
 
@@ -663,7 +707,7 @@ def test_send_http_error_returns_false(
     mock_client_cls.return_value.__enter__.return_value.post.return_value = mock_resp
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
 
     result = send_report_email(report, session)
 
@@ -689,7 +733,7 @@ def test_send_network_exception_returns_false(
     )
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
 
     result = send_report_email(report, session)
 
@@ -715,7 +759,7 @@ def test_send_commit_failure_returns_false_and_alerts(
     mock_client_cls.return_value.__enter__.return_value.post.return_value = mock_resp
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
     session.commit.side_effect = Exception("DB connection lost")
 
     with patch("app.services.email_sender.send_ops_alert") as mock_alert:
@@ -752,7 +796,7 @@ def test_send_subject_format(
     post_mock.return_value = mock_resp
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
     send_report_email(report, session)
 
     call_kwargs = post_mock.call_args
@@ -781,7 +825,7 @@ def test_send_subject_resolves_via_output_lang(
     post_mock.return_value = mock_resp
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
     send_report_email(report, session)
 
     call_kwargs = post_mock.call_args
@@ -820,10 +864,10 @@ def test_send_subject_and_footer_follow_recipients_own_locale_not_global_output_
     post_mock.return_value = mock_resp
 
     report = _make_report()
-    session = MagicMock()
+    session = _mock_session()
     # The recipient's own row: report language is English, unlike the
     # global default above.
-    session.get.return_value = SimpleNamespace(locale="en")
+    session.get.return_value = SimpleNamespace(locale="en", email_sections=list(SECTION_ORDER))
 
     send_report_email(report, session)
 
@@ -850,7 +894,7 @@ def test_send_sets_idempotency_key(
     post_mock.return_value = mock_resp
 
     report = _make_report()
-    send_report_email(report, MagicMock())
+    send_report_email(report, _mock_session())
 
     headers = post_mock.call_args.kwargs["headers"]
     key = headers["Idempotency-Key"]
@@ -877,12 +921,12 @@ def test_idempotency_key_changes_with_content(
     post_mock.return_value = mock_resp
 
     report_v1 = _make_report(md="# Report\n\nFirst version")
-    send_report_email(report_v1, MagicMock())
+    send_report_email(report_v1, _mock_session())
     key1 = post_mock.call_args.kwargs["headers"]["Idempotency-Key"]
 
     report_v2 = _make_report(md="# Report\n\nSecond version")
     report_v2.id = report_v1.id
-    send_report_email(report_v2, MagicMock())
+    send_report_email(report_v2, _mock_session())
     key2 = post_mock.call_args.kwargs["headers"]["Idempotency-Key"]
 
     assert key1 != key2
@@ -912,7 +956,7 @@ def test_send_footer_copy_unsubscribe_register_en(
     post_mock = mock_client_cls.return_value.__enter__.return_value.post
     post_mock.return_value = mock_resp
 
-    send_report_email(_make_report(), MagicMock())
+    send_report_email(_make_report(), _mock_session())
 
     payload = post_mock.call_args.kwargs["json"]
     copy = _UNSUBSCRIBE_FOOTER_COPY["en"]
@@ -940,7 +984,7 @@ def test_send_footer_copy_unsubscribe_register_zh(
     post_mock = mock_client_cls.return_value.__enter__.return_value.post
     post_mock.return_value = mock_resp
 
-    send_report_email(_make_report(), MagicMock())
+    send_report_email(_make_report(), _mock_session())
 
     payload = post_mock.call_args.kwargs["json"]
     copy = _UNSUBSCRIBE_FOOTER_COPY["zh"]
@@ -974,7 +1018,7 @@ def test_send_includes_text_alternative_and_unsubscribe_headers(
         "Consult a qualified financial advisor."
     )
     report = _make_report(md=md)
-    send_report_email(report, MagicMock())
+    send_report_email(report, _mock_session())
 
     payload = post_mock.call_args.kwargs["json"]
     assert "html" in payload
@@ -1013,7 +1057,7 @@ def test_send_unsubscribe_token_uses_delivery_purpose(
     post_mock.return_value = mock_resp
 
     report = _make_report()
-    send_report_email(report, MagicMock())
+    send_report_email(report, _mock_session())
 
     payload = post_mock.call_args.kwargs["json"]
     unsub = payload["headers"]["List-Unsubscribe"]
@@ -1049,13 +1093,13 @@ def test_idempotency_key_and_token_stable_one_second_apart(
 
     prefix = "<https://portfonia.com/unsubscribe?token="
     with patch("app.services.email_sender._now_utc", _frozen_now):
-        send_report_email(report, MagicMock())
+        send_report_email(report, _mock_session())
         key1 = post_mock.call_args.kwargs["headers"]["Idempotency-Key"]
         token1 = post_mock.call_args.kwargs["json"]["headers"]["List-Unsubscribe"]
         token1 = token1[len(prefix) : -1]
         report.email_sent_at = None
         clock["t"] = clock["t"] + timedelta(seconds=1)
-        send_report_email(report, MagicMock())
+        send_report_email(report, _mock_session())
         key2 = post_mock.call_args.kwargs["headers"]["Idempotency-Key"]
         token2 = post_mock.call_args.kwargs["json"]["headers"]["List-Unsubscribe"]
         token2 = token2[len(prefix) : -1]
@@ -1234,8 +1278,8 @@ def test_send_report_zh_hant_subject_and_unsubscribe_footer(
     mock_settings.return_value = _mock_settings()
     post = mock_client_cls.return_value.__enter__.return_value.post
     post.return_value = MagicMock()
-    session = MagicMock()
-    session.get.return_value = SimpleNamespace(locale="zh-Hant")
+    session = _mock_session()
+    session.get.return_value = SimpleNamespace(locale="zh-Hant", email_sections=list(SECTION_ORDER))
     assert send_report_email(_make_report(), session)
     payload = post.call_args.kwargs["json"]
     title = load_i18n_glossary().report_glossary["Portfonia Holdings Briefing"]["zh-Hans"]

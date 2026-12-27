@@ -29,6 +29,7 @@ from app.models.report import Report
 from app.models.user import User
 from app.services.i18n_glossary import load_i18n_glossary, locale_for_output_lang
 from app.services.portfolio_calculator import PortfolioSnapshot, compute_portfolio
+from app.services.report_markdown import SECTION_ORDER, split_report_md
 from app.services.report_sections import _build_footer
 from app.services.unsubscribe_token import create_token as create_unsubscribe_token
 from app.services.usage_recording import count_external_call
@@ -186,7 +187,7 @@ _TAG_STYLES: dict[str, str] = {
 
 _BODY_STYLE = (
     "margin:0;padding:0;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,"
-    "'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;"
+    "'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:1.65;"
     "color:#1a1a1a;"
 )
 
@@ -201,22 +202,11 @@ _ZEBRA_CELL_BGCOLOR = "#fafafa"
 # The bulletproof wrapper's inner content cell padding. Load-bearing because
 # _HTML_TEMPLATE interpolates it directly and tests assert it appears in the
 # rendered output — not just a name mentioned in a comment.
-_WRAPPER_TD_STYLE = "padding:32px 24px;"
+_WRAPPER_TD_STYLE = "padding:20px 14px;"
 
 
-def _build_head_style_rules() -> str:
-    """Generate the <head><style> block's per-tag rules from _TAG_STYLES,
-    so it cannot silently diverge from the inline styles _inline_body_styles
-    applies (PR #117 Grok review — the two were previously hand-duplicated
-    and had already drifted)."""
-    return "\n".join(f"  {tag} {{ {style} }}" for tag, style in _TAG_STYLES.items())
-
-
-# Outlook's Word rendering engine does not reliably apply <head><style> rules
-# (issue #24) — this block is kept only as an enhancement for clients that DO
-# support it (Gmail web/app, Apple Mail, ...); its per-tag rules are generated
-# from _TAG_STYLES (see _build_head_style_rules) so it can't drift from the
-# inline copy applied by _inline_body_styles, which is what's load-bearing.
+# Inline styles applied by _inline_body_styles carry every per-tag rule; the
+# <head><style> block keeps only body and tr:nth-child(even) (#967).
 _HTML_TEMPLATE = f"""\
 <!DOCTYPE html>
 <html lang="en">
@@ -225,15 +215,14 @@ _HTML_TEMPLATE = f"""\
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <style>
   body {{ {_BODY_STYLE} }}
-{_build_head_style_rules()}
   tr:nth-child(even) {{ background: #fafafa; }}
 </style>
 </head>
 <body style="{_BODY_STYLE}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#ffffff;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#ffffff;table-layout:fixed;">
 <tr>
 <td align="center" style="padding:0;">
-<table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0" style="width:720px;max-width:720px;">
+<table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:720px;table-layout:fixed;">
 <tr>
 <td style="{_WRAPPER_TD_STYLE}">
 __REPORT_BODY__
@@ -288,6 +277,8 @@ def _inline_body_styles(body_html: str) -> str:
             # table's direct <tr> children instead of silently no-op'ing
             # (PR #117 Grok review).
             _stripe_rows(table.find_all("tr", recursive=False))
+        wrapper = soup.new_tag("div", style="overflow-x:auto;")
+        table.wrap(wrapper)
 
     return str(soup)
 
@@ -306,7 +297,8 @@ def _render_html(markdown: str) -> str:
 def send_report_email(report: Report, session: Session) -> bool:
     """Send *report* by email via Resend.
 
-    Returns True on success (including already-sent).
+    Returns True on success (including already-sent and when the user has
+    turned off all email sections).
     Returns False on delivery error — never raises.
     """
     # G3: dedup guard
@@ -399,6 +391,19 @@ def send_report_email(report: Report, session: Session) -> bool:
         return False
 
     recipient, purpose = resolved
+    user_row = session.get(User, report.user_id)
+    assert user_row is not None
+    selected_sections = user_row.email_sections
+
+    if len(selected_sections) == 0:
+        logger.info(
+            "report %s: user_id=%s has no email sections selected — "
+            "email_skip_reason=no_sections_selected, skipping",
+            report.id,
+            report.user_id,
+        )
+        return True
+
     api_key = settings.RESEND_API_KEY.get_secret_value()
 
     report_date_str = (
@@ -442,10 +447,43 @@ def send_report_email(report: Report, session: Session) -> bool:
     footer_copy = _UNSUBSCRIBE_FOOTER_COPY.get(
         recipient_locale, _UNSUBSCRIBE_FOOTER_COPY[_DEFAULT_UNSUBSCRIBE_FOOTER_LOCALE]
     )
-    html_body = _render_html(
-        report.report_md + "\n\n" + footer_copy["html_md"].format(url=unsub_url)
-    )
-    text_body = report.report_md + "\n\n" + footer_copy["text"].format(url=unsub_url)
+    selected_set = set(selected_sections)
+    if selected_set == set(SECTION_ORDER):
+        html_body = _render_html(
+            report.report_md + "\n\n" + footer_copy["html_md"].format(url=unsub_url)
+        )
+        text_body = report.report_md + "\n\n" + footer_copy["text"].format(url=unsub_url)
+    else:
+        preamble_span, sections, footer_span, _ = split_report_md(report.report_md)
+        kept_spans = [span.strip("\n") for key, _, span, _ in sections if key in selected_set]
+        section_copy = _EMAIL_SECTION_COPY.get(
+            recipient_locale, _EMAIL_SECTION_COPY[_DEFAULT_UNSUBSCRIBE_FOOTER_LOCALE]
+        )
+        full_report_url = f"{settings.FRONTEND_URL}/reports/{report.id}"
+
+        html_parts: list[str] = []
+        text_parts: list[str] = []
+        if preamble_span.strip():
+            preamble_clean = preamble_span.strip("\n")
+            html_parts.append(preamble_clean)
+            text_parts.append(preamble_clean)
+        if kept_spans:
+            html_parts.extend(kept_spans)
+            text_parts.extend(kept_spans)
+        else:
+            html_parts.append(section_copy["no_content"])
+            text_parts.append(section_copy["no_content"])
+        html_parts.append(section_copy["full_report_html_md"].format(url=full_report_url))
+        text_parts.append(section_copy["full_report_text"].format(url=full_report_url))
+        if footer_span.strip():
+            footer_clean = footer_span.strip("\n")
+            html_parts.append(footer_clean)
+            text_parts.append(footer_clean)
+        html_parts.append(footer_copy["html_md"].format(url=unsub_url))
+        text_parts.append(footer_copy["text"].format(url=unsub_url))
+
+        html_body = _render_html("\n\n".join(html_parts))
+        text_body = "\n\n".join(text_parts)
 
     payload: dict[str, object] = {
         "from": settings.EMAIL_FROM,
@@ -644,6 +682,31 @@ _UNSUBSCRIBE_FOOTER_COPY: dict[str, dict[str, str]] = {
     },
 }
 _DEFAULT_UNSUBSCRIBE_FOOTER_LOCALE = "en"
+
+
+_EMAIL_SECTION_COPY: dict[str, dict[str, str]] = {
+    "en": {
+        "full_report_html_md": (
+            "You chose to receive only some sections by email. "
+            "[Read the full report]({url}) on the website."
+        ),
+        "full_report_text": (
+            "You chose to receive only some sections by email. "
+            "Read the full report on the website:\n{url}"
+        ),
+        "no_content": "The sections you chose have no content in this report.",
+    },
+    "zh": {
+        "full_report_html_md": "您选择了只在邮件中接收部分板块。[在网站上查看完整报告]({url})。",
+        "full_report_text": "您选择了只在邮件中接收部分板块。在网站上查看完整报告：\n{url}",  # noqa: RUF001
+        "no_content": "您选择的板块本期没有内容。",
+    },
+    "zh-Hant": {
+        "full_report_html_md": "您選擇了只在郵件中接收部分區塊。[在網站上查看完整報告]({url})。",
+        "full_report_text": "您選擇了只在郵件中接收部分區塊。在網站上查看完整報告：\n{url}",  # noqa: RUF001
+        "no_content": "您選擇的區塊本期沒有內容。",
+    },
+}
 
 
 # Locale-keyed copy for the verification email (issue #260, review round 2)

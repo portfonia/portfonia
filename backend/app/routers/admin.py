@@ -956,6 +956,9 @@ def send_report_for_user(
         raise HTTPException(status_code=422, detail="Report is not in success state")
     if report.email_sent_at is not None:
         return {"status": "already_sent", "email_sent_at": report.email_sent_at.isoformat()}
+    user = session.get(User, user_id)
+    if user is not None and len(user.email_sections) == 0:
+        raise HTTPException(status_code=409, detail="User has turned off all email sections")
     if not send_report_email(report, session):
         raise HTTPException(status_code=502, detail="Email delivery failed — check server logs")
     return {

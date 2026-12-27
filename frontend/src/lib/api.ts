@@ -547,7 +547,17 @@ export interface Me {
   // Issue #350 item 1: sourced from users.base_currency — the report-
   // currency sibling of report_language above.
   report_currency: string;
+  email_sections: EmailSectionKey[];
 }
+
+export const EMAIL_SECTION_KEYS = [
+  "portfolio",
+  "macro",
+  "calendar",
+  "holdings",
+  "exposure",
+] as const;
+export type EmailSectionKey = (typeof EMAIL_SECTION_KEYS)[number];
 
 export interface PendingEmailVerification {
   id: string;
@@ -619,6 +629,18 @@ export async function updateReportCurrency(reportCurrency: string): Promise<void
     body: JSON.stringify({ report_currency: reportCurrency }),
   });
   if (!res.ok) await throwOnHttpError(res);
+}
+
+export async function updateEmailSections(
+  emailSections: EmailSectionKey[],
+): Promise<{ email_sections: EmailSectionKey[] }> {
+  const res = await fetch("/api/me/email-sections", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email_sections: emailSections }),
+  });
+  if (!res.ok) await throwOnHttpError(res);
+  return (await res.json()) as { email_sections: EmailSectionKey[] };
 }
 
 // Mirrors backend/app/schemas/portfolio.py's Performance*Out models (issue
