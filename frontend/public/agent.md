@@ -898,7 +898,8 @@ audit. Returns `name`, the stored 12-character `prefix`, `permission`, ET ISO 86
 `created_at`, nullable ET `expires_at`, and `capabilities` booleans. `reports`,
 `snapshots`, `intel` and `holdings_read` are always true.
 `holdings_write` requires the token's `holdings_write` permission (no
-subscription required).
+subscription required). A holdings-write token can also sign out web devices
+via the session endpoints below without affecting personal API tokens.
 `jade` requires active Jade, regardless of token permission, and indicates
 full intelligence detail; `intel` alone indicates headline access.
 Change history follows `holdings_read`. No quota or plaintext token is returned.
@@ -926,6 +927,24 @@ unchanged writes, failed writes and idempotent replays create no history group.
 History is encrypted at rest, retained for 30 days and visible only to its user
 and their Agent. The signed-in `/holdings` page links to the history page.
 
+## Signed-in web sessions
+
+No subscription is required. Normal Agent request limits and scheduled quiet
+windows apply. Signing out web devices never revokes personal API tokens. An
+agent must sign devices out only when the user asks for it.
+
+- `GET /agent/v1/sessions` (any personal token): returns active web sign-ins,
+  most recent activity first. Each item has `id`, nullable `browser` (`Edge`,
+  `Chrome`, `Firefox`, or `Safari`), nullable `os` (`iOS`, `Android`,
+  `Windows`, `macOS`, or `Linux`), `signed_in_at`, `last_seen_at`, and
+  `remembered` (boolean). Raw session IDs, user-agent strings and IP addresses
+  are never returned.
+- `DELETE /agent/v1/sessions/{session_id}` (`holdings_write` token): signs out
+  one active web session by ID. Returns `204`, or `404` if it is not an active
+  session of this user.
+- `DELETE /agent/v1/sessions` (`holdings_write` token): signs out every active
+  web device for this account. Returns `204`.
+
 ## Limits, errors and token security
 
 Limits apply per account across all of its tokens, only to agent endpoints that use a token:
@@ -949,7 +968,7 @@ attempt to bypass account limits by switching tokens.
 | HTTP status | Meaning |
 | --- | --- |
 | 401 | Missing, unknown, expired or revoked token; inactive user; or session JWT used instead of an API token (`unauthorized`). |
-| 403 | Required subscription missing (`subscription_required`): Advanced or Jade for technical position; Jade for Jade results. A subscription or holdings write with a read-only token returns structured `holdings_write_required`. |
+| 403 | Required subscription missing (`subscription_required`): Advanced or Jade for technical position; Jade for Jade results. A subscription, holdings write, or session sign-out with a read-only token returns structured `holdings_write_required`. |
 | 409 | Agent signup address may already exist (`email_unavailable`); subscription errors (`jade_managed`, etc.); or holdings conflicts (`version_conflict`, `idempotency_conflict`, `holding_limit`, `last_holding_requires_ui`). |
 | 422 | Missing or invalid parameters, including dates, ranges or Jade scenario. |
 | 429 | Request limit or burst lock (`too many attempts, try again later`), or scheduled quiet window (`paused for a scheduled system job, not because of your requests; retry after the number of seconds in Retry-After`); includes positive `Retry-After` seconds. |
