@@ -28,6 +28,8 @@ OPERATIONS = {
     "/agent/v1/holdings": {"get", "put", "post"},
     "/agent/v1/holdings/{holding_id}": {"put", "patch", "delete"},
     "/agent/v1/holdings/validate": {"post"},
+    "/agent/v1/sessions": {"get", "delete"},
+    "/agent/v1/sessions/{session_id}": {"delete"},
 }
 
 

@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/browser";
 export type SessionState =
   | { status: "checking"; pendingReason: "login" | null }
   | { status: "guest" }
-  | { status: "authed"; email: string; advanced: boolean; jade: boolean };
+  | { status: "authed"; email: string; advanced: boolean; jade: boolean; remembered: boolean };
 
 // auth.portfonia.com (the Caddy reverse-proxy to the real Supabase host,
 // routing around direct-connectivity issues) normally answers in well under
@@ -137,15 +137,25 @@ async function verifiedGetUser(
 // backend/app/routers/auth.py) — cheap enough to call on every verify().
 // frontend/src/proxy.ts already injects the Bearer header for any
 // `/api/*` browser fetch, so no token-plumbing is needed here.
-async function probeBackendSession(): Promise<{ ok: boolean; advanced: boolean; jade: boolean }> {
+async function probeBackendSession(): Promise<{
+  ok: boolean;
+  advanced: boolean;
+  jade: boolean;
+  remembered: boolean;
+}> {
   try {
     const res = await fetch("/api/auth/session-status", { cache: "no-store" });
-    if (!res.ok) return { ok: false, advanced: false, jade: false };
+    if (!res.ok) return { ok: false, advanced: false, jade: false, remembered: false };
     if (res.status === 200) recordBackendTouch(Date.now());
-    const body: { advanced: boolean; jade?: boolean } = await res.json();
-    return { ok: true, advanced: body.advanced === true, jade: body.jade === true };
+    const body: { advanced: boolean; jade?: boolean; remembered?: boolean } = await res.json();
+    return {
+      ok: true,
+      advanced: body.advanced === true,
+      jade: body.jade === true,
+      remembered: body.remembered === true,
+    };
   } catch {
-    return { ok: false, advanced: false, jade: false }; // fail closed, matching this module's existing doctrine
+    return { ok: false, advanced: false, jade: false, remembered: false }; // fail closed, matching this module's existing doctrine
   }
 }
 
@@ -234,7 +244,13 @@ export function useSession(): SessionState {
           if (cancelled || myGeneration !== generation) return;
           setState(
             stillValid.ok
-              ? { status: "authed", email: data.user.email ?? "", advanced: stillValid.advanced, jade: stillValid.jade }
+              ? {
+                  status: "authed",
+                  email: data.user.email ?? "",
+                  advanced: stillValid.advanced,
+                  jade: stillValid.jade,
+                  remembered: stillValid.remembered,
+                }
               : { status: "guest" },
           );
         })

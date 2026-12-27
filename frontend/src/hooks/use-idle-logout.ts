@@ -20,6 +20,7 @@ const CHECK_INTERVAL_MS = 5_000;
 export function useIdleLogout(
   status: "checking" | "guest" | "authed",
   onIdleExpired: (reason?: string) => void,
+  remembered = false,
 ): void {
   const lastActivity = useRef(0);
   const onIdleExpiredRef = useRef(onIdleExpired);
@@ -29,7 +30,7 @@ export function useIdleLogout(
   }, [onIdleExpired]);
 
   useEffect(() => {
-    if (status !== "authed") return;
+    if (status !== "authed" || remembered) return;
 
     lastActivity.current = Date.now();
     recordBackendTouch(lastActivity.current);
@@ -76,5 +77,5 @@ export function useIdleLogout(
       }
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [status]);
+  }, [status, remembered]);
 }

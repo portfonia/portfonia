@@ -76,7 +76,13 @@
     "signupHint": "還沒有帳戶？",
     "signupLink": "註冊",
     "signupAgentLead": "透過 AI 智能體註冊？",
-    "signupAgentLink": "AI 智能體操作說明"
+    "signupAgentLink": "AI 智能體操作說明",
+    "rememberLabel": "在此裝置上保持登入 30 天",
+    "rememberDialogTitle": "在此裝置上保持登入？",
+    "rememberDialogBody": "任何能使用此裝置的人都將可以檢視和修改您的持倉與帳戶。每次造訪都會順延 30 天。請僅在您自己的裝置上使用，不要在共用或公共電腦上勾選。您可以隨時在帳戶頁登出已登入的裝置。",
+    "rememberDialogCancel": "取消",
+    "rememberDialogConfirm": "保持登入",
+    "resetPasswordNeedEmailLink": "請開啟密碼重設電子郵件中的連結以設定新密碼。"
   },
   "holdings": {
     "pageTitle": "持倉",
@@ -534,7 +540,24 @@
     "referralError": "無法提交推薦，請重試。",
     "subscriptionJadeCadence": "簡報排程：{cadence}。您可隨時至潤玉平台變更。",
     "jadeManage": "至潤玉平台管理",
-    "jadeScheduleNote": "您的簡報排程於潤玉平台設定。"
+    "jadeScheduleNote": "您的簡報排程於潤玉平台設定。",
+    "sessionsHeading": "已登入裝置",
+    "sessionsLoading": "正在載入已登入裝置...",
+    "sessionsEmpty": "目前沒有作用中的登入。",
+    "sessionsLoadError": "無法載入已登入裝置。",
+    "sessionsSignOutError": "登出失敗，請重試。",
+    "sessionDevice": "{os} 上的 {browser}",
+    "sessionUnknownDevice": "未知裝置",
+    "sessionThisDevice": "目前裝置",
+    "sessionRemembered": "30 天",
+    "sessionSignedIn": "登入於 {time}",
+    "sessionLastUsed": "最近使用 {time}",
+    "sessionSignOut": "登出",
+    "sessionsSignOutAll": "登出全部裝置",
+    "deleteAccountPasswordIncorrect": "密碼不正確。",
+    "sessionsSignOutAllBodyPrefix": "這將登出所有裝置上的登入，包括目前裝置，但不會撤銷您的 AI Agent token。如需撤銷，請前往",
+    "sessionsSignOutAllBodyLink": "AI Agent 頁面",
+    "sessionsSignOutAllBodySuffix": "。"
   },
   "portfolio": {
     "riskPanel": {
@@ -1474,7 +1497,7 @@
         {
           "heading": "9. Cookie 與工作階段",
           "body": [
-            "我們使用工作階段 Cookie 來維持您的登入狀態，並在閒置一段時間後強制自動登出。我們不使用第三方廣告或追蹤 Cookie。"
+            "我們使用工作階段 Cookie 來維持您的登入狀態，並在閒置一段時間後強制自動登出。如果您選擇在某台裝置上保持登入 30 天，該工作階段將一直保持有效，直至連續 30 天未造訪或您主動登出。對於每個作用中的網頁登入，我們會記錄裝置類型（瀏覽器和作業系統）以及登入與最近使用時間，方便您在帳戶頁檢視和登出裝置。我們不使用第三方廣告或追蹤 Cookie。"
           ]
         },
         {
@@ -1650,7 +1673,7 @@
     "settingsTitle": "Token 設定",
     "tokenRule": "最多可有 5 把有效 token。連續 60 天未使用的 token 會自動失效。",
     "permissionLabel": "權限",
-    "permissionNote": "權限在建立時確定，不能修改。更換權限須新建 token 並撤銷舊的。讀取目前持倉、驗證和讀取變更記錄無需訂閱；修改須持倉寫入權限。持倉寫入 token 亦可使用帳戶的 credits 餘額訂閱或變更方案。",
+    "permissionNote": "權限在建立時確定，不能修改。更換權限須新建 token 並撤銷舊的。讀取目前持倉、驗證和讀取變更記錄無需訂閱；修改須持倉寫入權限。持倉寫入 token 亦可使用帳戶的 credits 餘額訂閱或變更方案。同時亦可登出網頁端登入裝置，不會影響您的 AI Agent token。",
     "permissions": {
       "read_only": "唯讀",
       "holdings_write": "持倉寫入"
@@ -1783,7 +1806,22 @@
       "technicalSeriesPath": "GET /agent/v1/technical/series",
       "technicalSeriesAccess": "進階或潤玉有效期間可用。唯讀及持倉寫入 token 均可讀取。",
       "technicalSeriesAction": "讀取單項持倉：ticker 必填；start 和 end 為可選美東日期（YYYY-MM-DD）。end 預設為今天，start 預設為其前 91 天；每次最多 92 天（含首尾）。",
-      "technicalSeriesNote": "適用一般智能體限額；讀取不寄送存取通知。"
+      "technicalSeriesNote": "適用一般智能體限額；讀取不寄送存取通知。",
+      "sessionsListHeading": "檢視已登入裝置",
+      "sessionsListPath": "GET https://api.portfonia.com/agent/v1/sessions",
+      "sessionsListAccess": "任意個人 token；無需訂閱。",
+      "sessionsListAction": "回傳目前作用中的網頁登入清單，包含瀏覽器、作業系統、登入時間、最近使用時間及是否為 30 天保持登入。",
+      "sessionsListNote": "不會回傳原始工作階段 ID、User-Agent 字串或 IP 位址。",
+      "sessionsSignOutOneHeading": "登出單一裝置",
+      "sessionsSignOutOnePath": "DELETE https://api.portfonia.com/agent/v1/sessions/{session_id}",
+      "sessionsSignOutOneAccess": "持倉寫入 token；無需訂閱。",
+      "sessionsSignOutOneAction": "依 ID 登出一個作用中的網頁工作階段。",
+      "sessionsSignOutOneNote": "不會撤銷 AI Agent token。Agent 僅在使用者明確要求時才應登出裝置。",
+      "sessionsSignOutAllHeading": "登出全部裝置",
+      "sessionsSignOutAllPath": "DELETE https://api.portfonia.com/agent/v1/sessions",
+      "sessionsSignOutAllAccess": "持倉寫入 token；無需訂閱。",
+      "sessionsSignOutAllAction": "登出該帳戶下的所有作用中網頁裝置。",
+      "sessionsSignOutAllNote": "不會撤銷 AI Agent token。Agent 僅在使用者明確要求時才應登出裝置。"
     },
     "guideLink": "了解您的智能體能做什麼以及如何操作。"
   },

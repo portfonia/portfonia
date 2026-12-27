@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient, currentAccessToken } from "@/lib/supabase/server";
+import { createClient, createEphemeralClient, currentAccessToken } from "@/lib/supabase/server";
 import { catalogs, DEFAULT_LOCALE, isLocale } from "@/locales";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
@@ -77,17 +77,34 @@ export async function changePassword(
     return { error: t.errorPasswordChangeFailed, success: false };
   }
 
-  const { error: verifyError } = await supabase.auth.signInWithPassword({
+  const verifier = createEphemeralClient();
+  const { error: verifyError } = await verifier.auth.signInWithPassword({
     email: user.email,
     password: currentPassword,
   });
   if (verifyError) {
     return { error: t.errorCurrentPasswordIncorrect, success: false };
   }
+  await verifier.auth.signOut({ scope: "local" }).catch(() => undefined);
 
-  const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: newPassword,
+    current_password: currentPassword,
+  });
   if (updateError) {
     return { error: t.errorPasswordChangeFailed, success: false };
+  }
+
+  const token = await currentAccessToken();
+  if (token) {
+    try {
+      await fetch(`${BACKEND_URL}/me/sessions?keep_current=true`, {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // Best-effort revocation of other devices after password update.
+    }
   }
 
   return { error: null, success: true };

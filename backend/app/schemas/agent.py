@@ -280,3 +280,12 @@ class AgentCalendarOut(BaseModel):
     end: dt.date
     events: list[AgentCalendarEvent]
     coverage: Literal["us"] = "us"
+
+
+class AgentSessionOut(BaseModel):
+    id: UUID
+    browser: str | None
+    os: str | None
+    signed_in_at: datetime
+    last_seen_at: datetime
+    remembered: bool

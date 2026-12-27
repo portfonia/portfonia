@@ -3,8 +3,19 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel
+
+
+class SessionOut(BaseModel):
+    id: UUID
+    browser: str | None
+    os: str | None
+    signed_in_at: datetime
+    last_seen_at: datetime
+    remembered: bool
+    current: bool
 
 
 class PendingVerificationOut(BaseModel):

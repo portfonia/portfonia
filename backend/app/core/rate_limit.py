@@ -621,6 +621,20 @@ def release_report_resend_cooldown(email: str) -> None:
         )
 
 
+ACCOUNT_DELETION_USER_LIMIT = 5
+ACCOUNT_DELETION_USER_TTL = 900
+
+
+def rate_limit_account_deletion(user_id: str) -> None:
+    """Per-user fixed window for self-service account deletion password checks (#960)."""
+    _enforce_ip(
+        "rl:account_deletion:user",
+        user_id,
+        ((ACCOUNT_DELETION_USER_LIMIT, ACCOUNT_DELETION_USER_TTL),),
+        scope="account-deletion-user",
+    )
+
+
 def rate_limit_referral(user_id: str) -> None:
     key = f"referral:{user_id}:{today_et()}"
     if _protecting_incr(key, 86400) > get_settings().REFERRAL_DAILY_LIMIT:

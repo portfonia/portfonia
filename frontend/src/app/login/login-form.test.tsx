@@ -97,6 +97,36 @@ describe("LoginForm", () => {
     await waitFor(() => expect(clearPendingLogin).toHaveBeenCalled());
   });
 
+  it("opens confirmation dialog for 30-day sign-in; stays off on Cancel and turns on after confirming", async () => {
+    login.mockResolvedValue({ error: null });
+    const user = userEvent.setup();
+    renderForm();
+
+    const checkbox = screen.getByRole("checkbox", {
+      name: /keep me signed in on this device for 30 days/i,
+    });
+    expect(checkbox).not.toBeChecked();
+
+    await user.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(checkbox).not.toBeChecked();
+
+    await user.click(checkbox);
+    await screen.findByRole("alertdialog");
+    await user.click(screen.getByRole("button", { name: /stay signed in/i }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(checkbox).toBeChecked();
+
+    // Turning off needs no dialog.
+    await user.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
   it("links visitors to public signup", () => {
     renderForm();
 

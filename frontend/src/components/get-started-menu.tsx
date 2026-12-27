@@ -92,8 +92,8 @@ export function GetStartedMenu() {
   };
 
   // Idle auto-logout (R6): reuses the same Server Action as manual logout,
-  // tagged so /login can show the expired-session banner.
-  useIdleLogout(session.status, runLogout);
+  // tagged so /login can show the expired-session banner. Disabled for 30-day sessions (#960).
+  useIdleLogout(session.status, runLogout, session.status === "authed" && session.remembered);
 
   const errorNotice = logoutFailed ? (
     <span role="alert" className="text-xs text-destructive">

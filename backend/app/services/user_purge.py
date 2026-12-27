@@ -23,6 +23,7 @@ from app.models.upload_job import UploadJob
 from app.models.user import User
 from app.models.user_activity import UserActivity
 from app.models.user_investment_context import UserInvestmentContext
+from app.models.user_session import UserSession
 from app.models.waitlist_entry import WaitlistEntry
 
 
@@ -94,6 +95,7 @@ def purge_user(session: Session, user_id: UUID) -> PurgeResult:
         )
     )
     session.execute(delete(UserActivity).where(UserActivity.user_id == user_id))
+    session.execute(delete(UserSession).where(UserSession.user_id == user_id))
     api_tokens = _rowcount(
         cast(
             CursorResult[Any], session.execute(delete(ApiToken).where(ApiToken.user_id == user_id))

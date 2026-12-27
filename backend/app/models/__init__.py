@@ -28,6 +28,7 @@ from app.models.upload_job import UploadJob
 from app.models.user import User
 from app.models.user_activity import UserActivity
 from app.models.user_investment_context import UserInvestmentContext
+from app.models.user_session import UserSession
 from app.models.waitlist_entry import WaitlistEntry
 
 __all__ = [
@@ -70,6 +71,7 @@ __all__ = [
     "User",
     "UserActivity",
     "UserInvestmentContext",
+    "UserSession",
     "WaitlistEntry",
 ]
 

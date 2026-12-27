@@ -39,6 +39,7 @@ def auth(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     monkeypatch.setattr("app.services.auth_provider.delete_auth_user", mock)
     monkeypatch.setattr("app.routers.admin.delete_auth_user", mock)
     monkeypatch.setattr("app.routers.me.delete_auth_user", mock, raising=False)
+    monkeypatch.setattr("app.routers.me.verify_user_password", MagicMock(return_value=True))
     monkeypatch.setattr("app.routers.me.send_ops_alert", MagicMock(), raising=False)
     return mock
 
@@ -56,8 +57,15 @@ def purchase(session: Session, user: User, amount: str, age: int, txn: str) -> N
     session.flush()
 
 
-def body(amount: str = "0.00", altcha: str | None = None) -> dict[str, str | None]:
-    return {"confirm_email": " User@Example.com ", "relinquish_cash": amount, "altcha": altcha}
+def body(
+    amount: str = "0.00", altcha: str | None = None, password: str = "valid-password"
+) -> dict[str, str | None]:
+    return {
+        "confirm_email": " User@Example.com ",
+        "password": password,
+        "relinquish_cash": amount,
+        "altcha": altcha,
+    }
 
 
 def rows(session: Session) -> list[CreditLedgerEntry]:
@@ -284,7 +292,12 @@ def test_06_and_11_locked_balance_and_email(
         response = app_client.post(PATH, json={**body(submitted), "confirm_email": email})
     finally:
         event.remove(bind, "before_cursor_execute", observe)
-    assert any("FOR UPDATE" in statement and "users" in statement for statement in statements)
+    if detail == "balance_changed":
+        assert any("FOR UPDATE" in statement and "users" in statement for statement in statements)
+    else:
+        assert not any(
+            "FOR UPDATE" in statement and "users" in statement for statement in statements
+        )
     assert response.status_code == 409
     assert response.json()["detail"] == detail
     db_session.refresh(user)

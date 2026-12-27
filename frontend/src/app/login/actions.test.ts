@@ -1,17 +1,18 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { signInWithPassword, redirect, getMeServer } = vi.hoisted(() => ({
+const { signInWithPassword, redirect, getMeServer, forwardedClientHeaders } = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   redirect: vi.fn(),
   getMeServer: vi.fn(),
+  forwardedClientHeaders: vi.fn().mockResolvedValue({ "User-Agent": "Mozilla/5.0 Chrome/130" }),
 }));
 
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { signInWithPassword } }),
 }));
-vi.mock("@/lib/server-api", () => ({ getMeServer }));
+vi.mock("@/lib/server-api", () => ({ getMeServer, forwardedClientHeaders }));
 
 import { login } from "./actions";
 
@@ -45,11 +46,43 @@ describe("login action", () => {
   });
 
   it("redirects to /portfolio on success without a /me round-trip (issue #586)", async () => {
-    signInWithPassword.mockResolvedValue({ error: null });
+    signInWithPassword.mockResolvedValue({ data: { session: { access_token: "tok" } }, error: null });
 
     await login(undefined, formData({ email: "a@b.com", password: "correcthorse" }));
 
     expect(redirect).toHaveBeenCalledWith("/portfolio");
     expect(getMeServer).not.toHaveBeenCalled();
+  });
+
+  it("calls POST /me/sessions/current/remember when remember is checked and still redirects on failure", async () => {
+    const originalFetch = global.fetch;
+    const fetchMock = vi.fn().mockRejectedValue(new Error("down"));
+    global.fetch = fetchMock;
+    forwardedClientHeaders.mockResolvedValue({ "User-Agent": "Mozilla/5.0 Chrome/130" });
+    signInWithPassword.mockResolvedValue({
+      data: { session: { access_token: "tok-960" } },
+      error: null,
+    });
+
+    try {
+      await login(
+        undefined,
+        formData({ email: "a@b.com", password: "correcthorse", remember: "1" }),
+      );
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringMatching(/\/me\/sessions\/current\/remember$/),
+        expect.objectContaining({
+          method: "POST",
+          headers: expect.objectContaining({
+            authorization: "Bearer tok-960",
+            "User-Agent": "Mozilla/5.0 Chrome/130",
+          }),
+        }),
+      );
+      expect(redirect).toHaveBeenCalledWith("/portfolio");
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 });

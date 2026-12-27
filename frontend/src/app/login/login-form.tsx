@@ -1,9 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/app/_components/locale-provider";
@@ -14,6 +24,8 @@ import { login, type LoginState } from "./actions";
 export function LoginForm({ next }: { next?: string }) {
   const t = useTranslations("auth");
   const { locale } = useLocale();
+  const [remember, setRemember] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   async function loginAndDisarmOnError(
     prev: LoginState | undefined,
@@ -56,6 +68,41 @@ export function LoginForm({ next }: { next?: string }) {
           required
         />
       </div>
+      <label className="flex items-center gap-2 text-sm text-foreground/80">
+        <input
+          type="checkbox"
+          name="remember"
+          value="1"
+          checked={remember}
+          onChange={(e) => {
+            if (e.target.checked) {
+              setDialogOpen(true);
+            } else {
+              setRemember(false);
+            }
+          }}
+        />
+        <span>{t("rememberLabel")}</span>
+      </label>
+      <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("rememberDialogTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("rememberDialogBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("rememberDialogCancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setRemember(true);
+                setDialogOpen(false);
+              }}
+            >
+              {t("rememberDialogConfirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {state?.error && (
         <p className="text-sm text-destructive" role="alert">
           {state.error}

@@ -148,7 +148,7 @@ in that tuple. A cancel-pending active Daily or Jade subscription remains Advanc
 until lifecycle expiry is processed. Switching to Weekly or Mon/Wed/Fri removes
 web snapshot export and Agent technical position immediately; web technical position needs no subscription, and Agent snapshots are available with or without one (#932). Expired, cancelled and inactive subscriptions have
 no Advanced access. `GET /auth/session-status` returns HTTP 200 with
-`{"advanced": bool, "jade": bool}` from the already-loaded principal; invalid sessions still
+`{"advanced": bool, "jade": bool, "remembered": bool}` from the already-loaded principal; invalid sessions still
 return 401. The authenticated Daily user's Get started trigger is gold; Jade takes
 precedence with its green texture.
 

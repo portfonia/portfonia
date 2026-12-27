@@ -1,42 +1,46 @@
 from __future__ import annotations
 
 import logging
+import time
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import exists, select
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from pydantic import BaseModel, Field, SecretStr, field_validator
+from sqlalchemy import exists, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_session
 from app.core.deps import Principal, current_principal
-from app.core.rate_limit import rate_limit_referral
+from app.core.rate_limit import rate_limit_account_deletion, rate_limit_referral
 from app.core.timezones import ET, today_et
 from app.models.email_verification import EmailVerification
 from app.models.holding import Holding
 from app.models.user import User
 from app.models.user_investment_context import UserInvestmentContext
+from app.models.user_session import UserSession
 from app.models.waitlist_entry import WaitlistEntry
 from app.schemas.holdings import VALID_CURRENCIES
 from app.schemas.me import (
     JadeCadenceBody,
     MeOut,
     PendingVerificationOut,
+    SessionOut,
     SubscriptionBody,
     SubscriptionOut,
     SubscriptionQuoteOut,
 )
-from app.services import credit_ledger, subscription, user_activity
+from app.services import credit_ledger, subscription, user_activity, user_sessions
 from app.services.altcha_challenge import (
     create_account_deletion_challenge,
     create_change_password_challenge,
     verify_account_deletion_solution,
     verify_change_password_solution,
 )
-from app.services.auth_provider import AuthProviderError, delete_auth_user
+from app.services.auth_provider import AuthProviderError, delete_auth_user, verify_user_password
 from app.services.email_sender import send_ops_alert
 from app.services.invites import signup_email_taken
 from app.services.report_currency import apply_report_currency_change
@@ -338,6 +342,7 @@ class AccountDeletionOut(BaseModel):
 
 class AccountDeletionBody(BaseModel):
     confirm_email: str
+    password: SecretStr
     relinquish_cash: Decimal = Decimal("0.00")
     altcha: str | None = None
 
@@ -372,6 +377,25 @@ def delete_account(
     principal: Principal = Depends(current_principal),
 ) -> Response:
     """Relinquish and purge in one transaction, then delete Auth before commit."""
+    account_email = (
+        principal.email
+        if principal.email is not None
+        else session.scalar(select(User.email).where(User.id == principal.user_id))
+    )
+    if account_email is None or _normalize_email(body.confirm_email) != _normalize_email(
+        account_email
+    ):
+        raise HTTPException(status_code=409, detail="confirm does not match account email")
+    rate_limit_account_deletion(str(principal.user_id))
+    try:
+        password_ok = verify_user_password(account_email, body.password.get_secret_value())
+    except AuthProviderError:
+        raise HTTPException(
+            status_code=502, detail="failed to verify password; nothing was changed, retry"
+        ) from None
+    if not password_ok:
+        raise HTTPException(status_code=403, detail="password_incorrect")
+
     user = credit_ledger._lock_user(session, principal.user_id)
     if _normalize_email(body.confirm_email) != _normalize_email(user.email):
         raise HTTPException(status_code=409, detail="confirm does not match account email")
@@ -498,6 +522,99 @@ def set_jade_cadence(
 
 class ActivityPageBody(BaseModel):
     path: str = Field(max_length=200)
+
+
+@router.post("/sessions/current/remember", status_code=status.HTTP_204_NO_CONTENT)
+def remember_current_session(
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> Response:
+    if (
+        principal.authenticated_at is None
+        or (time.time() - principal.authenticated_at)
+        > user_sessions.REMEMBER_RECENT_SIGN_IN_SECONDS
+    ):
+        raise HTTPException(status_code=403, detail="recent_sign_in_required")
+    if principal.session_id is not None:
+        session.execute(
+            update(UserSession)
+            .where(
+                UserSession.user_id == principal.user_id,
+                UserSession.session_id == principal.session_id,
+                UserSession.revoked_at.is_(None),
+            )
+            .values(remembered=True)
+        )
+        session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/sessions", response_model=list[SessionOut])
+def list_sessions(
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> list[SessionOut]:
+    now = datetime.now(tz=ET)
+    rows = user_sessions.list_active_sessions(session, principal.user_id, now)
+    result: list[SessionOut] = []
+    for row in rows:
+        browser, os_name = user_sessions.parse_user_agent(row.user_agent)
+        result.append(
+            SessionOut(
+                id=row.id,
+                browser=browser,
+                os=os_name,
+                signed_in_at=row.signed_in_at,
+                last_seen_at=row.last_seen_at,
+                remembered=row.remembered,
+                current=row.session_id == principal.session_id,
+            )
+        )
+    return result
+
+
+@router.delete("/sessions/current", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_current_session(
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> Response:
+    if principal.session_id is not None:
+        user_sessions.revoke_current_session(
+            session, principal.user_id, principal.session_id, datetime.now(tz=ET)
+        )
+        session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_session(
+    session_id: UUID,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> Response:
+    revoked = user_sessions.revoke_session_by_id(
+        session, principal.user_id, session_id, datetime.now(tz=ET)
+    )
+    if not revoked:
+        raise HTTPException(status_code=404, detail="session not found")
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/sessions", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_all_sessions(
+    keep_current: bool = Query(default=False),
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> Response:
+    user_sessions.revoke_all_sessions(
+        session,
+        principal.user_id,
+        datetime.now(tz=ET),
+        keep_session_id=principal.session_id if keep_current else None,
+    )
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/activity/page", status_code=status.HTTP_204_NO_CONTENT)

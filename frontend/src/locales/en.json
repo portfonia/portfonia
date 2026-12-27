@@ -76,7 +76,13 @@
     "signupHint": "Don't have an account? ",
     "signupLink": "Sign up",
     "signupAgentLead": "Signing up through an AI agent?",
-    "signupAgentLink": "Instructions for AI agents"
+    "signupAgentLink": "Instructions for AI agents",
+    "rememberLabel": "Keep me signed in on this device for 30 days",
+    "rememberDialogTitle": "Stay signed in on this device?",
+    "rememberDialogBody": "Anyone who can use this device will be able to view and change your holdings and account. Each visit extends the 30 days. Use this only on your own device, not on a shared or public computer. You can sign out devices on your Profile page.",
+    "rememberDialogCancel": "Cancel",
+    "rememberDialogConfirm": "Stay signed in",
+    "resetPasswordNeedEmailLink": "Open the link in the password reset email to choose a new password."
   },
   "holdings": {
     "pageTitle": "Holdings",
@@ -534,7 +540,24 @@
     "referralError": "Could not submit your referral. Try again.",
     "subscriptionJadeCadence": "Briefing schedule: {cadence}. You can change it on the Jade page at any time.",
     "jadeManage": "Manage on the Jade page",
-    "jadeScheduleNote": "Your briefing schedule is set on the Jade page."
+    "jadeScheduleNote": "Your briefing schedule is set on the Jade page.",
+    "sessionsHeading": "Where you're signed in",
+    "sessionsLoading": "Loading signed-in devices...",
+    "sessionsEmpty": "No active sign-ins.",
+    "sessionsLoadError": "Could not load signed-in devices.",
+    "sessionsSignOutError": "Could not sign out. Please try again.",
+    "sessionDevice": "{browser} on {os}",
+    "sessionUnknownDevice": "Unknown device",
+    "sessionThisDevice": "This device",
+    "sessionRemembered": "30 days",
+    "sessionSignedIn": "Signed in {time}",
+    "sessionLastUsed": "Last used {time}",
+    "sessionSignOut": "Sign out",
+    "sessionsSignOutAll": "Sign out all devices",
+    "deleteAccountPasswordIncorrect": "Incorrect password.",
+    "sessionsSignOutAllBodyPrefix": "This signs out every device, including this one. It does not revoke your AI agent tokens. Revoke those on the ",
+    "sessionsSignOutAllBodyLink": "AI Agent page",
+    "sessionsSignOutAllBodySuffix": "."
   },
   "portfolio": {
     "riskPanel": {
@@ -1474,7 +1497,7 @@
         {
           "heading": "9. Cookies and Sessions",
           "body": [
-            "We use session cookies to keep you signed in and to enforce automatic sign-out after a period of inactivity. We do not use third-party advertising or tracking cookies."
+            "We use session cookies to keep you signed in and to enforce automatic sign-out after a period of inactivity. If you choose to stay signed in on a device for 30 days, that session stays active until 30 days pass without a visit or you sign it out. For each active web sign-in, we record the device type (browser and operating system) along with sign-in and last-use times so you can review and sign out devices on your Profile page. We do not use third-party advertising or tracking cookies."
           ]
         },
         {
@@ -1650,7 +1673,7 @@
     "settingsTitle": "Token settings",
     "tokenRule": "You can have up to 5 active tokens. Tokens unused for 60 days expire automatically.",
     "permissionLabel": "Permission",
-    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require no subscription; changes require holdings write. A holdings-write token also allows subscribing or changing plan using the account’s credit balance.",
+    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require no subscription; changes require holdings write. A holdings-write token also allows subscribing or changing plan using the account’s credit balance. It can also sign out web devices without affecting your AI agent tokens.",
     "permissions": {
       "read_only": "Read-only",
       "holdings_write": "Holdings write"
@@ -1783,7 +1806,22 @@
       "technicalSeriesPath": "GET /agent/v1/technical/series",
       "technicalSeriesAccess": "Applies during an active Advanced or Jade period. Read-only tokens and holdings-write tokens are both accepted.",
       "technicalSeriesAction": "Read one holding: ticker is required; start and end are optional ET dates (YYYY-MM-DD). End defaults to today, start to 91 days earlier. At most 92 inclusive days per request.",
-      "technicalSeriesNote": "Normal Agent limits apply; no access notice is sent."
+      "technicalSeriesNote": "Normal Agent limits apply; no access notice is sent.",
+      "sessionsListHeading": "List signed-in devices",
+      "sessionsListPath": "GET https://api.portfonia.com/agent/v1/sessions",
+      "sessionsListAccess": "Any personal token; no subscription required.",
+      "sessionsListAction": "Returns active web sign-ins with browser, operating system, sign-in time, last-use time and 30-day status.",
+      "sessionsListNote": "Raw session IDs, user-agent strings and IP addresses are never returned.",
+      "sessionsSignOutOneHeading": "Sign out one device",
+      "sessionsSignOutOnePath": "DELETE https://api.portfonia.com/agent/v1/sessions/{session_id}",
+      "sessionsSignOutOneAccess": "Holdings-write token; no subscription required.",
+      "sessionsSignOutOneAction": "Signs out one active web session by ID.",
+      "sessionsSignOutOneNote": "Does not revoke AI agent tokens. An agent should sign devices out only when the user asks for it.",
+      "sessionsSignOutAllHeading": "Sign out all devices",
+      "sessionsSignOutAllPath": "DELETE https://api.portfonia.com/agent/v1/sessions",
+      "sessionsSignOutAllAccess": "Holdings-write token; no subscription required.",
+      "sessionsSignOutAllAction": "Signs out every active web device for this account.",
+      "sessionsSignOutAllNote": "Does not revoke AI agent tokens. An agent should sign devices out only when the user asks for it."
     },
     "guideLink": "See what your agent can do and how."
   },

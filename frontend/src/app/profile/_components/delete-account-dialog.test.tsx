@@ -28,8 +28,10 @@ beforeEach(() => {
   summary = { cash_balance: "0.00", refundable_cash: "0.00", gift_balance: "3.01", subscription_active: true };
   result = new Response(null, { status: 204 });
   fetchMock.mockReset();
-  fetchMock.mockImplementation(async (_url, options) => options?.method === "POST"
-    ? result : Response.json(summary));
+  fetchMock.mockImplementation(async (input, options) => {
+    if (String(input) === "/api/me/sessions") return Response.json([]);
+    return options?.method === "POST" ? result : Response.json(summary);
+  });
   vi.stubGlobal("fetch", fetchMock);
 });
 function renderProfile() { render(<LocaleProvider routeLocale={null}><ProfilePageBody me={me} hadLoadError={false} /></LocaleProvider>); }
@@ -61,14 +63,27 @@ it("12 cash zero submits only the first dialog and logs out on 204", async () =>
   expect(confirm).toBeDisabled();
   await userEvent.clear(within(dialog).getByRole("textbox"));
   await userEvent.type(within(dialog).getByRole("textbox"), " USER@example.com ");
+  expect(confirm).toBeDisabled();
+  await userEvent.type(within(dialog).getByLabelText("Password"), "secret123");
   await userEvent.click(confirm);
   await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith("/"));
   expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
   expect(screen.queryByRole("alert")).toBeNull();
   expect(fetchMock).toHaveBeenCalledWith("/api/me/account-deletion", expect.objectContaining({
-    method: "POST", body: JSON.stringify({ confirm_email: " USER@example.com ", relinquish_cash: "0.00", altcha: null }),
+    method: "POST", body: JSON.stringify({ confirm_email: " USER@example.com ", password: "secret123", relinquish_cash: "0.00", altcha: null }),
   }));
   expect(document.querySelector("altcha-widget")).toBeNull();
+});
+it("keeps the dialog open and shows an error when the password is wrong", async () => {
+  result = Response.json({ detail: "password_incorrect" }, { status: 403 });
+  renderProfile();
+  const dialog = await open();
+  await userEvent.type(within(dialog).getByRole("textbox"), "user@example.com");
+  await userEvent.type(within(dialog).getByLabelText("Password"), "wrongpass");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("Incorrect password.");
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  expect(signOut).not.toHaveBeenCalled();
 });
 it.each(["0.00", "10.00"])("13 purchased credits require a fresh signature and proof; refundable %s", async (refundable) => {
   summary.refundable_cash = refundable;
@@ -83,6 +98,7 @@ it.each(["0.00", "10.00"])("13 purchased credits require a fresh signature and p
   solve();
   expect(confirm).toBeDisabled();
   await userEvent.type(within(dialog).getByRole("textbox"), "user@example.com");
+  await userEvent.type(within(dialog).getByLabelText("Password"), "secret123");
   // Expiry/rejection events also remove the solved state.
   const widget = document.querySelector("altcha-widget");
   if (!widget) throw new Error("missing widget");
@@ -94,7 +110,7 @@ it.each(["0.00", "10.00"])("13 purchased credits require a fresh signature and p
   expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
   expect(screen.queryByRole("alert")).toBeNull();
   expect(fetchMock).toHaveBeenCalledWith("/api/me/account-deletion", expect.objectContaining({
-    method: "POST", body: JSON.stringify({ confirm_email: "user@example.com", relinquish_cash: "12.00", altcha: "solved" }),
+    method: "POST", body: JSON.stringify({ confirm_email: "user@example.com", password: "secret123", relinquish_cash: "12.00", altcha: "solved" }),
   }));
 });
 it.each([[409, "balance_changed", "Your balance changed. Please start again."],
@@ -104,6 +120,7 @@ it.each([[409, "balance_changed", "Your balance changed. Please start again."],
     renderProfile();
     const dialog = await continueToCash();
     await userEvent.type(within(dialog).getByRole("textbox"), "user@example.com");
+    await userEvent.type(within(dialog).getByLabelText("Password"), "secret123");
     solve();
     await userEvent.click(within(dialog).getByRole("button", { name: /Give up/ }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
@@ -140,6 +157,7 @@ it.each([[502, "Deletion failed. Nothing was changed; please retry."],
   renderProfile();
   const dialog = await open();
   await userEvent.type(within(dialog).getByRole("textbox"), "user@example.com");
+  await userEvent.type(within(dialog).getByLabelText("Password"), "secret123");
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(String(message)));
   expect(signOut).not.toHaveBeenCalled();
@@ -147,13 +165,15 @@ it.each([[502, "Deletion failed. Nothing was changed; please retry."],
 });
 
 it("3 a thrown request error shows the failure and does not sign out", async () => {
-  fetchMock.mockImplementation(async (_url, options) => {
+  fetchMock.mockImplementation(async (input, options) => {
+    if (String(input) === "/api/me/sessions") return Response.json([]);
     if (options?.method === "POST") throw new Error("network down");
     return Response.json(summary);
   });
   renderProfile();
   const dialog = await open();
   await userEvent.type(within(dialog).getByRole("textbox"), "user@example.com");
+  await userEvent.type(within(dialog).getByLabelText("Password"), "secret123");
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Deletion failed. Nothing was changed; please retry."));
   expect(signOut).not.toHaveBeenCalled();
@@ -165,6 +185,7 @@ it("shows the negative balance contact message without deleting or signing out",
   renderProfile();
   const dialog = await open();
   await userEvent.type(within(dialog).getByRole("textbox"), "user@example.com");
+  await userEvent.type(within(dialog).getByLabelText("Password"), "secret123");
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Your account has a negative credit balance. Please contact info@portfonia.com to delete your account.");
   expect(signOut).not.toHaveBeenCalled();
