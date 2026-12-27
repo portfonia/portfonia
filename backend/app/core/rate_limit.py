@@ -621,17 +621,17 @@ def release_report_resend_cooldown(email: str) -> None:
         )
 
 
-ACCOUNT_DELETION_USER_LIMIT = 5
-ACCOUNT_DELETION_USER_TTL = 900
+PASSWORD_CHECK_USER_LIMIT = 5
+PASSWORD_CHECK_USER_TTL = 900
 
 
-def rate_limit_account_deletion(user_id: str) -> None:
-    """Per-user fixed window for self-service account deletion password checks (#960)."""
+def rate_limit_password_check(user_id: str) -> None:
+    """Per-user fixed window for password checks and account deletion (#960, #965)."""
     _enforce_ip(
-        "rl:account_deletion:user",
+        "rl:password_check:user",
         user_id,
-        ((ACCOUNT_DELETION_USER_LIMIT, ACCOUNT_DELETION_USER_TTL),),
-        scope="account-deletion-user",
+        ((PASSWORD_CHECK_USER_LIMIT, PASSWORD_CHECK_USER_TTL),),
+        scope="password-check-user",
     )
 
 

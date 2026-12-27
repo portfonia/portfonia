@@ -8,14 +8,14 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from sqlalchemy import exists, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_session
 from app.core.deps import Principal, current_principal
-from app.core.rate_limit import rate_limit_account_deletion, rate_limit_referral
+from app.core.rate_limit import rate_limit_password_check, rate_limit_referral
 from app.core.timezones import ET, today_et
 from app.models.email_verification import EmailVerification
 from app.models.holding import Holding
@@ -40,7 +40,13 @@ from app.services.altcha_challenge import (
     verify_account_deletion_solution,
     verify_change_password_solution,
 )
-from app.services.auth_provider import AuthProviderError, delete_auth_user, verify_user_password
+from app.services.auth_provider import (
+    AuthProviderError,
+    InvalidAccessToken,
+    delete_auth_user,
+    verify_access_token,
+    verify_user_password,
+)
 from app.services.email_sender import send_ops_alert
 from app.services.invites import signup_email_taken
 from app.services.report_currency import apply_report_currency_change
@@ -333,6 +339,42 @@ def resume_subscription(
     return subscription.summary(user, today)
 
 
+PASSKEY_DELETION_MAX_AGE_SECONDS = 300
+
+
+class PasswordCheckBody(BaseModel):
+    password: SecretStr
+
+
+def _check_user_password(user_id: UUID, email: str, password: SecretStr) -> None:
+    rate_limit_password_check(str(user_id))
+    try:
+        password_ok = verify_user_password(email, password.get_secret_value())
+    except AuthProviderError:
+        raise HTTPException(
+            status_code=502, detail="failed to verify password; nothing was changed, retry"
+        ) from None
+    if not password_ok:
+        raise HTTPException(status_code=403, detail="password_incorrect")
+
+
+@router.post("/password-check", status_code=status.HTTP_204_NO_CONTENT)
+def check_password(
+    body: PasswordCheckBody,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> Response:
+    account_email = (
+        principal.email
+        if principal.email is not None
+        else session.scalar(select(User.email).where(User.id == principal.user_id))
+    )
+    if account_email is None:
+        raise HTTPException(status_code=403, detail="password_incorrect")
+    _check_user_password(principal.user_id, account_email, body.password)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 class AccountDeletionOut(BaseModel):
     cash_balance: str
     refundable_cash: str
@@ -342,9 +384,16 @@ class AccountDeletionOut(BaseModel):
 
 class AccountDeletionBody(BaseModel):
     confirm_email: str
-    password: SecretStr
+    password: SecretStr | None = None
+    passkey_token: SecretStr | None = None
     relinquish_cash: Decimal = Decimal("0.00")
     altcha: str | None = None
+
+    @model_validator(mode="after")
+    def _exactly_one_credential(self) -> AccountDeletionBody:
+        if (self.password is None) == (self.passkey_token is None):
+            raise ValueError("exactly one of password or passkey_token is required")
+        return self
 
 
 @router.get("/account-deletion", response_model=AccountDeletionOut)
@@ -386,15 +435,22 @@ def delete_account(
         account_email
     ):
         raise HTTPException(status_code=409, detail="confirm does not match account email")
-    rate_limit_account_deletion(str(principal.user_id))
-    try:
-        password_ok = verify_user_password(account_email, body.password.get_secret_value())
-    except AuthProviderError:
-        raise HTTPException(
-            status_code=502, detail="failed to verify password; nothing was changed, retry"
-        ) from None
-    if not password_ok:
-        raise HTTPException(status_code=403, detail="password_incorrect")
+    if body.password is not None:
+        _check_user_password(principal.user_id, account_email, body.password)
+    else:
+        assert body.passkey_token is not None
+        expected_sub = session.scalar(select(User.auth_subject).where(User.id == principal.user_id))
+        try:
+            claims = verify_access_token(body.passkey_token.get_secret_value())
+        except InvalidAccessToken:
+            raise HTTPException(status_code=403, detail="passkey_invalid") from None
+        if (
+            expected_sub is None
+            or claims.sub != expected_sub
+            or claims.passkey_at is None
+            or (time.time() - claims.passkey_at) > PASSKEY_DELETION_MAX_AGE_SECONDS
+        ):
+            raise HTTPException(status_code=403, detail="passkey_invalid")
 
     user = credit_ledger._lock_user(session, principal.user_id)
     if _normalize_email(body.confirm_email) != _normalize_email(user.email):
