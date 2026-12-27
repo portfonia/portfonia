@@ -674,18 +674,20 @@ outside. Span buttons wrap at 375px; the overlay follows the region's height.
 The label is `common.calculating` in all three catalogs. The component is intended
 for reuse by Performance later; Performance is unchanged in this issue.
 
-## Jade bi logo (issue #818)
+## Jade bi logo (issue #818, updated by #952)
 
 `frontend/src/components/icons/jade-bi.tsx` is the single source of the Jade bi
 mark: `JADE_BI_SVG` (the approved SVG markup), `JADE_BI_DATA_URI` and a
 decorative `JadeBi` image component (`alt=""`, `aria-hidden`). It replaces the
-former `JadeDisc` line icon and has three uses: the logo before the brand text
-in the `SiteHeader` brand link, the Jade rows in `GetStartedMenu` (guest row and
-signed-in registry, whose `Icon` type is now `ComponentType<{ className?: string }>`),
-and the favicon. The favicon is the Next.js icon-file route
-`frontend/src/app/icon.tsx`, which renders the same data URI to a 32x32 PNG with
-`ImageResponse` at build time; `favicon.ico` is deleted and no raster file is
-committed for the favicon. Pricing plan headers now carry their own surface: Briefing
+former `JadeDisc` line icon and is used only for the Jade rows in
+`GetStartedMenu` (guest row and signed-in registry, whose `Icon` type is
+`ComponentType<{ className?: string }>`). Under #952, the `SiteHeader` brand
+link renders `/icon-192.png` at 28px (`size-7 shrink-0 rounded-md`) and wraps
+the brand text in `sr-only sm:not-sr-only`, keeping it visually hidden below
+640px while preserving the link's accessible name. The tab icon is the static
+48x48 `frontend/src/app/icon.png` (Lanczos downscale of
+`frontend/public/icon-512.png`), replacing the former `app/icon.tsx` route.
+Pricing plan headers carry their own surface: Briefing
 `bg-[#2b3236] text-[#eef3f1]`, Advanced `bg-advanced text-advanced-foreground`,
 Jade unchanged (`jade-surface`). OG images and emails are unchanged;
 apple-touch/manifest icons are shipped as described under "Installable app" below.
