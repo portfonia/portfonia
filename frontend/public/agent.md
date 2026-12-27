@@ -240,7 +240,8 @@ five. Reports under review, still generating or failed are excluded.
 With `format=markdown` and no `sections`, the stored `report_md` is returned
 untouched. With `format=markdown` and `sections`, `report_md` contains the
 preamble, the selected sections, and the footer with its disclaimer, each
-unchanged.
+unchanged. The user chooses on their Profile page which sections are emailed,
+or none. This does not change what you can pull.
 
 Markdown response schema (date and timestamp fields serialize as ISO strings):
 

@@ -146,7 +146,9 @@ Below `sm`, the shared `SiteHeader` bar uses tighter padding and gaps and a narr
   `/portfolio/performance`, `/holdings`, `/questionnaire`); Report
   language & currency + Report schedule + Report delivery email collapse
   into one **Report management** card (row 1: language/currency/cadence
-  selects; row 2: delivery-email display/resend/fallback). Invite and delete stay unfinished placeholders; #597 makes cadence a
+  selects; row 2: briefing email section checkboxes saving immediately via
+  `PATCH /me/email-sections`, with an all-off notice when none are selected,
+  added in issue #967; row 3: delivery-email display/resend/fallback). Invite and delete stay unfinished placeholders; #597 makes cadence a
   subscription selector. Current order: gap
   card → Email Verification → Account → Holdings → Report management →
   Invite → Change password → Delete account. Issue #393 moved the

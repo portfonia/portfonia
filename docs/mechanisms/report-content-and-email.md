@@ -53,7 +53,7 @@ re-render-safe); the LLM writes only prose/attribution. Current shape:
   `after_close` quiet windows still email it.
 
 
-### Report email payload (issue #257)
+### Report email payload (issue #257, #967)
 
 `send_report_email` posts both `html` and `text` to Resend (the `text`
 field is a first-class body parameter on `POST /emails`, confirmed
@@ -66,24 +66,41 @@ rendered as a markdown link through `_render_html`. See
 `docs/mechanisms/email-verification.md` (issue #257 section) for the
 token/confirm-page mechanism those headers point at.
 
-### Report email HTML rendering (issue #24/#117, #118/#119 deferred)
+Issue #967 adds per-user section selection on `users.email_sections`
+(`ARRAY(Text)`, default all five keys `portfolio`, `macro`, `calendar`,
+`holdings`, `exposure`, editable via `PATCH /me/email-sections`, exposed on
+`GET /me`). Shared Markdown section splitting lives in
+`app/services/report_markdown.py` (used by both `agent_pull.py` and
+`email_sender.py`). In `send_report_email`, after recipient resolution:
+an empty list logs `email_skip_reason=no_sections_selected` at INFO and
+returns `True` without calling Resend or setting `email_sent_at`; all five
+sections build the payload unchanged; one to four sections assemble the
+preamble, the selected sections found in `report.report_md` (or a localized
+no-content line when none are present), a localized full-report link to
+`{FRONTEND_URL}/reports/{report.id}`, the disclaimer footer, and the
+unsubscribe line, separated by blank lines so `---` remains an `<hr>` rule.
+`report.report_md` is never mutated. `POST /admin/users/{user_id}/reports/{report_id}/send`
+returns 409 when `email_sections` is empty (after the `already_sent` check).
+
+### Report email HTML rendering (issue #24/#117, #967)
 
 `email_sender.py`'s `_render_html`/`_inline_body_styles` produce the actual
 sent HTML — `<head><style>` alone is not load-bearing (Outlook's Word engine
-does not reliably apply it), so every client-critical rule is duplicated
-inline via BeautifulSoup.
+does not reliably apply it), so every per-tag rule is applied inline via
+BeautifulSoup from `_TAG_STYLES`.
 
-- **Single source of truth**: `_TAG_STYLES: dict[str, str]` (per-tag CSS) is
-  used BOTH to stamp inline `style="..."` attributes on every
-  markdown-rendered tag AND, via `_build_head_style_rules()`, to generate the
-  `<head><style>` block's per-tag rules. This replaced two hand-duplicated
-  CSS strings that had already silently drifted (PR #117 Grok review) —
-  editing `_TAG_STYLES` is now the only place to change a tag's styling.
-- **Bulletproof wrapper**: an outer `width="100%"` table centers an inner
-  `width="720"` table (`style="width:720px;max-width:720px;"`) — not a
-  `div.wrapper` + CSS `max-width`, which Outlook does not reliably center.
-  **`max-width:720px` here is intentional, not a bug** — see the #119
-  deferral below before "fixing" it to `max-width:100%`.
+- **Inline-only per-tag styles (#967)**: per-tag rules and
+  `_build_head_style_rules()` were removed from `<head><style>`; only `body`
+  and `tr:nth-child(even)` remain in the `<style>` block, while `_TAG_STYLES`
+  is applied inline by `_inline_body_styles`. `_BODY_STYLE` sets
+  `font-size:16px` and `_WRAPPER_TD_STYLE` sets `padding:20px 14px;`.
+- **Responsive layout wrapper and scrollable tables (#967)**: the outer
+  `width="100%"` presentation table uses `table-layout:fixed`, and the inner
+  `width="720"` presentation table uses
+  `style="width:100%;max-width:720px;table-layout:fixed;"`. In
+  `_inline_body_styles`, each report data table is wrapped in
+  `<div style="overflow-x:auto;">` while keeping automatic column layout.
+  The holdings overview email shares `_render_html` and inherits this layout.
 - **Zebra striping** (`_stripe_rows`) paints `background-color` (appended
   after the cell's base style, not prepended — CSS last-declaration-wins, so
   append order guarantees the zebra fill can't be silently overridden) plus
@@ -94,21 +111,11 @@ inline via BeautifulSoup.
   when no `thead`/`tbody` wrapper is present (markdown-it always emits one
   today, but `_inline_body_styles` doesn't assume it).
 - **`_render_html` uses `str.replace("__REPORT_BODY__", body)`, not
-  `.format(body=...)`** — the generated `<style>` block now contains literal
-  CSS braces from `_TAG_STYLES`, which `.format()` would misparse as format
-  fields.
+  `.format(body=...)`** — the `<style>` block contains literal CSS braces,
+  which `.format()` would misparse as format fields.
 - **Verified scope: Gmail (web + app) and Apple Mail only** — Outlook was
-  explicitly deprioritized by the product owner ("那么多客户端，我不打算照顾所有邮件客户端"),
-  confirmed via two real sends through Resend inspected on real devices.
-- **#118 (table-layout:fixed for consistent column widths) and #119
-  (wrapper `max-width:100%` for mobile shrink) were both implemented, then
-  reverted in the same PR** — #119 was tested via a real send and did not
-  fix the Apple Mail rendering problem it targeted (still clipped/broken);
-  #118 was reverted alongside it rather than continuing to iterate blind on
-  an undiagnosed regression. Both issues are reopened and left as deferred
-  backlog, not resolved — do not assume `_TAG_STYLES["table"]` should have
-  `table-layout:fixed` or that the wrapper's `max-width` should be `100%`
-  without re-diagnosing from scratch first.
+  explicitly deprioritized by the product owner, confirmed via real sends
+  through Resend inspected on real devices.
 - **Review provenance**: two rounds of independent code review (blacktomb42)
   on PR #117 — round 1 found 1 real bug (zebra on `<tr>` instead of cells) +
   3 suggestions/nits, round 2 (after fixes) found 0 bugs + 2 suggestions/2
