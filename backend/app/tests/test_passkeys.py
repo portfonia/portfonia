@@ -254,22 +254,26 @@ def test_account_deletion_rejects_invalid_passkey_token(
 
 
 @pytest.mark.parametrize(
-    "extra",
+    "payload",
     [
-        {},
-        {"password": "pw", "passkey_token": "tok"},
+        {"confirm_email": "pk422@example.com"},
+        {
+            "confirm_email": "pk422@example.com",
+            "password": "synthetic-pw-secret-965",
+            "passkey_token": "synthetic-pk-token-965",
+        },
+        {"passkey_token": "synthetic-pk-token-965"},
     ],
 )
 def test_account_deletion_requires_exactly_one_credential(
     app_client: TestClient,
     db_session: Session,
-    extra: dict[str, str],
+    payload: dict[str, str],
 ) -> None:
-    user = seed_user(db_session, TEST_USER_ID, "pk422@example.com")
+    seed_user(db_session, TEST_USER_ID, "pk422@example.com")
     db_session.commit()
 
-    resp = app_client.post(
-        "/me/account-deletion",
-        json={"confirm_email": user.email, **extra},
-    )
+    resp = app_client.post("/me/account-deletion", json=payload)
     assert resp.status_code == 422
+    assert "synthetic-pw-secret-965" not in resp.text
+    assert "synthetic-pk-token-965" not in resp.text

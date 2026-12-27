@@ -23,6 +23,7 @@ vi.mock("@/lib/supabase/browser", () => ({
 }));
 
 import { LocaleProvider } from "@/app/_components/locale-provider";
+import { catalogs } from "@/locales";
 import { PasskeysCard } from "./passkeys-card";
 
 function renderCard() {
@@ -92,9 +93,7 @@ describe("PasskeysCard", () => {
 
     const dialog = await screen.findByRole("alertdialog");
     expect(
-      within(dialog).getByText(
-        "This passkey will no longer sign you in to Portfonia. Also remove it from the device or password manager where you saved it.",
-      ),
+      within(dialog).getByText(catalogs.en.profile.passkeyDeleteConfirmBody),
     ).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: /^Delete$/i }));
@@ -118,7 +117,17 @@ describe("PasskeysCard", () => {
     // Wrong password stays on step 1 and never calls registerPasskey
     await user.type(within(dialog).getByLabelText(/password/i), "wrong-pass");
     await user.click(within(dialog).getByRole("button", { name: /Continue/i }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Incorrect password.");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      catalogs.en.profile.deleteAccountPasswordIncorrect,
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "/api/me/password-check",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ password: "wrong-pass" }),
+      }),
+    );
     expect(registerPasskey).not.toHaveBeenCalled();
 
     // Valid password advances to step 2
@@ -127,6 +136,15 @@ describe("PasskeysCard", () => {
     await user.click(within(dialog).getByRole("button", { name: /Continue/i }));
 
     const createBtn = await within(dialog).findByRole("button", { name: /Create passkey/i });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/me/password-check",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ password: "good-pass" }),
+      }),
+    );
+    expect(registerPasskey).not.toHaveBeenCalled();
     await user.click(createBtn);
 
     await waitFor(() => expect(registerPasskey).toHaveBeenCalledTimes(1));
@@ -147,7 +165,7 @@ describe("PasskeysCard", () => {
     await user.click(await within(dialog).findByRole("button", { name: /Create passkey/i }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "The passkey was not added. Try again.",
+      catalogs.en.profile.passkeyAddError,
     );
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });

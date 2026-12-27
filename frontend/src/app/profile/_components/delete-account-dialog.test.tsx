@@ -275,7 +275,7 @@ it("keeps deletion dialog open with error when passkey verification fails", asyn
     await userEvent.click(await within(dialog).findByRole("button", { name: /Use a passkey instead/i }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "The passkey could not be verified. Try again or use your password.",
+      catalogs.en.profile.deleteAccountPasskeyInvalid,
     );
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(checkSignOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });

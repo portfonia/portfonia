@@ -26,6 +26,7 @@ vi.mock("@/lib/supabase/browser", () => ({
 }));
 
 import { LocaleProvider } from "@/app/_components/locale-provider";
+import { catalogs } from "@/locales";
 import { ResetPasswordForm } from "./reset-password-form";
 
 function fakeJwt(amr: { method: string; timestamp: number }[]): string {
@@ -87,7 +88,7 @@ describe("ResetPasswordForm", () => {
     renderForm();
 
     expect(
-      await screen.findByText(/open the link in the password reset email to choose a new password/i),
+      await screen.findByText(catalogs.en.auth.resetPasswordNeedEmailLink),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /update password/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /forgot password/i })).toHaveAttribute(

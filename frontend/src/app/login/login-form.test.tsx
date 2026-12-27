@@ -240,7 +240,7 @@ describe("LoginForm", () => {
       renderForm();
       await user.click(await screen.findByRole("button", { name: /sign in with a passkey/i }));
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Passkey sign-in did not complete. Try again or use your password.",
+        catalogs.en.auth.passkeyError,
       );
     } finally {
       if (originalPkc) Object.defineProperty(window, "PublicKeyCredential", originalPkc);
