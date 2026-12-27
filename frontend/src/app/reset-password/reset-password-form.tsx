@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -48,7 +48,6 @@ function parseRecoveryFragment(hash: string): { access_token: string; refresh_to
 export function ResetPasswordForm() {
   const t = useTranslations("auth");
   const router = useRouter();
-  const successRef = useRef(false);
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mismatch, setMismatch] = useState(false);
@@ -57,44 +56,35 @@ export function ResetPasswordForm() {
 
   useEffect(() => {
     let active = true;
-    let ready = false;
     const supabase = createClient();
-
-    const applyToken = (token: string | undefined) => {
-      if (active && !successRef.current) setAllowed(hasResetAmr(token));
-    };
-
-    const subscription = supabase.auth.onAuthStateChange?.((_event, session) => {
-      if (!ready || successRef.current) return;
-      applyToken(session?.access_token);
-    });
 
     async function init() {
       const fragment = parseRecoveryFragment(window.location.hash);
       if (fragment) {
+        if (!hasResetAmr(fragment.access_token)) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+          if (active) setAllowed(false);
+          return;
+        }
         try {
           const { data, error: setErrorResult } = await supabase.auth.setSession(fragment);
           window.history.replaceState(null, "", window.location.pathname + window.location.search);
-          ready = true;
           if (setErrorResult) {
-            if (active && !successRef.current) setAllowed(false);
+            if (active) setAllowed(false);
             return;
           }
-          applyToken(data.session?.access_token);
+          if (active) setAllowed(hasResetAmr(data.session?.access_token));
         } catch {
           window.history.replaceState(null, "", window.location.pathname + window.location.search);
-          ready = true;
-          if (active && !successRef.current) setAllowed(false);
+          if (active) setAllowed(false);
         }
         return;
       }
       try {
         const { data } = await supabase.auth.getSession();
-        ready = true;
-        applyToken(data.session?.access_token);
+        if (active) setAllowed(hasResetAmr(data.session?.access_token));
       } catch {
-        ready = true;
-        applyToken(undefined);
+        if (active) setAllowed(false);
       }
     }
 
@@ -102,7 +92,6 @@ export function ResetPasswordForm() {
 
     return () => {
       active = false;
-      subscription?.data?.subscription?.unsubscribe();
     };
   }, []);
 
@@ -128,7 +117,6 @@ export function ResetPasswordForm() {
       setError(t("resetPasswordFailed"));
       return;
     }
-    successRef.current = true;
     try {
       await fetch("/api/me/sessions", { method: "DELETE" });
     } catch {
