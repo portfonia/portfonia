@@ -24,7 +24,6 @@ from sqlalchemy.orm import Session
 from app.models.report import Report
 from app.models.user import User
 from app.services.email_sender import (
-    _TAG_STYLES,
     _UNSUBSCRIBE_FOOTER_COPY,
     _VERIFICATION_EMAIL_COPY,
     _WRAPPER_TD_STYLE,
@@ -229,21 +228,59 @@ def test_render_html_cjk_content_survives_bs4_round_trip() -> None:
     assert "&amp;" in html
 
 
-def test_head_style_block_matches_tag_styles_single_source() -> None:
-    """Grok review (PR #117): the <head><style> per-tag rules and _TAG_STYLES
-    (used for inline injection) must not silently drift — both must be
-    generated from the same source, so every _TAG_STYLES declaration is also
-    present in the <style> block for the same tag."""
-    html = _render_html("# T\n\nx")
+def test_head_style_block_has_no_per_tag_table_rules() -> None:
+    """Issue #967: per-tag rules are removed from <head><style> (inline styles
+    carry every rule); only body and tr:nth-child(even) stay."""
+    html = _render_html("# T\n\n| A |\n|---|\n| 1 |")
     head = html.split("<style>", 1)[1].split("</style>", 1)[0]
 
-    for tag, style in _TAG_STYLES.items():
-        rule = head.split(f"{tag} {{", 1)
-        assert len(rule) == 2, f"<style> block has no rule for {tag!r}"
-        rule_body = rule[1].split("}", 1)[0]
-        assert style.rstrip(";").replace(";", "; ") in rule_body or all(
-            decl.strip() in rule_body for decl in style.split(";") if decl.strip()
-        ), f"{tag!r} inline style {style!r} not reflected in <style> block: {rule_body!r}"
+    assert "body {" in head
+    assert "tr:nth-child(even)" in head
+    for forbidden in ("table {", "td {", "th {", "h1 {", "p {"):
+        assert forbidden not in head, f"unexpected per-tag rule {forbidden!r} in <head><style>"
+
+
+def test_render_html_body_font_size_and_layout_tables() -> None:
+    """Issue #967: 16px body font, responsive 720px inner layout table with
+    table-layout:fixed on both layout tables, and tighter wrapper padding."""
+    html = _render_html("Body")
+    soup = BeautifulSoup(html, "html.parser")
+
+    body = soup.find("body")
+    assert isinstance(body, Tag)
+    assert "font-size:16px" in str(body.get("style", ""))
+    assert _WRAPPER_TD_STYLE == "padding:20px 14px;"
+
+    layout_tables = soup.find_all("table", attrs={"role": "presentation"})
+    assert len(layout_tables) == 2
+    outer, inner = layout_tables[0], layout_tables[1]
+    assert "table-layout:fixed" in str(outer.get("style", ""))
+    inner_style = str(inner.get("style", ""))
+    assert "width:100%" in inner_style
+    assert "max-width:720px" in inner_style
+    assert "table-layout:fixed" in inner_style
+    assert inner.get("width") == "720"
+
+
+def test_render_html_wraps_report_tables_in_overflow_box_with_zebra() -> None:
+    """Issue #967: each report data table is wrapped in an overflow-x:auto div,
+    keeps automatic column layout, and retains zebra striping."""
+    md = "| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |"
+    html = _render_html(md)
+    soup = BeautifulSoup(html, "html.parser")
+
+    data_tables = [t for t in soup.find_all("table") if t.get("role") != "presentation"]
+    assert len(data_tables) == 1
+    table = data_tables[0]
+    parent = table.parent
+    assert isinstance(parent, Tag) and parent.name == "div"
+    assert "overflow-x:auto" in str(parent.get("style", ""))
+    assert "table-layout:fixed" not in str(table.get("style", ""))
+
+    tbody = table.find("tbody")
+    assert isinstance(tbody, Tag)
+    rows = tbody.find_all("tr")
+    assert "background-color" in str(_td(rows[1]).get("style", ""))
 
 
 def test_wrapper_td_style_constant_is_real_and_used() -> None:

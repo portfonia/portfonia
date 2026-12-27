@@ -1,6 +1,5 @@
 """Caller-scoped, cache-only report and intelligence projections (#652)."""
 
-import re
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
 from uuid import UUID
@@ -45,6 +44,12 @@ from app.services.intel_body import without_urls
 from app.services.intel_records import headline_from_row
 from app.services.macro_detector import detect_macro_signals
 from app.services.news_fetcher import NewsItem
+from app.services.report_markdown import (
+    SECTION_HEADING_RE,
+    SECTION_ORDER,
+    filter_report_md,
+    split_report_md,
+)
 from app.services.report_sections import _forward_exposure, _reader_events
 from app.services.window_data import macro_news_items
 
@@ -55,98 +60,22 @@ _REPORT_TYPES: dict[str, Literal["daily", "mwf", "weekly", "manual", "other"]] =
     "manual": "manual",
 }
 _AVAILABLE = ("success", "skipped")
-_SECTION_ORDER: tuple[ReportSectionKey, ...] = (
-    "portfolio",
-    "macro",
-    "calendar",
-    "holdings",
-    "exposure",
-)
-_MARKER_TO_KEY: dict[str, ReportSectionKey] = {
-    "1": "portfolio",
-    "2": "macro",
-    "2.5": "calendar",
-    "3": "holdings",
-    "4": "exposure",
-}
-_SECTION_HEADING_RE = re.compile(r"^#{1,6}\s+§(1|2\.5|2|3|4)(?![\d.])(.*)$")
 
 
 def _parse_sections(sections: str | None) -> set[ReportSectionKey] | None:
     if sections is None:
         return None
     parts = [p.strip() for p in sections.split(",")]
-    accepted = ", ".join(_SECTION_ORDER)
+    accepted = ", ".join(SECTION_ORDER)
     if any(not p for p in parts):
         raise HTTPException(422, f"sections cannot contain blank keys; accepted keys: {accepted}")
-    unknown = [p for p in parts if p not in _SECTION_ORDER]
+    unknown = [p for p in parts if p not in SECTION_ORDER]
     if unknown:
         raise HTTPException(
             422,
             f"unknown section(s): {', '.join(unknown)}; accepted keys: {accepted}",
         )
-    return {p for p in parts if p in _SECTION_ORDER}
-
-
-def _split_report_md(
-    report_md: str,
-) -> tuple[str, list[tuple[ReportSectionKey, str, str, str]], str, str]:
-    raw_lines = re.split(r"(?<=\n)", report_md)
-    last_rule = -1
-    for i, raw_line in enumerate(raw_lines):
-        if raw_line.removesuffix("\n") == "---":
-            last_rule = i
-    if last_rule != -1:
-        body_lines = raw_lines[:last_rule]
-        footer_span = "".join(raw_lines[last_rule:])
-        disclaimer = "".join(raw_lines[last_rule + 1 :]).strip()
-    else:
-        body_lines = raw_lines
-        footer_span = ""
-        disclaimer = ""
-
-    preamble_raw: list[str] = []
-    sections: list[tuple[ReportSectionKey, str, str, str]] = []
-    cur_key: ReportSectionKey | None = None
-    cur_raw: list[str] = []
-    for raw_line in body_lines:
-        line_text = raw_line.removesuffix("\n")
-        match = _SECTION_HEADING_RE.match(line_text)
-        if match:
-            if cur_key is not None:
-                sections.append(
-                    (
-                        cur_key,
-                        cur_raw[0].removesuffix("\n"),
-                        "".join(cur_raw),
-                        "".join(cur_raw[1:]),
-                    )
-                )
-            cur_key = _MARKER_TO_KEY[match.group(1)]
-            cur_raw = [raw_line]
-        elif cur_key is None:
-            preamble_raw.append(raw_line)
-        else:
-            cur_raw.append(raw_line)
-    if cur_key is not None:
-        sections.append(
-            (
-                cur_key,
-                cur_raw[0].removesuffix("\n"),
-                "".join(cur_raw),
-                "".join(cur_raw[1:]),
-            )
-        )
-    return "".join(preamble_raw), sections, footer_span, disclaimer
-
-
-def _filter_report_md(report_md: str, selected: set[ReportSectionKey]) -> str:
-    preamble_span, sections, footer_span, _ = _split_report_md(report_md)
-    return (
-        preamble_span
-        + "".join(span for key, _, span, _ in sections if key in selected)
-        + footer_span
-    )
+    return {p for p in parts if p in SECTION_ORDER}
 
 
 def _section_data(
@@ -268,7 +197,7 @@ def _section_data(
 
 
 def _heading_title(heading_line: str) -> str:
-    match = _SECTION_HEADING_RE.match(heading_line)
+    match = SECTION_HEADING_RE.match(heading_line)
     return match.group(2).strip() if match else heading_line.strip()
 
 
@@ -302,7 +231,7 @@ def pull_reports(
                 parsed_sections: list[AgentReportSectionOut] = []
                 disclaimer = ""
             else:
-                preamble, raw_sections, _, disclaimer = _split_report_md(r.report_md)
+                preamble, raw_sections, _, disclaimer = split_report_md(r.report_md)
                 inputs = r.report_inputs if isinstance(r.report_inputs, dict) else None
                 parsed_sections = [
                     AgentReportSectionOut(
@@ -341,7 +270,7 @@ def pull_reports(
             period_end=r.period_end,
             generated_at=r.generated_at,
             report_md=(
-                _filter_report_md(r.report_md, selected)
+                filter_report_md(r.report_md, selected)
                 if selected is not None and r.report_md is not None
                 else r.report_md
             ),
