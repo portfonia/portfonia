@@ -2,14 +2,9 @@
 
 Read `CLAUDE.md` for the shared repository engineering, security, testing, and Git conventions. This file adds the Codex issue/design documentation contract.
 
-## No over-engineering (MANDATORY, 2026-09-18)
+## No over-engineering
 
-`CLAUDE.md`'s "No over-engineering" section applies here without change:
-requirements analysis, design, and implementation stop at "sufficient for
-the actual, current requirement." Do not add a mechanism, abstraction,
-validation layer, or defense-in-depth check because it is common practice
-or covers a hypothetical future need. When unsure whether something is
-required, ask the product owner before designing or implementing it.
+`CLAUDE.md`'s "No over-engineering" section applies here without change.
 
 ## Documentation index
 
@@ -21,26 +16,20 @@ The single mechanism index is `CLAUDE.md`'s "Mechanism deep-dives" list (one lin
 
 ## GitHub and Obsidian access
 
-- Never attempt `gh auth login`/stored OAuth for this project (retracted 2026-09-18: reported invalid mid-session despite the owner re-verifying it).
-- GitHub writes use `GITHUB_TOKEN` from this project's `.env.local`, verified as `portfonia` (`gh api user --jq .login`), via `gh api` (REST endpoints) only — never `gh issue`/`gh pr` or other high-level porcelain subcommands, which may call GitHub's GraphQL endpoint internally.
-- GitHub reviews use `GITHUB_REVIEWER_TOKEN` from this project's `.env.local`; verify the API login is `blacktomb42`. Never use the reviewer token for issue maintenance, pushes, or merges.
-- Obsidian operations follow the host's global access channel (on Mac: configured Obsidian MCP or Local REST API; on headless hosts such as OCI-NAS: Paperview repo checkout with `vault_io.py` and push). Read the existing target, update in place within scope, and read back. Do not substitute UI automation or direct Mac iCloud vault-file writes merely because a tool fails; any other access method requires an explicit user instruction.
-- Load tokens only for the required command; never print or persist their values. Authentication does not authorize a merge, deployment, or self-review.
+- GitHub: `CLAUDE.md`, "Issue Tracking". REST through `gh api` with the token from this project's `.env.local`; writes as `portfonia`, reviews as `blacktomb42`. Never `gh auth login`.
+- Obsidian follows the host's global access channel (on the Mac: configured Obsidian MCP or Local REST API; on headless hosts: Paperview repo checkout with `vault_io.py` and push). Read the existing target, update in place within scope, and read back. When the channel fails, report it; do not switch to UI automation or direct iCloud vault-file writes without an explicit user instruction.
+- Authentication does not authorize a merge, deployment or self-review.
 
 ## Language and Obsidian authorization (mandatory)
 
-- Repository content and filenames must be English. Do not put Chinese prose, note titles, or filenames in repository instructions, documentation, or indexes.
-- Obsidian project documentation is written in Chinese; conversation with the product owner defaults to Chinese; a handoff prompt written for a new session is written in Chinese and tells the receiving session to converse in Chinese too. See `CLAUDE.md`'s Language Policy section for the full statement — none of this relaxes the English-only rule above for anything written into the repository itself.
-- Never create an Obsidian file without the user's explicit authorization to create that file. A request to update documentation, a missing note, a cross-reference, or a standing synchronization rule is not authorization to create one.
-- Update only the relevant existing documents within the authorized scope. If an intended Obsidian target does not exist, stop that write and ask before creating it; continue other authorized work.
-- Keep project development conventions and design-authoring guidance in this index and the repository's `docs/` directory. Do not create or recreate parallel Codex configuration/design notes in Obsidian.
+- Language: `CLAUDE.md`, "Language Policy". Repository content and filenames are English; Obsidian notes, conversation with the owner and handoff prompts are Chinese.
+- Never create an Obsidian file without the user's explicit authorization to create that file. A request to update documentation, a missing note or a cross-reference is not authorization. If a target does not exist, stop that write and ask; continue other authorized work.
+- Update only the relevant existing documents within the authorized scope. Development conventions and design guidance live in this repository; do not create parallel notes in Obsidian.
 
 ## Isolated worktrees and review (mandatory)
 
-- Treat the main checkout as read-only for task work. Every repository change, including documentation, instructions, configuration, and small fixes, starts in a separate git worktree on a task branch based on the current main branch.
-- Create the worktree before editing; switching branches in the main checkout is not isolation. Keep the main checkout on main and clean, and preserve unrelated user changes.
-- Commit and push the task branch, then open a PR for review. Documentation-only work is not an exception. Do not leave requested repository changes as unsubmitted local edits.
-- Merge requires explicit current-conversation owner approval; do not merge or deploy merely because the PR exists or checks pass.
+- `CLAUDE.md`, "Branching", applies to every repository change, documentation included: worktree and task branch first, then a PR. Do not leave requested changes as unsubmitted local edits.
+- Merge and deployment each require explicit current-conversation owner approval.
 - If task edits accidentally land in main, preserve and verify them in the isolated worktree first, then remove only those task-owned edits from main. Never reset, clean, or discard unrelated work.
 
 ## Issue structure (mandatory project-wide convention)
@@ -65,11 +54,21 @@ On 2026-10-14, during the discussion that became #763, an agent opened a worktre
 
 Write for an implementing LLM that has not seen the conversation. Design stays strictly within the stated requirements (owner, 2026-11-03): do not add requirements, do not design unnecessary mechanisms, and do not handle exceptions that do not exist. Within that limit, a design specifies only those of the following that the requirement involves: affected modules and caller/reader/writer flow; schema/API fields, types and nullability; algorithms/formulas and normalization; operation order; boundary, unavailable-data and error branches that can occur; UI states; compatibility/rollout; and worked input/output examples for rules that are otherwise ambiguous. A dimension the requirement does not involve is left out, not filled in. An open point the author finds while writing is put to the owner and recorded once decided; the author does not fill it in. It ends with a "Public surfaces affected:" line listing every surface outside the paywall the change touches, or "none" (see CLAUDE.md "Public surfaces stay in sync with the product").
 
-Contract constraints must enumerate invariants, non-goals, dependencies, acceptance tests with concrete expected results, required validation/review gates, and deployment/data-operation authorization boundaries. Contract constraints bind the implementer to the same limits: anything the Design does not state is not built; if implementation shows that an unstated item is needed (for example, an error branch that can actually occur), the implementer stops and reports it instead of deciding it. A list of desired outcomes or “implementer should decide” is not an implementation contract. Specify only what the authorized fix needs; these dimensions are not a mandate to add subsystems, operational tooling, broad cleanup, or exhaustive test matrices. The owner decides whether adjacent work has value.
+Contract constraints must enumerate invariants, non-goals, dependencies, acceptance tests with concrete expected results, required validation/review gates, and deployment/data-operation authorization boundaries. Contract constraints bind the implementer to the same limits; situations the contract does not cover follow "Gaps found during implementation" below. A list of desired outcomes or “implementer should decide” is not an implementation contract. Specify only what the authorized fix needs; these dimensions are not a mandate to add subsystems, operational tooling, broad cleanup, or exhaustive test matrices. The owner decides whether adjacent work has value.
 
 Distinguish confirmed product decisions, the authored implementation design, unresolved questions, and shipped behavior. Never invent approval. Resolve substantive financial/product ambiguity in the governing design and issue before dependent implementation.
 
 **No open design-stage questions at implementation start (2026-09-10).** An issue is not ready for implementation while its Design or Contract constraints comment still contains an unresolved decision — this has repeatedly let an implementing LLM freelance or silently widen scope to fill the gap itself, rather than surfacing the ambiguity. Before implementation begins: get every substantive design decision (approach choices, failure-mode behavior, thresholds/policy values, data-model shape) explicitly resolved by the product owner and recorded in the relevant comment, editing it in place rather than appending a competing version. An issue may still note a deliberately deferred *future* decision (e.g. "escalate later if data warrants it") as long as the issue's own current scope has no dependency on that future decision's outcome — that is not the same as leaving today's implementation with a choice to make on its own.
+
+## Gaps found during implementation (mandatory, owner 2026-12-29)
+
+Replaces the earlier rule that an implementer stops at anything the Design does not state.
+
+1. **Environment, format or tooling problems**: solve them and report at the end. Never skip tests, loosen assertions or disable checks to get past them.
+2. **An implementation detail the acceptance items require but the contract omits** (for example, an error branch that can actually occur): follow the existing pattern in the same module and list it under `Filled gaps` in the PR body (`none` if empty). Do not add a table, config setting, dependency or component. If the module has no pattern to follow, treat it as case 3.
+3. **Anything that changes product behavior, data structure, a public interface, dependencies, permissions or cost, or a contradiction in the contract**: stop only that part, report all such points together, and finish the rest.
+
+Explicit prohibitions and stopping points still apply. Reviewers check every `Filled gaps` entry and look for unlisted additions.
 
 ## Scope discipline for issue authors and implementers (mandatory, 2026-10-13)
 
@@ -87,8 +86,8 @@ The #753/#754/#755 batch shipped and designed mechanisms the owner never selecte
 
 **When implementing (the reading LLM):**
 
-1. **Build only what the Design states.** Do not add mechanisms, defensive layers, cleanup paths, abstractions, configuration, documentation sections or "while I'm here" fixes. If something seems missing, report it instead of building it.
-2. **Stop and report rather than build** when a Design item cannot be traced to an owner decision, or when a materially simpler implementation satisfies the same Requirement. List all such items at once.
+1. **Build only what the Design states.** Do not add mechanisms, defensive layers, cleanup paths, abstractions, configuration, documentation sections or "while I'm here" fixes. If something seems missing, follow "Gaps found during implementation" above.
+2. **Report rather than build** when a Design item cannot be traced to an owner decision, or when a materially simpler implementation satisfies the same Requirement. List all such items at once.
 3. **One focused test per acceptance item.** Do not expand into test matrices or counterexample suites the Contract does not list. TDD red/green applies to new behavior only.
 4. **Prefer the smallest diff.** Leave untouched code untouched.
 5. **No exact-copy tests (2026-10-15, #779).** Do not write a test or assertion whose only failure trigger is a change in prose wording: catalog strings, email or notice copy, alert and digest bodies, documentation text. To check behavior that involves copy, reference the catalog key or copy-dict value. Exceptions: forbidden-vocabulary and compliance scans, public sample figures and their provenance (#741), Paddle's required reseller notice, and structural invariants such as key parity, placeholders and section counts.

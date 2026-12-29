@@ -13,6 +13,14 @@ tool-agnostic version every review mechanism must follow; the Codex skill
 may still exist as that tool's own invocation wrapper around it, but this
 file is the source of truth for the standard itself.
 
+## Testing budget
+
+Full context is about what is read. When the review prompt sets a testing budget or a
+delivery method (for example "write a report file, do not touch GitHub"), that takes
+precedence over steps 5 to 8. Without one, run only the test files the PR adds or
+changes, treat the gates reported in the PR body as author-reported, and add a probe
+only for a concrete risk that reading the code cannot settle.
+
 ## Procedure
 
 1. Verify the exact PR head SHA, reviewer identity (`blacktomb42` via this
