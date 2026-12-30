@@ -11,7 +11,16 @@ from sqlalchemy.orm import Session
 from app.core.timezones import ET, today_et
 
 _EV_CTE = """
-WITH ev AS (
+WITH scanner_ips AS (
+  SELECT client_ip AS ip
+  FROM api_audit_log
+  WHERE occurred_at >= :start AND occurred_at < :end
+    AND user_id IS NULL
+    AND NULLIF(client_ip, 'unknown') IS NOT NULL
+  GROUP BY client_ip
+  HAVING COUNT(DISTINCT endpoint) >= 10
+),
+ev AS (
   SELECT
     occurred_at AS at,
     id,
@@ -21,6 +30,7 @@ WITH ev AS (
     CASE
       WHEN detail->>'crawler' IS NOT NULL THEN 'Crawler'
       WHEN detail->>'source' = 'agent_signup' THEN 'Signup'
+      WHEN user_id IS NULL AND client_ip IN (SELECT ip FROM scanner_ips) THEN 'Scanner'
       ELSE 'Web'
     END AS ch,
     detail->>'path' AS path,
@@ -28,14 +38,18 @@ WITH ev AS (
     detail->>'crawler' AS crawler,
     detail->>'visitor_id' AS visitor,
     (user_id IS NOT NULL AND detail->>'source' IS DISTINCT FROM 'agent_signup') AS active,
-    COALESCE(
-      'c:' || (detail->>'crawler'),
-      'u:' || user_id::text,
-      'v:' || (detail->>'visitor_id'),
-      'a:Web'
-    ) AS k,
+    CASE
+      WHEN detail->>'crawler' IS NOT NULL THEN 'c:' || (detail->>'crawler')
+      WHEN user_id IS NOT NULL THEN 'u:' || user_id::text
+      WHEN detail->>'source' IS DISTINCT FROM 'agent_signup'
+        AND client_ip IN (SELECT ip FROM scanner_ips) THEN 'scanner'
+      ELSE COALESCE('v:' || (detail->>'visitor_id'), 'a:Web')
+    END AS k,
     CASE
       WHEN detail->>'crawler' IS NOT NULL THEN 'crawler:' || (detail->>'crawler')
+      WHEN user_id IS NULL
+        AND detail->>'source' IS DISTINCT FROM 'agent_signup'
+        AND client_ip IN (SELECT ip FROM scanner_ips) THEN 'scanner'
       WHEN user_id IS NULL THEN 'anonymous'
     END AS label
   FROM user_activity
@@ -50,14 +64,26 @@ WITH ev AS (
     user_id,
     NULLIF(client_ip, 'unknown'),
     'api_call',
-    'Agent',
+    CASE
+      WHEN user_id IS NULL AND NULLIF(client_ip, 'unknown') IN (SELECT ip FROM scanner_ips)
+        THEN 'Scanner'
+      ELSE 'Agent'
+    END,
     endpoint,
     NULL,
     NULL,
     NULL,
     (user_id IS NOT NULL AND status_code BETWEEN 200 AND 299),
-    COALESCE('u:' || user_id::text, 'a:Agent'),
-    CASE WHEN user_id IS NULL THEN 'anonymous' END
+    CASE
+      WHEN user_id IS NULL AND NULLIF(client_ip, 'unknown') IN (SELECT ip FROM scanner_ips)
+        THEN 'scanner'
+      ELSE COALESCE('u:' || user_id::text, 'a:Agent')
+    END,
+    CASE
+      WHEN user_id IS NULL AND NULLIF(client_ip, 'unknown') IN (SELECT ip FROM scanner_ips)
+        THEN 'scanner'
+      WHEN user_id IS NULL THEN 'anonymous'
+    END
   FROM api_audit_log
   WHERE occurred_at >= :start AND occurred_at < :end
 )
@@ -69,6 +95,7 @@ _SUMMARY_SQL = text(
 SELECT
   COUNT(DISTINCT ev.ip) FILTER (WHERE ev.ch <> 'Signup') AS distinct_ips_overall,
   COUNT(DISTINCT ev.ip) FILTER (WHERE ev.ch = 'Crawler') AS suspected_crawler_ips,
+  COUNT(DISTINCT ev.ip) FILTER (WHERE ev.ch = 'Scanner') AS suspected_scanner_ips,
   COUNT(DISTINCT ev.ip) FILTER (WHERE ev.ch = 'Web') AS likely_human_web_ips,
   COUNT(DISTINCT ev.ip) FILTER (
     WHERE ev.event = 'public_page' AND ev.ch = 'Web'
@@ -91,7 +118,8 @@ SELECT
   COUNT(*) FILTER (
     WHERE (ev.event = 'public_page' AND ev.ch = 'Web') OR ev.event = 'page_view'
   ) AS web_page_views,
-  COUNT(*) FILTER (WHERE ev.ch = 'Agent') AS agent_calls
+  COUNT(*) FILTER (WHERE ev.event = 'api_call' AND ev.user_id IS NOT NULL) AS agent_account_calls,
+  COUNT(*) FILTER (WHERE ev.event = 'api_call' AND ev.user_id IS NULL) AS anonymous_agent_calls
 FROM ev
 LEFT JOIN users u ON u.id = ev.user_id
 """
@@ -137,7 +165,7 @@ _DETAIL_SQL = text(
     ev.label,
     u.email,
     CASE
-      WHEN ev.ch = 'Agent' THEN 0
+      WHEN ev.ch IN ('Agent', 'Scanner') THEN 0
       WHEN ev.at - LAG(ev.at) OVER (
         PARTITION BY ev.k, ev.ip, ev.ch ORDER BY ev.at, ev.id
       ) >= INTERVAL '30 minutes' THEN 1
@@ -170,6 +198,7 @@ ORDER BY first_at ASC, ch ASC, k ASC, ip ASC NULLS LAST
 _METRIC_KEYS = (
     "distinct_ips_overall",
     "suspected_crawler_ips",
+    "suspected_scanner_ips",
     "likely_human_web_ips",
     "signed_out_ips",
     "signup_page_ips",
@@ -180,7 +209,8 @@ _METRIC_KEYS = (
     "web_active_accounts",
     "agent_active_accounts",
     "web_page_views",
-    "agent_calls",
+    "agent_account_calls",
+    "anonymous_agent_calls",
 )
 
 
@@ -268,11 +298,19 @@ def build_daily_activity_report(session: Session) -> tuple[str, str, str]:
         e, v = curr_s.get(src, (0, 0))
         pe, pv = prev_s.get(src, (0, 0))
         conv.append(f"- {src}: {v} / {e} ({_rate(v, e)}) [prev 24h: {pv} / {pe} ({_rate(pv, pe)})]")
-    detail = [
+    human_detail = [
         f"- {r['label'] if r['label'] is not None else mask_email(r['email'])} | "
         f"IP {mask_ip(r['ip'])} | {r['channel']} | first {_fmt_et(r['first_at'])} | "
         f"span {_span(int(r['span_s']))} | count {int(r['cnt'])}"
         for r in details
+        if r["channel"] in ("Web", "Agent")
+    ] or ["- none"]
+    bot_detail = [
+        f"- {r['label'] if r['label'] is not None else mask_email(r['email'])} | "
+        f"IP {mask_ip(r['ip'])} | {r['channel']} | first {_fmt_et(r['first_at'])} | "
+        f"span {_span(int(r['span_s']))} | count {int(r['cnt'])}"
+        for r in details
+        if r["channel"] in ("Crawler", "Scanner")
     ] or ["- none"]
 
     date_iso = anchor_et.date().isoformat()
@@ -283,9 +321,11 @@ def build_daily_activity_report(session: Session) -> tuple[str, str, str]:
         f"Previous 24h: {_fmt_et(ps)} to {_fmt_et(cs)}\n\n"
         "Summary:\n"
         + "\n".join(summary)
-        + "\n\nWeb Signup Conversion (visitor-linked, excluding crawlers & existing-account logins):\n"
+        + "\n\nWeb Signup Conversion (visitor-linked, excluding crawlers, scanners & existing-account logins):\n"
         + "\n".join(conv)
-        + "\n\nCurrent-Window Activity Detail:\n"
-        + "\n".join(detail)
+        + "\n\nLikely Human and Agent Activity (current 24h):\n"
+        + "\n".join(human_detail)
+        + "\n\nCrawlers and Scanners (current 24h):\n"
+        + "\n".join(bot_detail)
     )
     return date_iso, subject, body

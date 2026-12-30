@@ -239,3 +239,128 @@ def test_acceptance_04_and_05_splits_spans_dedup_and_masking(
     assert "8a2e" not in body
     assert "crawler:GPTBot" in body
     assert "anonymous | IP 198.51.*.5" in body
+
+
+def _split_detail(body: str) -> tuple[str, str]:
+    first_block, second_block = body.split("\n\n")[-2:]
+    return "\n".join(first_block.splitlines()[1:]), "\n".join(second_block.splitlines()[1:])
+
+
+def test_scanner_reclassified_and_merged_into_one_row(
+    db_session: Session, fixed_today: None
+) -> None:
+    ip = "198.51.100.77"
+    for i in range(10):
+        _aud(db_session, -300 + i, None, f"/agent/v1/probe-{i}", 401, ip)
+    _add(db_session, -280, "public_page", ip=ip, path="/", visitor_id="vid-scan-1")
+    _add(db_session, -250, "public_page", ip=ip, path="/signup", visitor_id="vid-scan-2")
+    db_session.commit()
+
+    body = build_daily_activity_report(db_session)[2]
+    first, second = _split_detail(body)
+    assert "- Suspected scanner IPs: 1 (prev 24h: 0, delta: +1)" in body
+    assert "- Likely human Web IPs: 0 (prev 24h: 0, delta: +0)" in body
+    assert "- Signed-out IPs: 0 (prev 24h: 0, delta: +0)" in body
+    assert "- Signup-page IPs: 0 (prev 24h: 0, delta: +0)" in body
+    assert "- Web page views: 0 (prev 24h: 0, delta: +0)" in body
+    assert "- Overall: 0 / 0 (N/A) [prev 24h: 0 / 0 (N/A)]" in body
+    assert "- Agent account calls: 0 (prev 24h: 0, delta: +0)" in body
+    assert "- Anonymous Agent calls: 10 (prev 24h: 0, delta: +10)" in body
+    assert "- Agent calls:" not in body
+    expected = (
+        "- scanner | IP 198.51.*.77 | Scanner | first 2026-12-30 03:00 ET | span 50m | count 12"
+    )
+    assert second.splitlines() == [expected]
+    assert "198.51.*.77" not in first
+
+
+def test_below_threshold_anonymous_agent_stays_human_and_agent(
+    db_session: Session, fixed_today: None
+) -> None:
+    ip = "198.51.100.78"
+    for i in range(9):
+        _aud(db_session, -300 + i, None, f"/agent/v1/probe-{i}", 401, ip)
+    for i in range(3):
+        _aud(db_session, -290 + i, None, "/agent/v1/probe-0", 401, ip)
+    _add(db_session, -280, "public_page", ip=ip, path="/", visitor_id="vid-agent-1")
+    db_session.commit()
+
+    body = build_daily_activity_report(db_session)[2]
+    first, second = _split_detail(body)
+    assert "- Suspected scanner IPs: 0 (prev 24h: 0, delta: +0)" in body
+    assert "- Likely human Web IPs: 1 (prev 24h: 0, delta: +1)" in body
+    assert "- Anonymous Agent calls: 12 (prev 24h: 0, delta: +12)" in body
+    assert "anonymous | IP 198.51.*.78 | Agent |" in first
+    assert "anonymous | IP 198.51.*.78 | Web |" in first
+    assert second.splitlines() == ["- none"]
+
+
+def test_signed_in_user_on_scanner_ip_stays_account_activity(
+    db_session: Session, fixed_today: None
+) -> None:
+    ip = "198.51.100.79"
+    u = _u(db_session, "acct@example.com", -7200)
+    for i in range(10):
+        _aud(db_session, -300 + i, None, f"/agent/v1/probe-{i}", 401, ip)
+    _add(db_session, -250, "page_view", u.id, ip=ip, path="/portfolio")
+    _aud(db_session, -245, u.id, "/agent/v1/account", 200, ip)
+    db_session.commit()
+
+    body = build_daily_activity_report(db_session)[2]
+    first, second = _split_detail(body)
+    assert "- Suspected scanner IPs: 1 (prev 24h: 0, delta: +1)" in body
+    assert "- Agent account calls: 1 (prev 24h: 0, delta: +1)" in body
+    assert "- Anonymous Agent calls: 10 (prev 24h: 0, delta: +10)" in body
+    assert (
+        "- acct@example.com | IP 198.51.*.79 | Web | first 2026-12-30 03:50 ET | span 0m | count 1"
+        in first
+    )
+    assert (
+        "- acct@example.com | IP 198.51.*.79 | Agent | first 2026-12-30 03:55 ET | span 0m | count 1"
+        in first
+    )
+    assert (
+        second.strip()
+        == "- scanner | IP 198.51.*.79 | Scanner | first 2026-12-30 03:00 ET | span 9m | count 10"
+    )
+
+
+def test_scanner_rule_runs_separately_per_window(db_session: Session, fixed_today: None) -> None:
+    ip = "198.51.100.80"
+    for i in range(10):
+        _aud(db_session, -1800 + i, None, f"/agent/v1/probe-{i}", 401, ip)
+    _add(db_session, -120, "public_page", ip=ip, path="/", visitor_id="vid-next-day")
+    db_session.commit()
+
+    body = build_daily_activity_report(db_session)[2]
+    first, second = _split_detail(body)
+    assert "- Suspected scanner IPs: 0 (prev 24h: 1, delta: -1)" in body
+    assert "- Likely human Web IPs: 1 (prev 24h: 0, delta: +1)" in body
+    assert "anonymous | IP 198.51.*.80 | Web |" in first
+    assert second.splitlines() == ["- none"]
+
+
+def test_declared_crawler_in_second_section_and_empty_shows_none(
+    db_session: Session, fixed_today: None
+) -> None:
+    _add(db_session, -200, "public_page", ip="66.249.66.9", path="/", crawler="Googlebot")
+    db_session.commit()
+
+    body = build_daily_activity_report(db_session)[2]
+    first, second = _split_detail(body)
+    assert (
+        second.strip()
+        == "- crawler:Googlebot | IP 66.249.*.9 | Crawler | first 2026-12-30 04:40 ET | span 0m | count 1"
+    )
+    assert "crawler:Googlebot" not in first
+    assert first == "- none"
+
+
+def test_empty_second_section_prints_none(db_session: Session, fixed_today: None) -> None:
+    _add(db_session, -200, "public_page", ip=None, path="/", visitor_id="vid-null-ip")
+    db_session.commit()
+
+    body = build_daily_activity_report(db_session)[2]
+    first, second = _split_detail(body)
+    assert "anonymous | IP unknown | Web |" in first
+    assert second.splitlines() == ["- none"]
