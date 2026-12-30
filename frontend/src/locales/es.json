@@ -452,6 +452,7 @@
     "reportCurrencyError": "No se pudo actualizar la moneda de sus informes. Inténtelo de nuevo.",
     "emailSectionsLabel": "Secciones del resumen por correo",
     "emailSections": {
+      "key_changes": "Cambios clave",
       "portfolio": "Resumen de la cartera",
       "macro": "Eventos macroeconómicos",
       "calendar": "Calendario próximo",
@@ -906,6 +907,10 @@
       "tag": "Datos reales de mercado, posiciones ficticias",
       "badge": "Ejemplo con datos reales de mercado del 2026-07-31 y posiciones ficticias",
       "footnote": "La frecuencia de los resúmenes depende de su plan.",
+      "keyChangesTitle": "Cambios clave",
+      "keyChangesItem": "Microsoft publicó sus resultados del Q4 fiscal tras el cierre del 07-29: ingresos de $90.01B, con Azure y otros servicios en la nube un 43% más interanual.",
+      "keyChangesNamed": "Posiciones citadas: Microsoft (MSFT) 8.3%",
+      "keyChangesWatch": "A observar: si el crecimiento de la nube sigue el ritmo del gasto en capacidad, que fue de $35.8B en el trimestre frente a $17.1B un año antes.",
       "snapshotTitle": "Instantánea de cartera",
       "totalLine": "Valor total: $968,326 (fecha de cambio: 2026-07-31)",
       "holdingsColumns": [

@@ -452,6 +452,7 @@
     "reportCurrencyError": "无法更新报告货币，请重试。",
     "emailSectionsLabel": "简报邮件包含的板块",
     "emailSections": {
+      "key_changes": "重点变化",
       "portfolio": "投资组合快照",
       "macro": "宏观事件",
       "calendar": "前瞻日历",
@@ -906,6 +907,10 @@
       "tag": "真实行情，虚构持仓",
       "badge": "基于 2026-07-31 真实行情重建的示例，持仓为虚构",
       "footnote": "简报频率取决于您的套餐。",
+      "keyChangesTitle": "重点变化",
+      "keyChangesItem": "微软在 07-29 收盘后公布财年第四季度业绩：营收 $90.01B，Azure 及其他云服务同比增长 43%。",
+      "keyChangesNamed": "涉及持仓：微软 (MSFT) 8.3%",
+      "keyChangesWatch": "关注：云业务增长能否跟上产能投入；本季度投入为 $35.8B，一年前同期为 $17.1B。",
       "snapshotTitle": "投资组合快照",
       "totalLine": "总价值：968,326 美元（外汇日期：2026-07-31）",
       "holdingsColumns": [
