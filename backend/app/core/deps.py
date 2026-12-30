@@ -132,12 +132,8 @@ def current_principal(request: Request, session: Session = Depends(get_session))
             )
             if inserted_id is not None:
                 user.last_login_at = now
-                visitor_id = user_activity.extract_visitor_id(request)
-                login_detail: dict[str, object] | None = (
-                    {"visitor_id": visitor_id} if visitor_id is not None else None
-                )
                 user_activity.record(
-                    session, user.id, "login", detail=login_detail, request=request
+                    session, user.id, "login", user_activity.visitor_detail(request), request
                 )
             session.commit()
         except Exception:

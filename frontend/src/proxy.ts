@@ -5,10 +5,7 @@ import {
   VISITOR_COOKIE_MAX_AGE_SECONDS,
   VISITOR_COOKIE_NAME,
   VISITOR_ID_HEADER,
-  classifyCrawler,
-  classifyReferrer,
-  isTrackablePublicNavigation,
-  isValidVisitorId,
+  trackPublicNavigation,
 } from "@/lib/public-activity";
 import { PROTECTED_PATH_PREFIXES, ROUTE_LOCALE_HEADER, isSeoPath, splitLocalePrefix } from "@/lib/seo";
 
@@ -65,12 +62,9 @@ function stripTrailingSlash(pathname: string): string {
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   request.headers.delete(ROUTE_LOCALE_HEADER);
   request.headers.delete(VISITOR_ID_HEADER);
+  const cookieVid = request.cookies.get(VISITOR_COOKIE_NAME)?.value;
+  if (cookieVid) request.headers.set(VISITOR_ID_HEADER, cookieVid);
   const pathname = stripTrailingSlash(request.nextUrl.pathname);
-
-  // Never expose backend /internal/* routes through the /api/* rewrite.
-  if (pathname === "/api/internal" || pathname.startsWith("/api/internal/")) {
-    return new NextResponse(null, { status: 404 });
-  }
 
   let response = NextResponse.next({ request });
   const { url, anonKey } = supabasePublicEnv();
@@ -118,7 +112,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // Finish URL-derived mutations after session refresh and before construction.
   const headers = new Headers(request.headers);
   headers.delete(ROUTE_LOCALE_HEADER);
-  headers.delete(VISITOR_ID_HEADER);
   const { locale: routeLocale, path } = splitLocalePrefix(pathname);
   if (routeLocale) headers.set(ROUTE_LOCALE_HEADER, routeLocale);
   else if (isSeoPath(path)) headers.set(ROUTE_LOCALE_HEADER, "en");
@@ -127,37 +120,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   refreshedCookies.forEach((cookie) => response.cookies.set(cookie));
   Object.entries(refreshHeaders).forEach(([key, value]) => response.headers.set(key, value));
 
-  let newVisitorId: string | null = null;
-  if (!user && (routeLocale || !isProtectedPath(pathname)) && isTrackablePublicNavigation(request.method, pathname, request.headers)) {
-    const ua = request.headers.get("user-agent") ?? "";
-    const isCrawler = classifyCrawler(ua) !== null;
-    let visitorId: string | null = null;
-    if (!isCrawler) {
-      const existing = request.cookies.get(VISITOR_COOKIE_NAME)?.value;
-      if (isValidVisitorId(existing)) {
-        visitorId = existing;
-      } else {
-        visitorId = crypto.randomUUID();
-        newVisitorId = visitorId;
-      }
-    }
-    const source = classifyReferrer(request.headers.get("referer"), request.nextUrl.hostname);
-    const forwardHeaders: Record<string, string> = { "Content-Type": "application/json" };
-    const xff = request.headers.get("x-forwarded-for");
-    const realIp = request.headers.get("x-real-ip");
-    if (xff) forwardHeaders["X-Forwarded-For"] = xff;
-    if (realIp) forwardHeaders["X-Real-IP"] = realIp;
-    if (ua) forwardHeaders["User-Agent"] = ua;
-    if (typeof fetch === "function") {
-      void fetch(`${BACKEND_URL}/internal/activity/public-page`, {
-        method: "POST",
-        headers: forwardHeaders,
-        body: JSON.stringify({ path, source, visitor_id: visitorId }),
-        cache: "no-store",
-      }).catch(() => undefined);
-    }
-  }
-
+  const newVisitorId =
+    !user && (routeLocale || !isProtectedPath(pathname))
+      ? trackPublicNavigation(request, pathname, path, BACKEND_URL)
+      : null;
   const applyVisitorCookie = (res: NextResponse) => {
     if (newVisitorId) {
       res.cookies.set(VISITOR_COOKIE_NAME, newVisitorId, {
@@ -183,8 +149,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   if (!user && isProtectedPath(pathname)) {
+    const nextUrl = request.nextUrl.clone();
+    nextUrl.searchParams.delete("_rsc");
+    const next = `${nextUrl.pathname}${nextUrl.search}`;
     const url = request.nextUrl.clone();
-    const next = `${request.nextUrl.pathname}${request.nextUrl.search}`;
     url.pathname = "/login";
     url.search = "";
     url.searchParams.set("next", next);
@@ -196,14 +164,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       data: { session },
     } = await supabase.auth.getSession();
     if (session) {
-      const apiHeaders = new Headers(request.headers);
-      apiHeaders.delete(VISITOR_ID_HEADER);
-      apiHeaders.set("authorization", `Bearer ${session.access_token}`);
-      const existingVid = request.cookies.get(VISITOR_COOKIE_NAME)?.value;
-      if (isValidVisitorId(existingVid)) {
-        apiHeaders.set(VISITOR_ID_HEADER, existingVid);
-      }
-      const authedResponse = NextResponse.next({ request: { headers: apiHeaders } });
+      const headers = new Headers(request.headers);
+      headers.set("authorization", `Bearer ${session.access_token}`);
+      const authedResponse = NextResponse.next({ request: { headers } });
       // Constructing a fresh NextResponse here (required to carry the
       // mutated request headers upstream) would otherwise silently drop
       // anything the getUser() refresh above already queued on `response`

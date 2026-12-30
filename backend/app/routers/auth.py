@@ -239,12 +239,6 @@ def signup(
         raise HTTPException(status_code=400, detail="invalid captcha")
     rate_limit_signup(request)
     email = req.email.strip().lower()
-    visitor_id = user_activity.extract_visitor_id(request)
-
-    def _record_web_signup(new_user: User) -> None:
-        detail: dict[str, object] = {"visitor_id": visitor_id} if visitor_id is not None else {}
-        user_activity.record(session, new_user.id, "web_signup", detail, request)
-
     user = create_account(
         session,
         email=email,
@@ -252,7 +246,9 @@ def signup(
         locale=req.locale or "en",
         invite_token=req.invite_token,
         password_set=True,
-        after_flush=_record_web_signup,
+        after_flush=lambda u: user_activity.record(
+            session, u.id, "web_signup", user_activity.visitor_detail(request), request
+        ),
     )
     enqueue_account_verification(user.id)
     return SignupResponse(id=user.id, email=user.email)

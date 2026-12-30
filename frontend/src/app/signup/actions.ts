@@ -3,7 +3,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { extractVisitorIdFromCookieHeader } from "@/lib/public-activity";
 import { createClient } from "@/lib/supabase/server";
 import { catalogs, DEFAULT_LOCALE, isLocale, type Locale } from "@/locales";
 
@@ -37,7 +36,7 @@ async function signupBackendHeaders(): Promise<Record<string, string>> {
   const xff = incoming.get("x-forwarded-for");
   const realIp = incoming.get("x-real-ip");
   const ua = incoming.get("user-agent");
-  const vid = extractVisitorIdFromCookieHeader(incoming.get("cookie"));
+  const vid = incoming.get("x-portfonia-visitor-id");
   if (xff) {
     out["X-Forwarded-For"] = xff;
   }

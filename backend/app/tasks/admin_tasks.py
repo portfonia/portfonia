@@ -69,3 +69,19 @@ def check_leveraged_tickers_task(tickers: list[str]) -> None:
     from app.services.ticker_leverage import detect_leveraged
 
     alert_detected_products(detect_leveraged(tickers))
+
+
+@celery_app.task(name="app.tasks.admin_tasks.send_daily_activity_digest")  # type: ignore[untyped-decorator]
+def send_daily_activity_digest() -> str:
+    from app.core.database import SessionLocal
+    from app.services.activity_digest import build_daily_activity_report
+
+    with SessionLocal() as session:
+        date_iso, subject, body = build_daily_activity_report(session)
+    send_ops_alert(
+        subject,
+        body,
+        idempotency_key=f"daily-activity-digest:{date_iso}",
+        severity="INFO",
+    )
+    return "sent"

@@ -1,151 +1,88 @@
-import { splitLocalePrefix } from "@/lib/seo";
+import type { NextRequest } from "next/server";
+import { SITE_URL, isSeoPath, splitLocalePrefix } from "@/lib/seo";
 
 export const VISITOR_COOKIE_NAME = "pf_vid";
 export const VISITOR_COOKIE_MAX_AGE_SECONDS = 86_400;
 export const VISITOR_ID_HEADER = "x-portfonia-visitor-id";
-export const MONITOR_MARKER = "PortfoniaSEOMonitor";
 
-const VISITOR_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
-
-// Matches tools/seo_monitor/seo_monitor/access_log.py verbatim.
-const CRAWLER_TOKENS = [
-  "OAI-SearchBot",
-  "ChatGPT-User",
-  "GPTBot",
-  "Claude-SearchBot",
-  "Claude-User",
-  "ClaudeBot",
-  "Perplexity-User",
-  "PerplexityBot",
-  "Googlebot",
-  "bingbot",
-  "Applebot",
-  "CCBot",
-  "Bytespider",
-  "meta-externalagent",
-  "Amazonbot",
-] as const;
-
+const SITE_HOST = new URL(SITE_URL).hostname.toLowerCase();
+const PUBLIC_NON_SEO = new Set([
+  "/jade", "/login", "/signup", "/forgot-password",
+  "/reset-password", "/verify-email", "/unsubscribe", "/agent/revoke",
+]);
+const CRAWLERS = [
+  "OAI-SearchBot", "ChatGPT-User", "GPTBot", "Claude-SearchBot", "Claude-User",
+  "ClaudeBot", "Perplexity-User", "PerplexityBot", "Googlebot", "bingbot",
+  "Applebot", "CCBot", "Bytespider", "meta-externalagent", "Amazonbot",
+];
+const GENERIC_BOTS = ["bot", "crawler", "spider", "headless", "curl", "python", "go-http-client"];
 const REFERRERS: ReadonlyArray<readonly [string, string]> = [
-  ["chatgpt.com", "ChatGPT"],
-  ["chat.openai.com", "ChatGPT"],
-  ["perplexity.ai", "Perplexity"],
-  ["claude.ai", "Claude"],
-  ["gemini.google.com", "Gemini"],
-  ["copilot.microsoft.com", "Copilot"],
-  ["bing.com", "Bing"],
-  ["duckduckgo.com", "DuckDuckGo"],
-  ["github.com", "GitHub"],
+  ["chatgpt.com", "ChatGPT"], ["chat.openai.com", "ChatGPT"], ["perplexity.ai", "Perplexity"],
+  ["claude.ai", "Claude"], ["gemini.google.com", "Gemini"], ["copilot.microsoft.com", "Copilot"],
+  ["bing.com", "Bing"], ["duckduckgo.com", "DuckDuckGo"], ["github.com", "GitHub"],
 ];
 
-const STATIC_SUFFIXES = [
-  ".js",
-  ".css",
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".gif",
-  ".svg",
-  ".ico",
-  ".webp",
-  ".woff",
-  ".woff2",
-  ".map",
-  ".json",
-  ".xml",
-] as const;
-
-export function isValidVisitorId(value: string | null | undefined): value is string {
-  return typeof value === "string" && VISITOR_ID_RE.test(value.trim());
-}
-
-export function extractVisitorIdFromCookieHeader(cookieHeader: string | null): string | null {
-  if (!cookieHeader) return null;
-  for (const part of cookieHeader.split(";")) {
-    const eqIdx = part.indexOf("=");
-    if (eqIdx < 0) continue;
-    const name = part.slice(0, eqIdx).trim();
-    if (name !== VISITOR_COOKIE_NAME) continue;
-    const raw = part.slice(eqIdx + 1).trim();
-    return isValidVisitorId(raw) ? raw : null;
+function classifyCrawler(ua: string): string | null {
+  if (!ua.trim()) return "Other bot";
+  const low = ua.toLowerCase();
+  for (const token of CRAWLERS) {
+    if (low.includes(token.toLowerCase())) return token;
   }
-  return null;
+  return GENERIC_BOTS.some((token) => low.includes(token)) ? "Other bot" : null;
 }
 
-export function classifyCrawler(userAgent: string | null | undefined): string | null {
-  if (!userAgent) return null;
-  const lowered = userAgent.toLowerCase();
-  for (const token of CRAWLER_TOKENS) {
-    if (lowered.includes(token.toLowerCase())) {
-      return token;
-    }
-  }
-  return null;
-}
-
-export function classifyReferrer(referer: string | null | undefined, ownHost: string): string | null {
+function classifyReferrer(referer: string | null): string | null {
   if (!referer) return null;
-  let host: string;
+  let host = "";
   try {
     host = new URL(referer).hostname.toLowerCase();
   } catch {
     return null;
   }
-  const normalizedOwn = ownHost.toLowerCase();
-  if (!host || host === normalizedOwn || host.endsWith(`.${normalizedOwn}`)) {
+  if (!host || host === SITE_HOST || host.endsWith(`.${SITE_HOST}`)) return null;
+  for (const [suffix, name] of REFERRERS) {
+    if (host === suffix || host.endsWith(`.${suffix}`)) return name;
+  }
+  return host.split(".").includes("google") ? "Google" : "Other";
+}
+
+export function trackPublicNavigation(
+  request: NextRequest,
+  pathname: string,
+  path: string,
+  backendUrl: string,
+): string | null {
+  const { locale } = splitLocalePrefix(pathname);
+  const isPublic = locale ? isSeoPath(path) : isSeoPath(path) || PUBLIC_NON_SEO.has(path);
+  const h = request.headers;
+  const ua = h.get("user-agent") ?? "";
+  if (
+    request.method !== "GET" ||
+    !isPublic ||
+    h.has("next-router-prefetch") ||
+    (h.get("sec-purpose") ?? "").toLowerCase().includes("prefetch") ||
+    ua.includes("PortfoniaSEOMonitor")
+  ) {
     return null;
   }
-  for (const [suffix, name] of REFERRERS) {
-    if (host === suffix || host.endsWith(`.${suffix}`)) {
-      return name;
-    }
-  }
-  if (host.split(".").includes("google")) {
-    return "Google";
-  }
-  return "Other";
-}
-
-export function normalizePublicPath(pathname: string): string {
-  const stripped = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-  return splitLocalePrefix(stripped).path;
-}
-
-export function isTrackablePublicNavigation(
-  method: string,
-  pathname: string,
-  headers: Headers,
-): boolean {
-  if (method !== "GET") return false;
-  if (
-    pathname === "/api" ||
-    pathname.startsWith("/api/") ||
-    pathname.startsWith("/_next/") ||
-    pathname === "/og" ||
-    pathname.startsWith("/og/") ||
-    pathname === "/robots.txt"
-  ) {
-    return false;
-  }
-  const loweredPath = pathname.toLowerCase();
-  if (STATIC_SUFFIXES.some((suffix) => loweredPath.endsWith(suffix))) {
-    return false;
-  }
-  const purpose = (headers.get("purpose") ?? "").toLowerCase();
-  const secPurpose = (headers.get("sec-purpose") ?? "").toLowerCase();
-  if (
-    purpose.includes("prefetch") ||
-    secPurpose.includes("prefetch") ||
-    headers.get("next-router-prefetch") === "1" ||
-    headers.has("next-router-segment-prefetch") ||
-    headers.get("x-middleware-prefetch") === "1" ||
-    headers.has("next-action")
-  ) {
-    return false;
-  }
-  const ua = headers.get("user-agent") ?? "";
-  if (ua.includes(MONITOR_MARKER)) {
-    return false;
-  }
-  return true;
+  const crawler = classifyCrawler(ua);
+  const existing = request.cookies.get(VISITOR_COOKIE_NAME)?.value;
+  const newCookieId = crawler === null && !existing ? crypto.randomUUID() : null;
+  const visitorId = crawler === null ? (existing ?? newCookieId) : null;
+  const fwd: Record<string, string> = {
+    "Content-Type": "application/json",
+    "User-Agent": ua.trim() ? ua : "",
+  };
+  const xff = h.get("x-forwarded-for");
+  const realIp = h.get("x-real-ip");
+  if (xff) fwd["X-Forwarded-For"] = xff;
+  if (realIp) fwd["X-Real-IP"] = realIp;
+  if (visitorId) fwd[VISITOR_ID_HEADER] = visitorId;
+  void fetch(`${backendUrl}/internal/activity/public-page`, {
+    method: "POST",
+    headers: fwd,
+    cache: "no-store",
+    body: JSON.stringify({ path, source: classifyReferrer(h.get("referer")), crawler }),
+  }).catch(() => undefined);
+  return newCookieId;
 }

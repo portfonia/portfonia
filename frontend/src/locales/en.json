@@ -1518,7 +1518,7 @@
         {
           "heading": "6. Data Retention",
           "body": [
-            "We retain your account and holdings data for as long as your account is active. Some operational records (for example, upload-job metadata) are automatically purged after a short retention window. You may request deletion of your account at any time (see \"Your Rights\" below). Application activity records (including signed-out public-page visit records and account activity records) are deleted after 90 days.",
+            "We retain your account and holdings data for as long as your account is active. Some operational records (for example, upload-job metadata) are automatically purged after a short retention window. You may request deletion of your account at any time (see \"Your Rights\" below). Account activity records are deleted after 90 days.",
             "When your account is deleted, your holdings, report preferences, reports, API tokens, waitlist entry and other personal data are removed. Credit and transaction records are kept for accounting and tax purposes, no longer linked to your email address except for a one-way fingerprint of it, used only to prevent the sign-up credit from being granted twice."
           ]
         },
@@ -1570,7 +1570,7 @@
     },
     "pricing": {
       "title": "Pricing",
-      "lastUpdated": "Last updated: 2026-12-30",
+      "lastUpdated": "Last updated: 2026-12-29",
       "intro": "Portfonia is a software tool. You choose a briefing plan and pay for it with prepaid service credits.",
       "sections": [
         {

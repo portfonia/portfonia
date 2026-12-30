@@ -63,10 +63,20 @@ def test_01_login_session(db_session: Session, monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr("app.core.deps.is_idle", lambda *a, **k: False)
     monkeypatch.setattr("app.core.deps.session_lifetime_expired", lambda *a, **k: False)
     monkeypatch.setattr("app.core.deps.touch_activity", lambda *a, **k: None)
-    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer valid")]})
+    request = Request(
+        {
+            "type": "http",
+            "headers": [
+                (b"authorization", b"Bearer valid"),
+                (b"x-portfonia-visitor-id", b"11111111-2222-3333-4444-555555555555"),
+            ],
+        }
+    )
     current_principal(request, db_session)
     current_principal(request, db_session)
-    assert len(activity(db_session, "login")) == 1
+    logins = activity(db_session, "login")
+    assert len(logins) == 1
+    assert logins[0].detail == {"visitor_id": "11111111-2222-3333-4444-555555555555"}
     assert user.last_login_at is not None
     claims.session_id = "session-two"
     current_principal(request, db_session)

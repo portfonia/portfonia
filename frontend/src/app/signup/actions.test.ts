@@ -110,6 +110,8 @@ describe("signup action", () => {
   it("forwards Caddy's X-Forwarded-For and X-Real-IP on the backend signup fetch", async () => {
     headerStore.set("x-forwarded-for", "203.0.113.50, 10.0.0.2");
     headerStore.set("x-real-ip", "203.0.113.50");
+    headerStore.set("user-agent", "Mozilla/5.0 Chrome/130");
+    headerStore.set("x-portfonia-visitor-id", "11111111-2222-3333-4444-555555555555");
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ id: "u1", email: "a@b.com" }), { status: 201 }),
     );
@@ -130,6 +132,8 @@ describe("signup action", () => {
     const headers = new Headers(init.headers);
     expect(headers.get("x-forwarded-for")).toBe("203.0.113.50, 10.0.0.2");
     expect(headers.get("x-real-ip")).toBe("203.0.113.50");
+    expect(headers.get("user-agent")).toBe("Mozilla/5.0 Chrome/130");
+    expect(headers.get("x-portfonia-visitor-id")).toBe("11111111-2222-3333-4444-555555555555");
   });
 
   it("omits forwarded-client headers when Caddy did not set them", async () => {
@@ -293,36 +297,6 @@ describe("signup action", () => {
     );
 
     expect(redirect).toHaveBeenCalledWith("/login");
-  });
-
-  it("forwards browser User-Agent and pf_vid cookie as X-Portfonia-Visitor-Id on signup (#973)", async () => {
-    const vid = "11111111-2222-3333-4444-555555555555";
-    headerStore.set("x-forwarded-for", "203.0.113.50");
-    headerStore.set("user-agent", "Mozilla/5.0 Chrome/130");
-    headerStore.set("cookie", `pf_vid=${vid}`);
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ id: "u1", email: "a@b.com" }), { status: 201 }),
-    );
-    global.fetch = fetchMock;
-    signInWithPassword.mockResolvedValue({ error: null });
-
-    await signup(
-      undefined,
-      formData({
-        email: "a@b.com",
-        password: "correcthorse",
-        tos_accepted: "on",
-      }),
-    );
-
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(init.headers).toEqual(
-      expect.objectContaining({
-        "X-Forwarded-For": "203.0.113.50",
-        "User-Agent": "Mozilla/5.0 Chrome/130",
-        "X-Portfonia-Visitor-Id": vid,
-      }),
-    );
   });
 });
 

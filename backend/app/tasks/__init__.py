@@ -32,7 +32,6 @@ celery_app = Celery(
         "app.tasks.report_delivery_tasks",
         "app.tasks.invitation_letter_tasks",
         "app.tasks.waitlist_tasks",
-        "app.tasks.activity_digest_tasks",
         "app.tasks.notification_tasks",
         "app.tasks.operational_events_tasks",
         "app.tasks.host_metrics_tasks",
@@ -357,7 +356,7 @@ _beat_schedule: dict[str, dict[str, Any]] = {
     },
     # Daily visitor activity and Web signup conversion email (issue #973).
     "daily-activity-digest": {
-        "task": "app.tasks.activity_digest_tasks.send_daily_activity_digest",
+        "task": "app.tasks.admin_tasks.send_daily_activity_digest",
         "schedule": crontab(hour=8, minute=0),
     },
 }
