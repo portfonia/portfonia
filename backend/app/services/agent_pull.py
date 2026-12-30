@@ -81,7 +81,7 @@ def _parse_sections(sections: str | None) -> set[ReportSectionKey] | None:
 def _section_data(
     key: ReportSectionKey, inputs: dict[str, Any] | None
 ) -> AgentReportSectionData | None:
-    if inputs is None or key in ("macro", "holdings"):
+    if inputs is None or key in ("key_changes", "macro", "holdings"):
         return None
     ps: dict[str, Any] = inputs.get("portfolio_summary") or {}
     if key == "portfolio":

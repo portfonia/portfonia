@@ -60,7 +60,7 @@ class AgentReportsOut(BaseModel):
     items: list[AgentReportOut]
 
 
-ReportSectionKey = Literal["portfolio", "macro", "calendar", "holdings", "exposure"]
+ReportSectionKey = Literal["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"]
 
 
 class AgentReportPortfolioHoldingOut(BaseModel):

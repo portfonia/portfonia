@@ -506,7 +506,8 @@ def test_acceptance_04_06_provider_leads_persist_without_metadata(db_session: Se
         cap.collect_instrument_news(
             db_session, UniverseEntry("0700.HK", "0700.HK", "HK"), NOW, load_cleaning_config()
         )
-    assert classifier.call_count == 1
+    # One call for US articles + one assessment-only call for the HK announcement (#970).
+    assert classifier.call_count == 2
     assert [x.url_kind for x in result.leads] == ["finnhub_redirect", "direct"]
     stored = db_session.scalars(select(News)).all()
     assert len(stored) == 3 and len(db_session.scalars(select(NewsInstrument)).all()) == 3
