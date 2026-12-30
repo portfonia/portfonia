@@ -409,3 +409,4 @@ are not repriced.
 
 - #877 (2026-11-12): Agent snapshots, macro headlines and holdings admit every active plan; Agent subscription reuses Profile charges and daily lock.
 - #920 (2026-12-23): Agent current-holdings routes no longer require an active subscription; unsubscribed users keep the 30-row cap.
+- #970 PR 2 (2026-12-30): Added `users.news_flash_enabled` (boolean, not null, default `false`, migration `k97000000002`), exposed on `GET /me` and updated via `PATCH /me/news-flash` (`{"enabled": bool}` -> `{"news_flash_enabled": bool}`, recording a `settings` activity). Enabling requires active Jade (`403 subscription_required` otherwise); disabling is always allowed. The saved flag survives plan changes, while delivery requires active Jade.
