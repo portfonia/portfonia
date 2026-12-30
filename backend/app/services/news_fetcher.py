@@ -18,7 +18,7 @@ import hashlib
 import logging
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -84,6 +84,7 @@ class NewsItem:
     source: str  # e.g. "NYT"
     published_at: datetime  # UTC, timezone-aware
     summary: str | None  # plain text, capped at _SUMMARY_MAX_LEN chars
+    assessment: dict[str, Any] | None = field(default=None, compare=False, hash=False)
 
 
 # ---------------------------------------------------------------------------

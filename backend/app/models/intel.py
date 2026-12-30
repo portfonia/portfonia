@@ -47,6 +47,7 @@ class NewsInstrument(Base):
     # headline kept through the relation table (#681).
     relation: Mapped[str | None] = mapped_column(Text)
     related_to: Mapped[str | None] = mapped_column(Text)
+    assessment: Mapped[dict[str, object] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class InstrumentProfile(Base):
@@ -70,7 +71,7 @@ class IntelSlotRun(Base):
     __tablename__ = "intel_slot_runs"
     __table_args__ = (
         UniqueConstraint("slot", "run_date", name="uq_intel_slot_key"),
-        CheckConstraint("slot IN ('pre_open','post_close')", name="slot"),
+        CheckConstraint("slot IN ('pre_open','midday','post_close','evening')", name="slot"),
         CheckConstraint("status IN ('running','ok','partial','failed')", name="status"),
     )
     id: Mapped[uuid.UUID] = mapped_column(

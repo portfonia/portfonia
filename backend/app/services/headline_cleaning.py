@@ -115,7 +115,148 @@ def block_reason(
     return None
 
 
-SYSTEM_PROMPT = 'You classify financial news headlines for one company each. For every item return one label:\nkeep = the item reports a concrete development about THIS company (earnings, deals, products, guidance, legal/regulatory, management, analyst actions, notable price moves with a stated cause);\nmention = the company is only mentioned in passing or is one of many in a broad market piece;\npromo = stock-pick, buy/sell, comparison, prediction or listicle content; institutional holding-change notices (a fund bought, sold or changed its stake); routine price-move recaps with no stated company-specific cause;\nunrelated = not about this company.\nOutput ONLY JSON: {"labels": [{"id": int, "label": "keep|mention|promo|unrelated"}]}'
+_ASSESSMENT_INSTRUCTIONS = """
+For `keep` items only, also judge long-term impact for THIS company and add:
+- "impact": "routine" | "material" | "structural"
+  - structural: a reported development that can plausibly change this company's value beyond the next few quarters, for better or worse, through its earning power, competitive position, or financial or legal standing. Judge by meaning. The kinds below are labels, not a checklist. It need not be final: passed legislation, a formal regulatory step, an announced deal, or a report with concrete terms and a named or described source qualifies.
+  - material: a concrete new fact that matters for the coming quarters or for an open question, for example quarterly results or a change to near-term guidance.
+  - routine: everything else.
+  - Never structural: opinion and commentary, price targets and stock ratings, share-price moves, insider sales, ordinary product updates, and rumors without concrete terms.
+- For "structural" only, also include:
+  - "kind": one of "access" (market, export route or supply source opened, restricted or closed), "legal" (license, approval, ruling, charge, large recall, formal investigation), "contract" (major customer, supplier or partner won, lost or repriced), "control" (merger, acquisition, divestiture, ownership change, departure of a founder or chief executive), "strategy" (entry into or exit from a business, large shift in capacity or capital allocation), "competition" (technology or product shift that changes competitive position), "finance" (credit rating change, large financing or dilution, insolvency, delisting), "outlook" (multi-year change in demand, pricing, margins or company targets), "other" (any other development meeting the definition).
+  - "evidence": verbatim span of the supplied title or summary.
+  - "fact_en": one neutral sentence in English restating the evidence and nothing else, keeping the certainty of the source (proposed, reported, announced or in force).
+  - "fact_zh": one neutral sentence in Simplified Chinese restating the evidence and nothing else, keeping the certainty of the source."""
+
+SYSTEM_PROMPT = (
+    "You classify financial news headlines for one company each. For every item return one label:\n"
+    "keep = the item reports a concrete development about THIS company (earnings, deals, products, guidance, legal/regulatory, management, analyst actions, notable price moves with a stated cause);\n"
+    "mention = the company is only mentioned in passing or is one of many in a broad market piece;\n"
+    "promo = stock-pick, buy/sell, comparison, prediction or listicle content; institutional holding-change notices (a fund bought, sold or changed its stake); routine price-move recaps with no stated company-specific cause;\n"
+    "unrelated = not about this company."
+    + _ASSESSMENT_INSTRUCTIONS
+    + '\nOutput ONLY JSON: {"labels": [{"id": int, "label": "keep|mention|promo|unrelated", "impact": "routine|material|structural", "kind": "...", "evidence": "...", "fact_en": "...", "fact_zh": "..."}]}'
+)
+
+VALID_IMPACTS = frozenset({"routine", "material", "structural"})
+STRUCTURAL_KINDS = frozenset(
+    {
+        "access",
+        "legal",
+        "contract",
+        "control",
+        "strategy",
+        "competition",
+        "finance",
+        "outlook",
+        "other",
+    }
+)
+IMPACT_RANK: dict[str | None, int] = {
+    "structural": 0,
+    "material": 1,
+    None: 2,
+    "routine": 3,
+}
+
+
+def impact_rank(assessment: dict[str, object] | None) -> int:
+    if not isinstance(assessment, dict):
+        return IMPACT_RANK[None]
+    impact = assessment.get("impact")
+    if isinstance(impact, str) and impact in IMPACT_RANK:
+        return IMPACT_RANK[impact]
+    return IMPACT_RANK[None]
+
+
+class LabelMap(dict[int, str]):
+    """dict[int, str] carrying optional per-item assessments without breaking 3-tuple callers."""
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)
+        self.assessments: dict[int, dict[str, object]] = {}
+
+
+class RelatedLabelMap(dict[int, dict[str, str]]):
+    """dict[int, dict[str, str]] carrying optional per-item assessments."""
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)
+        self.assessments: dict[int, dict[str, object]] = {}
+
+
+def _norm_ws(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _extract_raw_assessments(data: dict[str, object], count: int) -> dict[int, dict[str, object]]:
+    out: dict[int, dict[str, object]] = {}
+    for row in rows(data["labels"]):
+        idx = row.get("id")
+        if type(idx) is not int or not 0 <= idx < count:
+            continue
+        impact = row.get("impact")
+        if not isinstance(impact, str) or impact not in VALID_IMPACTS:
+            continue
+        entry: dict[str, object] = {"impact": impact}
+        if impact == "structural":
+            for field_name in ("kind", "evidence", "fact_en", "fact_zh"):
+                val = row.get(field_name)
+                if isinstance(val, str):
+                    entry[field_name] = val.strip()
+        out[idx] = entry
+    return out
+
+
+def _combine_assessment(
+    screen_row: dict[str, object] | None,
+    review_row: dict[str, object] | None,
+    review_ok: bool,
+    item: CollectedItem,
+) -> dict[str, object] | None:
+    screen_impact = str(screen_row["impact"]) if screen_row else None
+    review_impact = str(review_row["impact"]) if review_row else None
+    if review_ok:
+        if (
+            review_row is not None
+            and review_impact == "structural"
+            and screen_impact in ("structural", "material")
+        ):
+            kind = review_row.get("kind")
+            evidence = review_row.get("evidence")
+            fact_en = review_row.get("fact_en")
+            fact_zh = review_row.get("fact_zh")
+            supplied = _norm_ws(f"{item.title} {(item.summary or '')[:160]}")
+            norm_ev = _norm_ws(evidence) if isinstance(evidence, str) else ""
+            if (
+                isinstance(kind, str)
+                and kind in STRUCTURAL_KINDS
+                and isinstance(fact_en, str)
+                and bool(fact_en.strip())
+                and isinstance(fact_zh, str)
+                and bool(fact_zh.strip())
+                and isinstance(evidence, str)
+                and bool(norm_ev)
+                and norm_ev in supplied
+            ):
+                return {
+                    "impact": "structural",
+                    "kind": kind,
+                    "evidence": evidence.strip(),
+                    "fact_en": fact_en.strip(),
+                    "fact_zh": fact_zh.strip(),
+                }
+        if review_impact in ("material", "structural"):
+            return {"impact": "material"}
+        if review_impact == "routine":
+            return {"impact": "routine"}
+        return None
+    # Review stage failed as a whole -> fall back to screen stage (at most material).
+    if screen_impact in ("material", "structural"):
+        return {"impact": "material"}
+    if screen_impact == "routine":
+        return {"impact": "routine"}
+    return None
 
 
 CLASSIFIER_ERRORS = (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError)
@@ -212,8 +353,8 @@ def classify_headlines(
     prompt = SYSTEM_PROMPT
     if recent_titles is not None:
         prompt = prompt.replace(
-            '"label": "keep|mention|promo|unrelated"}',
-            '"label": "keep|mention|promo|unrelated", "duplicate_of": "e<k>" | int | null}',
+            '"label": "keep|mention|promo|unrelated"',
+            '"label": "keep|mention|promo|unrelated", "duplicate_of": "e<k>" | int | null',
         )
         prompt += '\nSome items may repeat an event already covered. EXISTING lists earlier headlines for this company. For each item, set "duplicate_of" to the id of an EXISTING headline ("e0", "e1", ...) or of a lower-numbered item in this batch that reports the same event with no new material fact (no new figure, party, or stage). Otherwise set it to null. A follow-up with new facts is not a duplicate.'
     count = len(items)
@@ -221,8 +362,10 @@ def classify_headlines(
         prompt, _headline_content(items, ticker, aliases, recent_titles), "screen", stats
     )
     screen = _headline_labels(data, count, recent_titles) if data is not None else {}
+    screen_assess = _extract_raw_assessments(data, count) if data is not None else {}
     survivors = [i for i in range(count) if screen.get(i) not in _DROPPED]
     review: dict[int, str] = {}
+    review_assess: dict[int, dict[str, object]] = {}
     review_ok = False
     review_error = None
     if survivors:
@@ -237,7 +380,10 @@ def classify_headlines(
                 survivors[k]: v
                 for k, v in _headline_labels(data2, len(subset), recent_titles).items()
             }
-    labels: dict[int, str] = {}
+            review_assess = {
+                survivors[k]: v for k, v in _extract_raw_assessments(data2, len(subset)).items()
+            }
+    labels = LabelMap()
     for i in range(count):
         first, second = screen.get(i), review.get(i)
         if first in _DROPPED:
@@ -252,11 +398,23 @@ def classify_headlines(
             other_answered = (review_ok and i in survivors) if first else data is not None
             only = str(first or second)
             labels[i] = "mention" if other_answered and only == "keep" else only
+        combined = _combine_assessment(
+            screen_assess.get(i), review_assess.get(i), review_ok and i in survivors, items[i]
+        )
+        if combined is not None:
+            labels.assessments[i] = combined
     error = _stage_error(screen_error, review_error, data is not None or review_ok)
     return labels, cost, error
 
 
-RELATED_PROMPT = 'You review headlines that name a business partner or rival of one company but not the company itself. For each item return keep or drop.\nkeep = the item reports a concrete development about the named related entity (results, guidance, capacity, pricing, orders, supply, a deal, a product launch, legal or regulatory action, an outage) that plausibly affects THIS company through the stated relation;\ndrop = stock picks, buy/sell or valuation commentary, listicles, routine price moves, broad market pieces, opinion or thesis pieces about a stock (for example \'X: The ... Catalyst\', \'X Has the Biggest Upside\'), return projections, and headlines whose only fact is the related entity\'s share-price performance, or anything without a clear link through the stated relation.\nJudge only from the words given.\nOutput ONLY JSON: {"labels": [{"id": int, "label": "keep|drop", "entity": "<name of the related entity it concerns>"}]}'
+RELATED_PROMPT = (
+    "You review headlines that name a business partner or rival of one company but not the company itself. For each item return keep or drop.\n"
+    "keep = the item reports a concrete development about the named related entity (results, guidance, capacity, pricing, orders, supply, a deal, a product launch, legal or regulatory action, an outage) that plausibly affects THIS company through the stated relation;\n"
+    "drop = stock picks, buy/sell or valuation commentary, listicles, routine price moves, broad market pieces, opinion or thesis pieces about a stock (for example 'X: The ... Catalyst', 'X Has the Biggest Upside'), return projections, and headlines whose only fact is the related entity's share-price performance, or anything without a clear link through the stated relation.\n"
+    "Judge only from the words given."
+    + _ASSESSMENT_INSTRUCTIONS
+    + '\nOutput ONLY JSON: {"labels": [{"id": int, "label": "keep|drop", "entity": "<name of the related entity it concerns>", "impact": "routine|material|structural", "kind": "...", "evidence": "...", "fact_en": "...", "fact_zh": "..."}]}'
+)
 
 
 def _related_labels(data: dict[str, object], count: int) -> dict[int, dict[str, str]]:
@@ -288,8 +446,10 @@ def classify_related(
     every = list(range(len(items)))
     data, cost, screen_error = _stage(RELATED_PROMPT, content(every), "screen", stats)
     screen = _related_labels(data, len(items)) if data is not None else {}
+    screen_assess = _extract_raw_assessments(data, len(items)) if data is not None else {}
     survivors = [i for i in every if screen.get(i, {}).get("label") != "drop"]
     review: dict[int, dict[str, str]] = {}
+    review_assess: dict[int, dict[str, object]] = {}
     review_ok = False
     review_error = None
     if survivors:
@@ -298,7 +458,10 @@ def classify_related(
         if data2 is not None:
             review_ok = True
             review = {survivors[k]: v for k, v in _related_labels(data2, len(survivors)).items()}
-    labels: dict[int, dict[str, str]] = {}
+            review_assess = {
+                survivors[k]: v for k, v in _extract_raw_assessments(data2, len(survivors)).items()
+            }
+    labels = RelatedLabelMap()
     for i in every:
         first, second = screen.get(i), review.get(i)
         if first and first["label"] == "drop":
@@ -309,6 +472,12 @@ def classify_related(
             labels[i] = second
         elif first:
             labels[i] = first
+        if i in labels and labels[i]["label"] == "keep":
+            combined = _combine_assessment(
+                screen_assess.get(i), review_assess.get(i), review_ok and i in survivors, items[i]
+            )
+            if combined is not None:
+                labels.assessments[i] = combined
     return labels, cost, _stage_error(screen_error, review_error, data is not None or review_ok)
 
 
