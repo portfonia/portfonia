@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.core.timezones import ET, today_et
 from app.models.intel import IntelCollectionRun, IntelSlotRun
+from app.models.user import User
 from app.services.email_sender import send_ops_alert
 from app.services.instrument_news_capture import (
     collect_slot_news,
@@ -30,6 +31,7 @@ from app.services.intel_name_check import run_weekly_check, weekly_due
 from app.services.intel_selection import select_units
 from app.services.intel_signals import compute_signals
 from app.services.news_capture import capture_news
+from app.services.news_flash import evaluate_and_send_news_flash
 from app.tasks import celery_app
 
 EARLY_TRIGGER_TOLERANCE_S = 5 * 60
@@ -164,6 +166,28 @@ def intel_slot_task(slot: str) -> dict[str, str]:
                 priority=priority,
                 unmatched=unmatched,
             )
+            if collection.status in ("ok", "partial"):
+                flash_user_ids = list(
+                    session.scalars(
+                        select(User.id).where(
+                            User.status == "active",
+                            User.subscription_status == "active",
+                            User.subscription_type == "jade",
+                            User.news_flash_enabled.is_(True),
+                        )
+                    ).all()
+                )
+                collection_id = collection.id
+                session.commit()
+                flash_now = now_et()
+                for uid in flash_user_ids:
+                    try:
+                        with SessionLocal() as flash_session:
+                            evaluate_and_send_news_flash(
+                                flash_session, uid, collection_id, now=flash_now
+                            )
+                    except Exception:
+                        logger.exception("news flash failed user_id=%s slot=%s", uid, slot)
             if deepen is not None:
                 try:
                     signals = compute_signals(

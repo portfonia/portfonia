@@ -148,7 +148,7 @@ def _seed_report(db_session: Session, user_id: uuid.UUID, report_md: str) -> Rep
 
 def test_migration_email_sections_default_check_and_downgrade(alembic_cfg: Config) -> None:
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["k97000000001"]
+    assert script.get_heads() == ["k97000000002"]
 
     command.upgrade(alembic_cfg, "k96000000001")
     engine = create_engine(get_settings().database_url)

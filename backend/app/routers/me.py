@@ -130,6 +130,7 @@ def get_me(
         report_language=user.locale,
         report_currency=user.base_currency,
         email_sections=list(user.email_sections),
+        news_flash_enabled=user.news_flash_enabled,
     )
 
 
@@ -258,6 +259,38 @@ def update_email_sections(
     )
     session.commit()
     return UpdateEmailSectionsOut(email_sections=normalized)
+
+
+class UpdateNewsFlashBody(BaseModel):
+    enabled: bool
+
+
+class UpdateNewsFlashOut(BaseModel):
+    news_flash_enabled: bool
+
+
+@router.patch("/news-flash", response_model=UpdateNewsFlashOut)
+def update_news_flash(
+    request: Request,
+    body: UpdateNewsFlashBody,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> UpdateNewsFlashOut:
+    """Self-service opt-in/out of Jade News Flash emails (#970)."""
+    user = session.get(User, principal.user_id)
+    assert user is not None
+    if body.enabled and not subscription.is_jade(user):
+        raise HTTPException(status_code=403, detail="subscription_required")
+    user.news_flash_enabled = body.enabled
+    user_activity.record(
+        session,
+        principal.user_id,
+        "settings",
+        {"setting": "news_flash_enabled", "value": body.enabled},
+        request,
+    )
+    session.commit()
+    return UpdateNewsFlashOut(news_flash_enabled=user.news_flash_enabled)
 
 
 @router.get("/change-password/altcha-challenge")

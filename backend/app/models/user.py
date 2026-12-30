@@ -156,3 +156,6 @@ class User(Base):
         ),
         default=lambda: list(VALID_EMAIL_SECTIONS),
     )
+    news_flash_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
