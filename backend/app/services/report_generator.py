@@ -826,9 +826,9 @@ def _render_full_md(
     scan_text = f"{key_changes_section}\n\n{cleaned}" if key_changes_section else cleaned
     violations = _scan_forbidden_output(scan_text)
 
-    # Translate the snapshot and the body separately so §1's closing page-links
-    # line (issue #560) is spliced in already localized and never reaches the
-    # LLM. Chunking is by heading, so the chunk set is unchanged.
+    # Translate the snapshot (including §0 Key Changes when present) and the
+    # body separately so §1's closing page-links line (issue #560) is spliced in
+    # already localized and never reaches the LLM. Chunking is by heading.
     snapshot_en = (
         header + window + (f"{key_changes_section}\n\n" if key_changes_section else "") + section1
     )
@@ -939,10 +939,10 @@ def _finish_report(
     than needing it re-persisted at generation time.
     """
     _render_span = oe.start_span("render_and_compliance")
-    visible_body, coverage_items = extract_macro_sidecar(raw_body)
     visible_body, kc_items = extract_key_changes_sidecar(
-        visible_body, ctx.holding_news, ctx.open_questions_in
+        raw_body, ctx.holding_news, ctx.open_questions_in
     )
+    visible_body, coverage_items = extract_macro_sidecar(visible_body)
     key_changes_section = ""
     if ctx.instrument_coverage_complete is not None:
         key_changes_section = render_key_changes_section(
@@ -953,6 +953,7 @@ def _finish_report(
             open_questions_in=ctx.open_questions_in,
             coverage_complete=ctx.instrument_coverage_complete,
             tier_weights=_load_watch_tier_weights_or_alert(),
+            has_material_headlines=ctx.has_material_headlines,
         )
         ctx.open_questions_out = update_open_questions(
             ctx.open_questions_in,
@@ -1749,6 +1750,15 @@ def generate_report(
         ctx.instrument_coverage_complete = is_instrument_coverage_complete(
             session, period_start, period_end
         )
+        ctx.has_material_headlines = any(
+            (it.assessment or {}).get("impact") in ("material", "structural")
+            for items in linked_news.values()
+            for it in items
+        ) or any(
+            (it.assessment or {}).get("impact") in ("material", "structural")
+            for rel_rows in related_news.values()
+            for it, _, _ in rel_rows
+        )
         window_moves, _ = resolve_global_moves(session, period_start, period_end, moves_cache)
         preferred = preferred_identifier_holdings(user_holdings(session, user_id))
         ctx.large_holding_moves = {
@@ -2013,10 +2023,10 @@ def regenerate_report(
     open_questions_in = inputs.get("open_questions_in", []) if has_key_changes_inputs else []
     holding_news_in = inputs.get("holding_news", {})
     headline_links_in = inputs.get("headline_links", {}) if has_key_changes_inputs else {}
-    visible_body, coverage_items = extract_macro_sidecar(raw_body)
     visible_body, kc_items = extract_key_changes_sidecar(
-        visible_body, holding_news_in, open_questions_in
+        raw_body, holding_news_in, open_questions_in
     )
+    visible_body, coverage_items = extract_macro_sidecar(visible_body)
     key_changes_section = ""
     if has_key_changes_inputs:
         key_changes_section = render_key_changes_section(
@@ -2027,6 +2037,7 @@ def regenerate_report(
             open_questions_in=open_questions_in,
             coverage_complete=bool(inputs.get("instrument_coverage_complete", False)),
             tier_weights=_load_watch_tier_weights_or_alert(),
+            has_material_headlines=inputs.get("has_material_headlines"),
         )
     report_date_str = report.report_date.strftime("%Y-%m-%d")
     label_hits: list[str] = []

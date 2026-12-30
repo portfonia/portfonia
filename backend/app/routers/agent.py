@@ -374,7 +374,7 @@ def reports(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> AgentReportsOut | AgentReportsJsonOut:
-    """Requires a personal API token; available reports follow the subscription entitlement. Optional comma-separated sections (portfolio, macro, calendar, holdings, exposure) and format (markdown or json). Rate-limit and quiet-window responses include Retry-After."""
+    """Requires a personal API token; available reports follow the subscription entitlement. Optional comma-separated sections (key_changes, portfolio, macro, calendar, holdings, exposure) and format (markdown or json). Rate-limit and quiet-window responses include Retry-After."""
     result = pull_reports(
         session,
         principal.user_id,

@@ -73,8 +73,8 @@ Issue #967 adds per-user section selection on `users.email_sections`
 `app/services/report_markdown.py` (used by both `agent_pull.py` and
 `email_sender.py`). In `send_report_email`, after recipient resolution:
 an empty list logs `email_skip_reason=no_sections_selected` at INFO and
-returns `True` without calling Resend or setting `email_sent_at`; all five
-sections build the payload unchanged; one to four sections assemble the
+returns `True` without calling Resend or setting `email_sent_at`; all six
+sections build the payload unchanged; one to five sections assemble the
 preamble, the selected sections found in `report.report_md` (or a localized
 no-content line when none are present), a localized full-report link to
 `{FRONTEND_URL}/reports/{report.id}`, the disclaimer footer, and the

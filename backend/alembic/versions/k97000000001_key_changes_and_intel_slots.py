@@ -78,10 +78,12 @@ def downgrade() -> None:
     )
 
     op.drop_constraint(op.f("ck_intel_slot_runs_slot"), "intel_slot_runs", type_="check")
-    op.create_check_constraint(
-        op.f("ck_intel_slot_runs_slot"),
-        "intel_slot_runs",
-        "slot IN ('pre_open','post_close')",
+    op.execute(
+        sa.text(
+            "ALTER TABLE intel_slot_runs "
+            "ADD CONSTRAINT ck_intel_slot_runs_slot "
+            "CHECK (slot IN ('pre_open','post_close')) NOT VALID"
+        )
     )
 
     op.drop_column("news_instruments", "assessment")

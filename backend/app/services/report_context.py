@@ -56,6 +56,7 @@ class ReportInputsDict(TypedDict, total=False):
     open_questions_in: list[dict[str, Any]]
     open_questions_out: list[dict[str, Any]]
     instrument_coverage_complete: bool | None
+    has_material_headlines: bool | None
     large_holding_moves: dict[str, dict[str, Any]]
     period_start: str
     period_end: str
@@ -108,6 +109,7 @@ class ReportContext:
     open_questions_in: list[dict[str, Any]] = field(default_factory=list)
     open_questions_out: list[dict[str, Any]] = field(default_factory=list)
     instrument_coverage_complete: bool | None = None
+    has_material_headlines: bool | None = None
     # Window price move for a large-weight holding that never crossed this
     # window's anomaly threshold (issue #128 narrative-layer redesign,
     # 2026-08-20 design amendment "make Pass 2 write the connection again, not

@@ -135,7 +135,7 @@ SYSTEM_PROMPT = (
     "promo = stock-pick, buy/sell, comparison, prediction or listicle content; institutional holding-change notices (a fund bought, sold or changed its stake); routine price-move recaps with no stated company-specific cause;\n"
     "unrelated = not about this company."
     + _ASSESSMENT_INSTRUCTIONS
-    + '\nOutput ONLY JSON: {"labels": [{"id": int, "label": "keep|mention|promo|unrelated", "impact": "routine|material|structural", "kind": "...", "evidence": "...", "fact_en": "...", "fact_zh": "..."}]}'
+    + '\nOutput ONLY JSON: {"labels": [{"id": int, "label": "keep|mention|promo|unrelated"}]} (include "impact" only on "keep" rows, and "kind", "evidence", "fact_en", "fact_zh" only when "impact" is "structural").'
 )
 
 VALID_IMPACTS = frozenset({"routine", "material", "structural"})
@@ -398,11 +398,12 @@ def classify_headlines(
             other_answered = (review_ok and i in survivors) if first else data is not None
             only = str(first or second)
             labels[i] = "mention" if other_answered and only == "keep" else only
-        combined = _combine_assessment(
-            screen_assess.get(i), review_assess.get(i), review_ok and i in survivors, items[i]
-        )
-        if combined is not None:
-            labels.assessments[i] = combined
+        if labels.get(i) == "keep":
+            combined = _combine_assessment(
+                screen_assess.get(i), review_assess.get(i), review_ok and i in survivors, items[i]
+            )
+            if combined is not None:
+                labels.assessments[i] = combined
     error = _stage_error(screen_error, review_error, data is not None or review_ok)
     return labels, cost, error
 
@@ -413,7 +414,7 @@ RELATED_PROMPT = (
     "drop = stock picks, buy/sell or valuation commentary, listicles, routine price moves, broad market pieces, opinion or thesis pieces about a stock (for example 'X: The ... Catalyst', 'X Has the Biggest Upside'), return projections, and headlines whose only fact is the related entity's share-price performance, or anything without a clear link through the stated relation.\n"
     "Judge only from the words given."
     + _ASSESSMENT_INSTRUCTIONS
-    + '\nOutput ONLY JSON: {"labels": [{"id": int, "label": "keep|drop", "entity": "<name of the related entity it concerns>", "impact": "routine|material|structural", "kind": "...", "evidence": "...", "fact_en": "...", "fact_zh": "..."}]}'
+    + '\nOutput ONLY JSON: {"labels": [{"id": int, "label": "keep|drop", "entity": "<name of the related entity it concerns>"}]} (include "impact" only on "keep" rows, and "kind", "evidence", "fact_en", "fact_zh" only when "impact" is "structural").'
 )
 
 

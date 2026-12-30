@@ -67,15 +67,13 @@ def test_635_09_every_fate_counts_once_and_reconciles(db_session: Session) -> No
     def classify(
         items: list[CollectedItem], *args: object, **kwargs: object
     ) -> tuple[dict[int, str], float, None]:
-        return (
-            {
-                i: labels_by_title[item.title]
-                for i, item in enumerate(items)
-                if item.title in labels_by_title
-            },
-            0,
-            None,
-        )
+        # Ordinary call has only labels_by_title; the separate assessment-only call has stored pool RSS titles (#970).
+        if all(item.title in labels_by_title for item in items):
+            return {i: labels_by_title[item.title] for i, item in enumerate(items)}, 0, None
+        assert {item.title for item in items} == {
+            "AAA factory construction permit approved",
+        }
+        return {}, 0, None
 
     with (
         patch.object(capture, "sources_for", return_value=[("yahoo", lambda: rows)]),

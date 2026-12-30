@@ -25,7 +25,11 @@ logger = logging.getLogger(__name__)
 
 _SIDECAR_START = "<!--KEY_CHANGES"
 _SIDECAR_END = "KEY_CHANGES-->"
+_MACRO_START = "<!--MACRO_COVERAGE"
 _SIDECAR_RE = re.compile(re.escape(_SIDECAR_START) + r"(.*?)" + re.escape(_SIDECAR_END), re.DOTALL)
+_UNCLOSED_RE = re.compile(
+    re.escape(_SIDECAR_START) + r".*?(?=" + re.escape(_MACRO_START) + r"|\Z)", re.DOTALL
+)
 _MAX_SIDECAR_ITEMS = 6
 _MAX_DISPLAY_ITEMS = 3
 _MAX_OPEN_QUESTIONS = 5
@@ -156,11 +160,17 @@ def build_key_changes_sidecar_instruction() -> str:
 def _headline_index(
     holding_news: Mapping[str, list[dict[str, Any]]],
 ) -> dict[str, dict[str, Any]]:
+    """Index headlines by ref, retaining the strongest impact across all occurrences (#970)."""
     index: dict[str, dict[str, Any]] = {}
     for items in holding_news.values():
         for item in items:
             ref = item.get("ref")
-            if isinstance(ref, str) and ref and ref not in index:
+            if not isinstance(ref, str) or not ref:
+                continue
+            existing = index.get(ref)
+            if existing is None or impact_rank({"impact": item.get("impact")}) < impact_rank(
+                {"impact": existing.get("impact")}
+            ):
                 index[ref] = item
     return index
 
@@ -170,11 +180,21 @@ def extract_key_changes_sidecar(
     holding_news: Mapping[str, list[dict[str, Any]]],
     open_questions_in: list[dict[str, Any]],
 ) -> tuple[str, list[KeyChangeItem]]:
-    """Strip KEY_CHANGES blocks and validate the first block's items."""
+    """Strip KEY_CHANGES blocks (including unclosed ones) and validate the first block's items."""
     matches = list(_SIDECAR_RE.finditer(raw_body))
     if not matches:
+        if _SIDECAR_START in raw_body:
+            logger.warning("key changes sidecar: unclosed record stripped — no items recorded")
+            visible = _UNCLOSED_RE.sub("", raw_body).rstrip()
+            return visible, []
+        if any(holding_news.values()):
+            logger.warning("key changes sidecar: missing record — no items recorded")
         return raw_body, []
-    visible = _SIDECAR_RE.sub("", raw_body).rstrip()
+    visible = _SIDECAR_RE.sub("", raw_body)
+    if _SIDECAR_START in visible:
+        logger.warning("key changes sidecar: trailing unclosed record stripped")
+        visible = _UNCLOSED_RE.sub("", visible)
+    visible = visible.rstrip()
     payload = matches[0].group(1).strip()
     if payload.startswith("```"):
         payload = "\n".join(
@@ -208,16 +228,17 @@ def extract_key_changes_sidecar(
             continue
         if any(r in claimed_refs for r in refs):
             continue
-        text = str(raw.get("text") or "").strip()
-        if not text:
+        raw_text = raw.get("text")
+        if not isinstance(raw_text, str) or not raw_text.strip():
             continue
+        text = raw_text.strip()
         raw_watch = raw.get("watch")
         watch = str(raw_watch).strip() if isinstance(raw_watch, str) and raw_watch.strip() else None
         raw_follows = raw.get("follows")
         follows = (
             raw_follows if isinstance(raw_follows, str) and raw_follows in valid_q_ids else None
         )
-        resolved = bool(raw.get("resolved")) if follows is not None else False
+        resolved = raw.get("resolved") is True if follows is not None else False
         claimed_refs.update(refs)
         validated.append(
             KeyChangeItem(
@@ -275,10 +296,6 @@ def update_open_questions(
                 existing["updated_at"] = period_end_iso
                 if item.watch:
                     existing["question"] = item.watch
-                if item_ids:
-                    existing["identifiers"] = list(
-                        dict.fromkeys([*(existing.get("identifiers") or []), *item_ids])
-                    )
         elif item.watch:
             opened.append(
                 {
@@ -326,6 +343,18 @@ def is_instrument_coverage_complete(
     return period_end - runs[-1] <= LATE_INGEST_WINDOW
 
 
+def _is_watch_only_row(h: Mapping[str, Any]) -> bool:
+    if h.get("watch_only") is True:
+        return True
+    if not h.get("watch_tier"):
+        return False
+    shares = h.get("shares")
+    if shares is not None:
+        return float(shares) == 0.0
+    mv_base = h.get("market_value_base")
+    return mv_base is not None and float(mv_base) == 0.0
+
+
 def _portfolio_lookup(
     portfolio: Mapping[str, Any], tier_weights: Mapping[str, float]
 ) -> tuple[float, dict[str, dict[str, Any]]]:
@@ -340,28 +369,32 @@ def _portfolio_lookup(
             {
                 "name": str(h.get("name") or ident),
                 "held_value": 0.0,
+                "has_held": False,
                 "has_unpriced": False,
                 "best_tier_weight": 0.0,
-                "has_watch_tier": False,
+                "has_watch_only_row": False,
             },
         )
+        tier = h.get("watch_tier")
+        if tier:
+            tw = tier_weights.get(str(tier))
+            if tw is not None:
+                rec["best_tier_weight"] = max(rec["best_tier_weight"], float(tw))
+        if _is_watch_only_row(h):
+            rec["has_watch_only_row"] = True
+            continue
         mv_base = h.get("market_value_base")
         if mv_base is None:
             rec["has_unpriced"] = True
         else:
+            rec["has_held"] = True
             rec["held_value"] += float(mv_base)
-        tier = h.get("watch_tier")
-        if tier:
-            rec["has_watch_tier"] = True
-            tw = tier_weights.get(str(tier))
-            if tw is not None:
-                rec["best_tier_weight"] = max(rec["best_tier_weight"], float(tw))
     for rec in by_id.values():
         real_w = rec["held_value"] / total if total > 0 and rec["held_value"] > 0 else 0.0
         rec["real_weight"] = real_w
         rec["effective_weight"] = max(real_w, rec["best_tier_weight"])
         rec["is_watch_only"] = (
-            rec["has_watch_tier"] and rec["held_value"] <= 0.0 and not rec["has_unpriced"]
+            rec["has_watch_only_row"] and not rec["has_held"] and not rec["has_unpriced"]
         )
     return total, by_id
 
@@ -385,6 +418,7 @@ def render_key_changes_section(
     open_questions_in: list[dict[str, Any]],
     coverage_complete: bool,
     tier_weights: Mapping[str, float],
+    has_material_headlines: bool | None = None,
 ) -> str:
     """Build the English ## §0 Key Changes section, or '' if empty."""
     ref_map = _headline_index(holding_news)
@@ -414,14 +448,18 @@ def render_key_changes_section(
                 prefix += f"Earlier question: {q_text} "
         paragraphs.append(prefix + item.text)
 
-        links = _item_links(item, headline_links)
+        links = {
+            ident: rel_info
+            for ident, rel_info in _item_links(item, headline_links).items()
+            if ident in pf_by_id
+        }
         if links:
             # Order: direct before indirect, then real_weight desc, then identifier.
             sorted_ids = sorted(
                 links.items(),
                 key=lambda pair: (
                     0 if pair[1][0] is None else 1,
-                    -(pf_by_id[pair[0]]["real_weight"] if pair[0] in pf_by_id else 0.0),
+                    -pf_by_id[pair[0]]["real_weight"],
                     pair[0],
                 ),
             )
@@ -430,12 +468,12 @@ def render_key_changes_section(
             combined_value = 0.0
             any_unpriced = False
             for ident, (rel, rel_to) in sorted_ids:
-                info = pf_by_id.get(ident)
-                name = info["name"] if info else ident
+                info = pf_by_id[ident]
+                name = info["name"]
                 suffix = f", through {rel} {rel_to}" if rel and rel_to else ""
-                if info is None or info["is_watch_only"]:
+                if info["is_watch_only"]:
                     named_parts.append(f"{name} ({ident}) watching{suffix}")
-                elif info["has_unpriced"] and info["held_value"] <= 0.0:
+                elif info["has_unpriced"] and not info["has_held"]:
                     any_unpriced = True
                     held_count += 1
                     named_parts.append(f"{name} ({ident}) unpriced{suffix}")
@@ -466,12 +504,13 @@ def render_key_changes_section(
     if still_open:
         paragraphs.append("Still open: " + "; ".join(still_open))
 
-    has_material_headline = any(
-        hl.get("impact") in ("material", "structural")
-        for hls in holding_news.values()
-        for hl in hls
-    )
-    if not has_material_headline and not ordered:
+    if has_material_headlines is None:
+        has_material_headlines = any(
+            hl.get("impact") in ("material", "structural")
+            for hls in holding_news.values()
+            for hl in hls
+        )
+    if not has_material_headlines and not ordered:
         paragraphs.append(_QUIET_LINE if coverage_complete else _INCOMPLETE_LINE)
         holdings = list(portfolio.get("holdings") or [])
         has_non_stock = any(

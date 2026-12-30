@@ -155,11 +155,11 @@ def collect_instrument_news(
     # or EXISTING context; they only deduplicate later related candidates.
     stored = [(row, link.created_at) for row, link in rows_with_relation if link.relation is None]
     rss_assess_links: list[tuple[NewsInstrument, CollectedItem]] = []
-    rss_assess_news_ids: set[object] = set()
     for row, link in rows_with_relation:
         if (
             link.relation is None
             and link.assessment is None
+            and row.origin == "pool"
             and row.kind == "article"
             and row.intel_label is None
             and row.published_at >= now - LATE_INGEST_WINDOW
@@ -178,7 +178,6 @@ def collect_instrument_news(
                     ),
                 )
             )
-            rss_assess_news_ids.add(row.id)
     related_stored = [
         (headline_from_row(row).title, link.created_at)
         for row, link in rows_with_relation
@@ -196,7 +195,6 @@ def collect_instrument_news(
                 pair
                 for pair in stored
                 if pair[0].published_at >= now - timedelta(hours=config.hours)
-                and pair[0].id not in rss_assess_news_ids
             ],
             key=lambda pair: pair[0].published_at,
             reverse=True,
@@ -271,23 +269,14 @@ def collect_instrument_news(
             return None
         return {**raw, "assessed_at": assessed_at_iso}
 
-    # Build classifier queue: regular articles + assessment-only HK/A-share filings
-    # + assessment-only stored RSS links (#970). US 8-K filings stay out of calls.
-    to_classify: list[tuple[str, int, CollectedItem]] = []
-    for i, (_, item) in enumerate(candidates):
-        if item.kind != "filing":
-            to_classify.append(("article", i, item))
-        elif entry.market in ("HK", "A-Share"):
-            to_classify.append(("filing_assess", i, item))
-    for rss_idx, (_, rss_item) in enumerate(rss_assess_links):
-        to_classify.append(("rss_assess", rss_idx, rss_item))
-
+    # 1) Ordinary direct article batches (unchanged items and EXISTING list).
+    articles = [(i, item) for i, (_, item) in enumerate(candidates) if item.kind != "filing"]
     size = min(100, max(1, get_settings().INTEL_CLASSIFIER_BATCH))
     kept_titles: list[str] = []
-    for start in range(0, len(to_classify), size):
-        chunk = to_classify[start : start + size]
+    for start in range(0, len(articles), size):
+        chunk = articles[start : start + size]
         batch, cost, failed = classify_headlines(
-            [item for _, _, item in chunk],
+            [item for _, item in chunk],
             entry.ticker,
             aliases,
             # An empty EXISTING block makes the model return no labels at all (#653).
@@ -301,21 +290,57 @@ def collect_instrument_news(
         result.classifier["failed_batches"] += int(failed is not None)
         if failed:
             result.errors.append(failed)
-        for i, (kind_tag, orig_idx, item) in enumerate(chunk):
+        for i, (orig_idx, item) in enumerate(chunk):
+            if i in batch:
+                labels[orig_idx] = batch[i]
             stamped = _stamp(batch_assessments.get(i))
-            if kind_tag == "article":
-                if i in batch:
-                    labels[orig_idx] = batch[i]
-                if stamped is not None:
-                    assessments[orig_idx] = stamped
-                if batch.get(i) not in ("promo", "unrelated", "duplicate"):
-                    kept_titles.append(item.title)
-            elif kind_tag == "filing_assess":
-                if stamped is not None:
-                    assessments[orig_idx] = stamped
-            elif kind_tag == "rss_assess":
-                if stamped is not None:
-                    rss_assess_links[orig_idx][0].assessment = stamped
+            if stamped is not None:
+                assessments[orig_idx] = stamped
+            if batch.get(i) not in ("promo", "unrelated", "duplicate"):
+                kept_titles.append(item.title)
+
+    # 2) Separate assessment-only call(s) for HK/A-share filings and pool RSS links (#970).
+    assess_only: list[tuple[str, int, CollectedItem]] = []
+    for i, (_, item) in enumerate(candidates):
+        if item.kind == "filing" and entry.market in ("HK", "A-Share"):
+            assess_only.append(("filing_assess", i, item))
+    for rss_idx, (_, rss_item) in enumerate(rss_assess_links):
+        assess_only.append(("rss_assess", rss_idx, rss_item))
+
+    if assess_only:
+        assess_titles = {item.title for _, _, item in assess_only}
+        assess_recent = [
+            title
+            for title in (list(reversed(kept_titles)) + stored_recent)
+            if title not in assess_titles
+        ][:100] or None
+        for start in range(0, len(assess_only), size):
+            assess_chunk = assess_only[start : start + size]
+            batch, cost, failed = classify_headlines(
+                [item for _, _, item in assess_chunk],
+                entry.ticker,
+                aliases,
+                recent_titles=assess_recent,
+                stats=result.classifier,
+            )
+            batch_assessments = getattr(batch, "assessments", {})
+            result.classifier["batches"] += 1
+            result.classifier["items"] += len(assess_chunk)
+            result.classifier["cost_usd"] += cost
+            result.classifier["failed_batches"] += int(failed is not None)
+            if failed:
+                result.errors.append(failed)
+            for i, (kind_tag, orig_idx, _) in enumerate(assess_chunk):
+                stamped = _stamp(batch_assessments.get(i))
+                if kind_tag == "filing_assess":
+                    if stamped is not None:
+                        assessments[orig_idx] = stamped
+                elif kind_tag == "rss_assess" and failed is None:
+                    rss_assess_links[orig_idx][0].assessment = (
+                        stamped
+                        if stamped is not None
+                        else {"impact": None, "assessed_at": assessed_at_iso}
+                    )
     direct: list[tuple[str, CollectedItem, str | None, dict[str, object] | None]] = []
     for i, (name, item) in enumerate(candidates):
         label = labels.get(i)

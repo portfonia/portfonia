@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 import httpx
@@ -236,10 +237,18 @@ def test_acceptance_02_assessment_only_inputs(db_session: Session) -> None:
     rss_link_row.created_at = NOW - timedelta(minutes=10)
     db_session.flush()
 
-    a_filing = CollectedItem(
+    a_filing_promo = CollectedItem(
+        title="贵州茅台促销活动说明公告",
+        published_at=NOW - timedelta(hours=2),
+        url="https://eastmoney.example/ann/1",
+        summary=None,
+        kind="filing",
+        filing_form="announcement",
+    )
+    a_filing_keep = CollectedItem(
         title="贵州茅台关于重大产能扩建的公告",
         published_at=NOW - timedelta(hours=1),
-        url="https://eastmoney.example/ann/1",
+        url="https://eastmoney.example/ann/2",
         summary=None,
         kind="filing",
         filing_form="announcement",
@@ -267,9 +276,9 @@ def test_acceptance_02_assessment_only_inputs(db_session: Session) -> None:
         )
         label_map = hc.LabelMap()
         for i, item in enumerate(items):
-            if "贵州茅台" in item.title:
+            if "促销" in item.title:
+                # Final label is promo -> no assessment emitted (#970 point 1).
                 label_map[i] = "promo"
-                label_map.assessments[i] = {"impact": "material"}
             else:
                 label_map[i] = "keep"
                 label_map.assessments[i] = {"impact": "material"}
@@ -279,27 +288,41 @@ def test_acceptance_02_assessment_only_inputs(db_session: Session) -> None:
         patch.object(cap, "sources_for") as mock_sources,
         patch.object(cap, "classify_headlines", side_effect=fake_classify),
     ):
-        mock_sources.return_value = [("eastmoney", lambda: [a_filing])]
+        mock_sources.return_value = [("eastmoney", lambda: [a_filing_promo, a_filing_keep])]
         cap.collect_instrument_news(db_session, ashare_entry, NOW, cfg)
 
         mock_sources.return_value = [("sec", lambda: [us_8k])]
         us_result = cap.collect_instrument_news(db_session, us_entry, NOW, cfg)
 
-    # A-share filing stored with null label despite promo, with assessment
-    a_news = db_session.scalar(
-        select(News).where(News.kind == "filing", News.record["title"].astext == a_filing.title)
-    )
-    assert a_news is not None
-    assert a_news.intel_label is None
-    a_link = db_session.scalar(
-        select(NewsInstrument).where(
-            NewsInstrument.news_id == a_news.id, NewsInstrument.identifier == "600519.SS"
+    # Promo A-share filing stored with null label AND null assessment
+    a_promo_news = db_session.scalar(
+        select(News).where(
+            News.kind == "filing", News.record["title"].astext == a_filing_promo.title
         )
     )
-    assert a_link is not None
-    assert a_link.assessment is not None
-    assert a_link.assessment["impact"] == "material"
-    assert "assessed_at" in a_link.assessment
+    assert a_promo_news is not None and a_promo_news.intel_label is None
+    a_promo_link = db_session.scalar(
+        select(NewsInstrument).where(
+            NewsInstrument.news_id == a_promo_news.id, NewsInstrument.identifier == "600519.SS"
+        )
+    )
+    assert a_promo_link is not None and a_promo_link.assessment is None
+
+    # Keep A-share filing stored with null label AND material assessment
+    a_keep_news = db_session.scalar(
+        select(News).where(
+            News.kind == "filing", News.record["title"].astext == a_filing_keep.title
+        )
+    )
+    assert a_keep_news is not None and a_keep_news.intel_label is None
+    a_keep_link = db_session.scalar(
+        select(NewsInstrument).where(
+            NewsInstrument.news_id == a_keep_news.id, NewsInstrument.identifier == "600519.SS"
+        )
+    )
+    assert a_keep_link is not None and a_keep_link.assessment is not None
+    assert a_keep_link.assessment["impact"] == "material"
+    assert "assessed_at" in a_keep_link.assessment
 
     # US 8-K was NOT sent to classifier; RSS item WAS sent and absent from EXISTING
     us_batch_titles, us_existing = seen_batches[1]
@@ -462,13 +485,24 @@ def test_acceptance_10_midday_evening_slots_and_article_ordering(db_session: Ses
         assert sched._orig_hour == hour
         assert sched._orig_minute == minute
 
-    # Run midday and evening with mocked collection/deepening, verify deepening runs and 2nd trigger is already_run
+    # Run midday and evening with mocked collection/deepening, verify budget, deepening cfg, and 2nd trigger already_run
+    expected_budget = get_settings().INTEL_COLLECT_BUDGET_POST_CLOSE_S
     for slot, hour in [("midday", 13), ("evening", 21)]:
         slot_now = datetime(2026, 12, 30, hour, 0, tzinfo=ET)
         deepen_finished: list[str] = []
+        seen_deepen_cfgs: list[object] = []
 
         class FakeDeepen:
-            def __init__(self, *args: object, **kwargs: object) -> None:
+            def __init__(
+                self,
+                session: object,
+                slot_run: object,
+                cfg: object,
+                *args: object,
+                _cfgs: list[object] = seen_deepen_cfgs,
+                **kwargs: object,
+            ) -> None:
+                _cfgs.append(cfg)
                 self.pool_items: list[object] = []
                 self.theme_counts: dict[str, int] = {}
                 self.theme_counts_development: dict[str, int] = {}
@@ -501,7 +535,7 @@ def test_acceptance_10_midday_evening_slots_and_article_ordering(db_session: Ses
             patch.object(task, "intel_universe", return_value=[]),
             patch.object(task, "resolve_profiles", return_value=[]),
             patch.object(task, "capture_news", return_value=MagicMock(items=[])),
-            patch.object(task, "collect_slot_news", return_value=fake_coll),
+            patch.object(task, "collect_slot_news", return_value=fake_coll) as mock_collect,
             patch.object(task, "DeepenRun", FakeDeepen),
             patch.object(task, "build_batch_report", return_value=("subj", "body", "INFO")),
             patch.object(task, "send_ops_alert", return_value=True),
@@ -512,6 +546,11 @@ def test_acceptance_10_midday_evening_slots_and_article_ordering(db_session: Ses
         assert res1 == {"status": "ok"}
         assert res2 == {"status": "already_run"}
         assert deepen_finished == [slot]
+        assert mock_collect.call_args.args[3] == expected_budget
+        assert len(seen_deepen_cfgs) == 1
+        from app.services.intel_deepen_config import load_intel_deepen_config
+
+        assert seen_deepen_cfgs[0] == load_intel_deepen_config()
 
     # Accepted evening article with structural link appears ahead of two newer routine articles
     evening_slot = db_session.scalar(
@@ -932,38 +971,99 @@ def test_acceptance_06_open_questions_lifecycle(db_session: Session) -> None:
     db_session.flush()
     assert kc.load_open_questions_in(db_session, uid, NOW, None, {"NVDA"}) == []
 
-    # Report 1 opens a question -> offered as T1 in Report 2
+    # Persist Report 1 through _finish_report opening a question, then read it back as T1 for Report 2
     r1_end = NOW - timedelta(days=2)
+    portfolio_nvda = {
+        "base_currency": "USD",
+        "fx_rates_as_of": {},
+        "total_base": 100.0,
+        "by_market": {"US": 100.0},
+        "by_currency": {"USD": 100.0},
+        "by_asset_class": {"STOCK": 100.0},
+        "concentration": {},
+        "stale_tickers": [],
+        "stale_priced_tickers": [],
+        "holdings": [
+            {
+                "name": "Nvidia",
+                "ticker": "NVDA",
+                "currency": "USD",
+                "asset_type": "stock",
+                "asset_class": "STOCK",
+                "market": "US",
+                "broker": "A",
+                "market_value": 100.0,
+                "market_value_base": 100.0,
+                "position": 0,
+                "capture_supported": True,
+            }
+        ],
+    }
+    holding_news_r1 = {
+        "NVDA": [
+            {
+                "ref": "H1",
+                "impact": "structural",
+                "title": "Draft export rules published",
+                "url_hash": "u_r1",
+                "published_at": r1_end.isoformat(),
+            }
+        ]
+    }
+    headline_links_r1: dict[str, list[dict[str, str | None]]] = {
+        "H1": [{"identifier": "NVDA", "relation": None, "related_to": None}]
+    }
     r1 = Report(
         user_id=uid,
         report_date=date(2026, 12, 28),
         report_type="incremental",
         session_node="daily_close",
-        status="success",
+        status="in_progress",
         period_start=r1_end - timedelta(days=1),
         period_end=r1_end,
-        report_inputs={
-            "open_questions_out": [
-                {
-                    "identifiers": ["NVDA"],
-                    "question": "Will export rules take effect?",
-                    "fact": "Draft export rules published.",
-                    "opened_at": r1_end.isoformat(),
-                    "updated_at": r1_end.isoformat(),
-                },
-                {
-                    "identifiers": ["NVDA"],
-                    "question": "Stale 31-day question",
-                    "fact": "Old fact.",
-                    "opened_at": (NOW - timedelta(days=35)).isoformat(),
-                    "updated_at": (NOW - timedelta(days=31)).isoformat(),
-                },
-            ]
-        },
     )
     db_session.add(r1)
     db_session.flush()
+    ctx1 = ReportContext(
+        portfolio_summary=portfolio_nvda,
+        holding_news=holding_news_r1,
+        headline_links=headline_links_r1,
+        open_questions_in=[
+            {
+                "identifiers": ["NVDA"],
+                "question": "Stale 31-day question",
+                "fact": "Old fact.",
+                "opened_at": (NOW - timedelta(days=35)).isoformat(),
+                "updated_at": (NOW - timedelta(days=31)).isoformat(),
+            }
+        ],
+        instrument_coverage_complete=True,
+        has_material_headlines=True,
+        period_start=(r1_end - timedelta(days=1)).isoformat(),
+        period_end=r1_end.isoformat(),
+    )
+    raw_body_r1 = (
+        "## §2 Macro Events\n\nQuiet.\n\n## §3 Holdings Context\n\nQuiet.\n\n## §4 Exposure & Price Data\n\nQuiet.\n"
+        "<!--KEY_CHANGES\n"
+        + json.dumps(
+            {
+                "items": [
+                    {
+                        "headlines": ["H1"],
+                        "text": "Draft export rules published.",
+                        "watch": "Will export rules take effect?",
+                        "follows": None,
+                        "resolved": False,
+                    }
+                ]
+            }
+        )
+        + "\nKEY_CHANGES-->"
+    )
+    rg._finish_report(db_session, r1, ctx1, uid, date(2026, 12, 28), "en", raw_body_r1, [])
+    assert r1.status == "success"
 
+    # Read back for Report 2: stale 31-day question dropped, new question offered as T1
     oq_in = kc.load_open_questions_in(db_session, uid, NOW, None, {"NVDA"})
     assert len(oq_in) == 1
     assert oq_in[0]["question"] == "Will export rules take effect?"
@@ -971,7 +1071,7 @@ def test_acceptance_06_open_questions_lifecycle(db_session: Session) -> None:
     assert "T1" in prompt_block
     assert "Will export rules take effect?" in prompt_block
 
-    # Resolving item shows outcome once and removes it from open_questions_out
+    # Persist Report 2 resolving T1 through _finish_report -> shows outcome once, Report 3 input is empty
     holding_news = {
         "NVDA": [
             {
@@ -986,8 +1086,30 @@ def test_acceptance_06_open_questions_lifecycle(db_session: Session) -> None:
     headline_links: dict[str, list[dict[str, str | None]]] = {
         "H1": [{"identifier": "NVDA", "relation": None, "related_to": None}]
     }
+    r2 = Report(
+        user_id=uid,
+        report_date=date(2026, 12, 30),
+        report_type="incremental",
+        session_node="daily_close",
+        status="in_progress",
+        period_start=r1_end,
+        period_end=NOW,
+    )
+    db_session.add(r2)
+    db_session.flush()
+    ctx2 = ReportContext(
+        portfolio_summary=portfolio_nvda,
+        holding_news=holding_news,
+        headline_links=headline_links,
+        open_questions_in=oq_in,
+        instrument_coverage_complete=True,
+        has_material_headlines=True,
+        period_start=r1_end.isoformat(),
+        period_end=NOW.isoformat(),
+    )
     raw_body = (
-        "Body\n<!--KEY_CHANGES\n"
+        "## §2 Macro Events\n\nQuiet.\n\n## §3 Holdings Context\n\nQuiet.\n\n## §4 Exposure & Price Data\n\nQuiet.\n"
+        "<!--KEY_CHANGES\n"
         + json.dumps(
             {
                 "items": [
@@ -1003,32 +1125,14 @@ def test_acceptance_06_open_questions_lifecycle(db_session: Session) -> None:
         )
         + "\nKEY_CHANGES-->"
     )
-    _, items = kc.extract_key_changes_sidecar(raw_body, holding_news, oq_in)
-    section = kc.render_key_changes_section(
-        items=items,
-        holding_news=holding_news,
-        headline_links=headline_links,
-        portfolio={
-            "total_base": 100.0,
-            "holdings": [
-                {
-                    "name": "Nvidia",
-                    "ticker": "NVDA",
-                    "asset_type": "stock",
-                    "market_value_base": 100.0,
-                }
-            ],
-        },
-        open_questions_in=oq_in,
-        coverage_complete=True,
-        tier_weights={},
-    )
+    rg._finish_report(db_session, r2, ctx2, uid, date(2026, 12, 30), "en", raw_body, [])
+    assert r2.status == "success"
+    assert r2.report_md is not None
     assert (
         "**1.** Resolved. Earlier question: Will export rules take effect? The final export rules took effect."
-        in section
+        in r2.report_md
     )
-    oq_out = kc.update_open_questions(oq_in, items, headline_links, NOW.isoformat())
-    assert oq_out == []
+    assert kc.load_open_questions_in(db_session, uid, NOW + timedelta(days=1), None, {"NVDA"}) == []
 
     # Sixth entry displaces least recently updated
     five = [
@@ -1137,13 +1241,10 @@ def test_acceptance_07_coverage_and_malformed_record(db_session: Session) -> Non
         coverage_complete=True,
         tier_weights={},
     )
-    assert (
-        "No material change was found in the articles and announcements reviewed for your stocks."
-        in quiet_section
-    )
+    assert kc._QUIET_LINE in quiet_section
 
-    # 49-hour gap -> incomplete
-    gap_end = start + timedelta(hours=100)  # 48h -> 100h is 52h > 48h
+    # Exact 49-hour gap -> incomplete
+    gap_end = start + timedelta(hours=97)  # 48h -> 97h is 49h > 48h
     assert kc.is_instrument_coverage_complete(db_session, start, gap_end) is False
     incomplete_section = kc.render_key_changes_section(
         items=[],
@@ -1154,12 +1255,11 @@ def test_acceptance_07_coverage_and_malformed_record(db_session: Session) -> Non
         coverage_complete=False,
         tier_weights={},
     )
-    assert (
-        "News collection was incomplete this period, so the absence of news here is not a conclusion."
-        in incomplete_section
-    )
+    assert kc._INCOMPLETE_LINE in incomplete_section
 
-    # Material headline + malformed record -> neither statement, empty section omitted
+    # Material headline + malformed record -> report succeeds with neither statement
+    uid = uuid.uuid4()
+    seed_user(db_session, uid, email="acc7@example.com")
     mat_news = {
         "NVDA": [
             {
@@ -1171,21 +1271,61 @@ def test_acceptance_07_coverage_and_malformed_record(db_session: Session) -> Non
             }
         ]
     }
-    visible, items = kc.extract_key_changes_sidecar(
-        "Body\n<!--KEY_CHANGES\n{bad json\nKEY_CHANGES-->", mat_news, []
+    report_mal = Report(
+        user_id=uid,
+        report_date=date(2026, 12, 30),
+        report_type="incremental",
+        session_node="daily_close",
+        status="in_progress",
+        period_start=start,
+        period_end=end,
     )
-    assert visible == "Body"
-    assert items == []
-    empty_section = kc.render_key_changes_section(
-        items=items,
+    db_session.add(report_mal)
+    db_session.flush()
+    ctx_mal = ReportContext(
+        portfolio_summary={
+            "base_currency": "USD",
+            "fx_rates_as_of": {},
+            "total_base": 100.0,
+            "by_market": {"US": 100.0},
+            "by_currency": {"USD": 100.0},
+            "by_asset_class": {"STOCK": 100.0},
+            "concentration": {},
+            "stale_tickers": [],
+            "stale_priced_tickers": [],
+            "holdings": [
+                {
+                    "name": "Nvidia",
+                    "ticker": "NVDA",
+                    "currency": "USD",
+                    "asset_type": "stock",
+                    "asset_class": "STOCK",
+                    "market": "US",
+                    "broker": "A",
+                    "market_value": 100.0,
+                    "market_value_base": 100.0,
+                    "position": 0,
+                    "capture_supported": True,
+                }
+            ],
+        },
         holding_news=mat_news,
-        headline_links={},
-        portfolio=portfolio,
-        open_questions_in=[],
-        coverage_complete=True,
-        tier_weights={},
+        headline_links={"H1": [{"identifier": "NVDA", "relation": None, "related_to": None}]},
+        instrument_coverage_complete=True,
+        has_material_headlines=True,
+        period_start=start.isoformat(),
+        period_end=end.isoformat(),
     )
-    assert empty_section == ""
+    mal_body = (
+        "## §2 Macro Events\n\nQuiet.\n\n## §3 Holdings Context\n\nQuiet.\n\n"
+        "## §4 Exposure & Price Data\n\nQuiet.\n<!--KEY_CHANGES\n{bad json\nKEY_CHANGES-->"
+    )
+    rg._finish_report(db_session, report_mal, ctx_mal, uid, date(2026, 12, 30), "en", mal_body, [])
+    assert report_mal.status == "success"
+    assert report_mal.report_md is not None
+    assert kc._QUIET_LINE not in report_mal.report_md
+    assert kc._INCOMPLETE_LINE not in report_mal.report_md
+    assert "## §0 Key Changes" not in report_mal.report_md
 
 
 # ---------------------------------------------------------------------------
@@ -1193,7 +1333,11 @@ def test_acceptance_07_coverage_and_malformed_record(db_session: Session) -> Non
 # ---------------------------------------------------------------------------
 
 
-def test_acceptance_09_forbidden_phrase_in_key_changes_triggers_needs_review() -> None:
+def test_acceptance_09_forbidden_phrase_in_key_changes_triggers_needs_review(
+    db_session: Session,
+) -> None:
+    uid = uuid.uuid4()
+    seed_user(db_session, uid, email="acc9@example.com")
     portfolio = {
         "base_currency": "USD",
         "fx_rates_as_of": {},
@@ -1220,22 +1364,768 @@ def test_acceptance_09_forbidden_phrase_in_key_changes_triggers_needs_review() -
             }
         ],
     }
-    key_changes_md = (
-        "## §0 Key Changes\n\n"
-        "**1.** You should buy Microsoft immediately after earnings.\n\n"
-        "Named: Microsoft (MSFT) 100.0%"
+    report = Report(
+        user_id=uid,
+        report_date=date(2026, 12, 30),
+        report_type="incremental",
+        session_node="daily_close",
+        status="in_progress",
+        period_start=NOW - timedelta(days=1),
+        period_end=NOW,
     )
-    clean_body = "## §2 Macro Events\n\nQuiet.\n\n## §3 Holdings Context\n\nQuiet.\n\n## §4 Exposure & Price Data\n\nQuiet."
-    full_md, violations, _ = rg._render_full_md(
-        "2026-12-30",
-        portfolio,
-        [],
-        clean_body,
-        "en",
-        (NOW - timedelta(days=1)).isoformat(),
-        NOW.isoformat(),
-        1,
-        key_changes_section=key_changes_md,
+    db_session.add(report)
+    db_session.flush()
+    ctx = ReportContext(
+        portfolio_summary=portfolio,
+        holding_news={
+            "MSFT": [
+                {
+                    "ref": "H1",
+                    "impact": "structural",
+                    "title": "Microsoft earnings",
+                    "url_hash": "u1",
+                    "published_at": NOW.isoformat(),
+                }
+            ]
+        },
+        headline_links={"H1": [{"identifier": "MSFT", "relation": None, "related_to": None}]},
+        instrument_coverage_complete=True,
+        has_material_headlines=True,
+        period_start=(NOW - timedelta(days=1)).isoformat(),
+        period_end=NOW.isoformat(),
     )
-    assert "## §0 Key Changes" in full_md
-    assert len(violations) > 0
+    bad_body = (
+        "## §2 Macro Events\n\nQuiet.\n\n## §3 Holdings Context\n\nQuiet.\n\n"
+        "## §4 Exposure & Price Data\n\nQuiet.\n<!--KEY_CHANGES\n"
+        + json.dumps(
+            {
+                "items": [
+                    {
+                        "headlines": ["H1"],
+                        "text": "You should buy Microsoft immediately after earnings.",
+                        "watch": None,
+                        "follows": None,
+                        "resolved": False,
+                    }
+                ]
+            }
+        )
+        + "\nKEY_CHANGES-->"
+    )
+    rg._finish_report(db_session, report, ctx, uid, date(2026, 12, 30), "en", bad_body, [])
+    db_session.refresh(report)
+    assert report.status == "needs_review"
+    assert report.report_md is not None and "## §0 Key Changes" in report.report_md
+
+
+# ---------------------------------------------------------------------------
+# Correction round 1 focused tests (points 1-11)
+# ---------------------------------------------------------------------------
+
+
+def test_point_01_assessment_only_for_final_keep() -> None:
+    items = [
+        _lead(0, "Nvidia signs 5-year supply deal with TSMC", "Contract secures 2nm capacity."),
+        _lead(1, "Broad market recap mentions Nvidia", "Nvidia mentioned among 10 stocks."),
+        _lead(2, "Top 5 AI stocks to buy including Nvidia", "Stock pick listicle."),
+    ]
+    calls = 0
+
+    def fake_post(url: str, **kwargs: object) -> MagicMock:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return _http_response(
+                {
+                    "labels": [
+                        {"id": 0, "label": "keep", "impact": "material"},
+                        {
+                            "id": 1,
+                            "label": "mention",
+                            "impact": "structural",
+                            "kind": "contract",
+                            "evidence": "Broad market recap mentions Nvidia",
+                            "fact_en": "Broad market recap mentioned Nvidia.",
+                            "fact_zh": "市场综述提及英伟达。",
+                        },
+                        {
+                            "id": 2,
+                            "label": "promo",
+                            "impact": "structural",
+                            "kind": "outlook",
+                            "evidence": "Top 5 AI stocks",
+                            "fact_en": "Promo listicle.",
+                            "fact_zh": "推广文章。",
+                        },
+                    ]
+                }
+            )
+        return _http_response(
+            {
+                "labels": [
+                    {
+                        "id": 0,
+                        "label": "keep",
+                        "impact": "structural",
+                        "kind": "contract",
+                        "evidence": "5-year supply deal with TSMC",
+                        "fact_en": "Nvidia signed a 5-year supply deal with TSMC.",
+                        "fact_zh": "英伟达与台积电签署五年供应协议。",
+                    },
+                    {
+                        "id": 1,
+                        "label": "mention",
+                        "impact": "structural",
+                        "kind": "contract",
+                        "evidence": "Broad market recap mentions Nvidia",
+                        "fact_en": "Broad market recap mentioned Nvidia.",
+                        "fact_zh": "市场综述提及英伟达。",
+                    },
+                ]
+            }
+        )
+
+    with patch("app.services.headline_cleaning.httpx.post", side_effect=fake_post):
+        labels, _cost, error = hc.classify_headlines(items, "NVDA", ["Nvidia"])
+
+    assert error is None
+    assert labels == {0: "keep", 1: "mention", 2: "promo"}
+    assert isinstance(labels, hc.LabelMap)
+    assert 0 in labels.assessments and labels.assessments[0]["impact"] == "structural"
+    assert 1 not in labels.assessments
+    assert 2 not in labels.assessments
+
+
+def test_point_01_and_11_collect_persists_label_and_assessment(db_session: Session) -> None:
+    cfg = CleaningConfig([], [], 0.8, 48)
+    entry = UniverseEntry("NVDA", "NVDA", "US")
+    db_session.add(
+        InstrumentProfile(
+            identifier="NVDA", market="US", name_en="Nvidia", aliases=["Nvidia", "NVDA"]
+        )
+    )
+    db_session.flush()
+    art = _lead(0, "Nvidia signs 5-year supply deal with TSMC", "Contract secures 2nm capacity.")
+    calls = 0
+
+    def fake_post(url: str, **kwargs: object) -> MagicMock:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return _http_response({"labels": [{"id": 0, "label": "keep", "impact": "material"}]})
+        return _http_response(
+            {
+                "labels": [
+                    {
+                        "id": 0,
+                        "label": "keep",
+                        "impact": "structural",
+                        "kind": "contract",
+                        "evidence": "5-year supply deal with TSMC",
+                        "fact_en": "Nvidia signed a 5-year supply deal with TSMC.",
+                        "fact_zh": "英伟达与台积电签署五年供应协议。",
+                    }
+                ]
+            }
+        )
+
+    with (
+        patch.object(cap, "sources_for", return_value=[("finnhub", lambda: [art])]),
+        patch.object(cap, "classify_headlines", hc.classify_headlines),
+        patch("app.services.headline_cleaning.httpx.post", side_effect=fake_post),
+    ):
+        cap.collect_instrument_news(db_session, entry, NOW, cfg)
+
+    row = db_session.scalar(select(News).where(News.record["title"].astext == art.title))
+    assert row is not None and row.intel_label == "keep"
+    link = db_session.scalar(
+        select(NewsInstrument).where(
+            NewsInstrument.news_id == row.id, NewsInstrument.identifier == "NVDA"
+        )
+    )
+    assert link is not None and link.assessment is not None
+    assert link.assessment["impact"] == "structural"
+    assert link.assessment["kind"] == "contract"
+
+
+def test_point_02_separate_assessment_only_call(db_session: Session) -> None:
+    cfg = CleaningConfig([], [], 0.8, 48)
+    prev_collected = NOW - timedelta(hours=6)
+    entry = UniverseEntry("0700.HK", "0700.HK", "HK")
+    db_session.add(
+        InstrumentProfile(
+            identifier="0700.HK",
+            market="HK",
+            name_en="Tencent",
+            name_zh="腾讯",
+            aliases=["Tencent", "腾讯"],
+            news_collected_at=prev_collected,
+        )
+    )
+    rss_item = NewsItem(
+        "rss_pool_hk_1", "Tencent launches cloud region", "", "", NOW - timedelta(hours=2), None
+    )
+    rss_nid, _ = store_headline(db_session, rss_item, "pool", "article", None)
+    link_instrument(db_session, rss_nid, "0700.HK")
+    rss_link = db_session.scalar(
+        select(NewsInstrument).where(
+            NewsInstrument.news_id == rss_nid, NewsInstrument.identifier == "0700.HK"
+        )
+    )
+    assert rss_link is not None
+    rss_link.created_at = NOW - timedelta(minutes=10)
+    db_session.flush()
+
+    ordinary_art = CollectedItem(
+        "Tencent reports quarterly earnings growth",
+        NOW - timedelta(hours=1),
+        "https://example.com/tencent-q",
+        "Revenue rose 12%.",
+    )
+    hk_filing = CollectedItem(
+        "Tencent board approves buyback plan",
+        NOW - timedelta(minutes=30),
+        "https://eastmoney.example/hk/1",
+        None,
+        kind="filing",
+        filing_form="announcement",
+    )
+    seen_calls: list[tuple[list[str], list[str] | None]] = []
+
+    def fake_classify(
+        items: list[CollectedItem],
+        ticker: str,
+        aliases: list[str],
+        recent_titles: list[str] | None = None,
+        stats: dict[str, float] | None = None,
+    ) -> tuple[hc.LabelMap, float, str | None]:
+        seen_calls.append(
+            ([x.title for x in items], list(recent_titles) if recent_titles else None)
+        )
+        lm = hc.LabelMap()
+        for i in range(len(items)):
+            lm[i] = "keep"
+            lm.assessments[i] = {"impact": "material"}
+        return lm, 0.001, None
+
+    with (
+        patch.object(
+            cap,
+            "sources_for",
+            return_value=[("yahoo", lambda: [ordinary_art]), ("eastmoney", lambda: [hk_filing])],
+        ),
+        patch.object(cap, "classify_headlines", side_effect=fake_classify),
+    ):
+        cap.collect_instrument_news(db_session, entry, NOW, cfg)
+
+    assert len(seen_calls) == 2
+    # Call 1: ordinary article only, with stored RSS title present in EXISTING
+    assert seen_calls[0][0] == [ordinary_art.title]
+    assert seen_calls[0][1] is not None and rss_item.title in seen_calls[0][1]
+    # Call 2: assessment-only (HK filing + RSS), ordinary kept title in EXISTING, RSS/filing titles excluded
+    assert set(seen_calls[1][0]) == {hk_filing.title, rss_item.title}
+    assert seen_calls[1][1] is not None
+    assert ordinary_art.title in seen_calls[1][1]
+    assert rss_item.title not in seen_calls[1][1]
+    assert hk_filing.title not in seen_calls[1][1]
+
+
+def test_point_03_rss_origin_pool_and_null_impact_sentinel(db_session: Session) -> None:
+    cfg = CleaningConfig([], [], 0.8, 48)
+    prev_collected = NOW - timedelta(hours=6)
+    entry = UniverseEntry("AAPL", "AAPL", "US")
+    db_session.add(
+        InstrumentProfile(
+            identifier="AAPL",
+            market="US",
+            name_en="Apple",
+            aliases=["Apple", "AAPL"],
+            news_collected_at=prev_collected,
+        )
+    )
+    # Non-pool instrument row with null label must NOT enter RSS assessment-only
+    inst_item = NewsItem(
+        "inst_null_1", "Apple instrument null row", "", "", NOW - timedelta(hours=2), None
+    )
+    inst_nid, _ = store_headline(db_session, inst_item, "instrument", "article", None)
+    link_instrument(db_session, inst_nid, "AAPL")
+    inst_link = db_session.scalar(
+        select(NewsInstrument).where(
+            NewsInstrument.news_id == inst_nid, NewsInstrument.identifier == "AAPL"
+        )
+    )
+    assert inst_link is not None
+    inst_link.created_at = NOW - timedelta(minutes=15)
+
+    # Pool RSS row with null label
+    pool_item = NewsItem(
+        "pool_null_1", "Apple pool mention row", "", "", NOW - timedelta(hours=2), None
+    )
+    pool_nid, _ = store_headline(db_session, pool_item, "pool", "article", None)
+    link_instrument(db_session, pool_nid, "AAPL")
+    pool_link = db_session.scalar(
+        select(NewsInstrument).where(
+            NewsInstrument.news_id == pool_nid, NewsInstrument.identifier == "AAPL"
+        )
+    )
+    assert pool_link is not None
+    pool_link.created_at = NOW - timedelta(minutes=10)
+    db_session.flush()
+
+    # Case A: failed call leaves pool_link.assessment as None
+    with (
+        patch.object(cap, "sources_for", return_value=[]),
+        patch.object(
+            cap, "classify_headlines", return_value=(hc.LabelMap(), 0.0, "classifier: ReadTimeout")
+        ),
+    ):
+        cap.collect_instrument_news(db_session, entry, NOW, cfg)
+    db_session.refresh(pool_link)
+    db_session.refresh(inst_link)
+    assert pool_link.assessment is None
+    assert inst_link.assessment is None
+
+    # Reset news_collected_at so pool_link is eligible again
+    prof = db_session.get(InstrumentProfile, "AAPL")
+    assert prof is not None
+    prof.news_collected_at = prev_collected
+    db_session.flush()
+
+    # Case B: succeeded call with no valid assessment (e.g. mention) stores {"impact": None, "assessed_at": ...}
+    seen_titles: list[str] = []
+
+    def fake_ok(
+        items: list[CollectedItem], *args: object, **kwargs: object
+    ) -> tuple[hc.LabelMap, float, None]:
+        seen_titles.extend(x.title for x in items)
+        lm = hc.LabelMap({i: "mention" for i in range(len(items))})
+        return lm, 0.001, None
+
+    with (
+        patch.object(cap, "sources_for", return_value=[]),
+        patch.object(cap, "classify_headlines", side_effect=fake_ok),
+    ):
+        cap.collect_instrument_news(db_session, entry, NOW, cfg)
+
+    assert seen_titles == [pool_item.title]  # inst_item excluded because origin != 'pool'
+    db_session.refresh(pool_link)
+    assert pool_link.assessment is not None
+    assert pool_link.assessment["impact"] is None
+    assert "assessed_at" in pool_link.assessment
+
+
+def test_point_04_coverage_uses_pre_cap_material_flag() -> None:
+    from app.services import key_changes as kc
+
+    # Six holdings with routine headlines in holding_news (7th holding with material was capped out)
+    holding_news = {
+        f"S{i}": [
+            {
+                "ref": f"H{i}",
+                "impact": "routine",
+                "title": f"Routine {i}",
+                "url_hash": f"u{i}",
+                "published_at": NOW.isoformat(),
+            }
+        ]
+        for i in range(1, 7)
+    }
+    portfolio = {
+        "total_base": 70_000.0,
+        "holdings": [
+            {
+                "name": f"Stock {i}",
+                "ticker": f"S{i}",
+                "asset_type": "stock",
+                "market": "US",
+                "market_value_base": 10_000.0,
+            }
+            for i in range(1, 8)
+        ],
+    }
+    section = kc.render_key_changes_section(
+        items=[],
+        holding_news=holding_news,
+        headline_links={},
+        portfolio=portfolio,
+        open_questions_in=[],
+        coverage_complete=True,
+        tier_weights={},
+        has_material_headlines=True,
+    )
+    assert section == ""
+
+
+def test_point_05_shared_ref_uses_strongest_impact() -> None:
+    from app.services import key_changes as kc
+
+    holding_news = {
+        "AAA": [
+            {
+                "ref": "H1",
+                "impact": "routine",
+                "title": "Shared headline",
+                "url_hash": "u1",
+                "published_at": (NOW - timedelta(hours=2)).isoformat(),
+            },
+        ],
+        "BBB": [
+            {
+                "ref": "H1",
+                "impact": "structural",
+                "title": "Shared headline",
+                "url_hash": "u1",
+                "published_at": (NOW - timedelta(hours=2)).isoformat(),
+            },
+            {
+                "ref": "H2",
+                "impact": "material",
+                "title": "Other headline",
+                "url_hash": "u2",
+                "published_at": NOW.isoformat(),
+            },
+        ],
+    }
+    headline_links: dict[str, list[dict[str, str | None]]] = {
+        "H1": [
+            {"identifier": "AAA", "relation": None, "related_to": None},
+            {"identifier": "BBB", "relation": None, "related_to": None},
+        ],
+        "H2": [{"identifier": "BBB", "relation": None, "related_to": None}],
+    }
+    portfolio = {
+        "total_base": 100_000.0,
+        "holdings": [
+            {
+                "name": "Alpha",
+                "ticker": "AAA",
+                "asset_type": "stock",
+                "market": "US",
+                "market_value_base": 50_000.0,
+            },
+            {
+                "name": "Beta",
+                "ticker": "BBB",
+                "asset_type": "stock",
+                "market": "US",
+                "market_value_base": 50_000.0,
+            },
+        ],
+    }
+    raw_body = (
+        "Body\n<!--KEY_CHANGES\n"
+        + json.dumps(
+            {
+                "items": [
+                    {
+                        "headlines": ["H2"],
+                        "text": "Material item.",
+                        "watch": None,
+                        "follows": None,
+                        "resolved": False,
+                    },
+                    {
+                        "headlines": ["H1"],
+                        "text": "Shared structural item.",
+                        "watch": None,
+                        "follows": None,
+                        "resolved": False,
+                    },
+                ]
+            }
+        )
+        + "\nKEY_CHANGES-->"
+    )
+    _, items = kc.extract_key_changes_sidecar(raw_body, holding_news, [])
+    assert len(items) == 2
+    section = kc.render_key_changes_section(
+        items=items,
+        holding_news=holding_news,
+        headline_links=headline_links,
+        portfolio=portfolio,
+        open_questions_in=[],
+        coverage_complete=True,
+        tier_weights={},
+    )
+    assert "**1.** Shared structural item." in section
+    assert "**2.** Material item." in section
+
+
+def test_point_06_and_07_watch_only_unpriced_and_removed_holding() -> None:
+    from app.services import key_changes as kc
+    from app.services.portfolio_calculator import Concentration, HoldingValue, PortfolioSnapshot
+    from app.services.report_serializers import _serialize_portfolio
+
+    snap = PortfolioSnapshot(
+        base_currency="USD",
+        fx_rates_as_of={},
+        total_base=Decimal("100000"),
+        by_market={"US": Decimal("100000")},
+        by_currency={"USD": Decimal("100000")},
+        by_asset_type={"stock": Decimal("100000")},
+        by_asset_class={"STOCK": Decimal("100000")},
+        concentration=Concentration(
+            top_holding_name="HeldCo",
+            top_holding_ratio=Decimal("1"),
+            top_holding_asset_class="STOCK",
+            top3_ratio=Decimal("1"),
+            top_asset_class_name="STOCK",
+            top_asset_class_ratio=Decimal("1"),
+            single_holding_watch=False,
+            single_holding_high=False,
+            top3_watch=False,
+            asset_class_watch=False,
+            asset_class_high=False,
+        ),
+        stale_tickers=[],
+        stale_priced_tickers=[],
+        holdings=[
+            HoldingValue(
+                holding_id=uuid.uuid4(),
+                name="HeldCo",
+                ticker="HELD",
+                fund_code=None,
+                currency="USD",
+                asset_type="stock",
+                asset_class="STOCK",
+                market="US",
+                market_value=Decimal("100000"),
+                market_value_base=Decimal("100000"),
+                price_as_of=NOW,
+                shares=Decimal("100"),
+            ),
+            HoldingValue(
+                holding_id=uuid.uuid4(),
+                name="WatchNoPrice",
+                ticker="WNP",
+                fund_code=None,
+                currency="EUR",
+                asset_type="stock",
+                asset_class="STOCK",
+                market="Europe",
+                market_value=None,
+                market_value_base=None,
+                price_as_of=None,
+                shares=Decimal("0"),
+                watch_tier="watch",
+            ),
+        ],
+    )
+    portfolio = _serialize_portfolio(snap)
+    holding_news = {
+        "HELD": [
+            {
+                "ref": "H1",
+                "impact": "structural",
+                "title": "News",
+                "url_hash": "u1",
+                "published_at": NOW.isoformat(),
+            }
+        ]
+    }
+    headline_links: dict[str, list[dict[str, str | None]]] = {
+        "H1": [
+            {"identifier": "HELD", "relation": None, "related_to": None},
+            {"identifier": "WNP", "relation": "supplier", "related_to": "HeldCo"},
+            {"identifier": "REMOVED", "relation": None, "related_to": None},
+        ]
+    }
+    raw_body = (
+        "Body\n<!--KEY_CHANGES\n"
+        + json.dumps(
+            {
+                "items": [
+                    {
+                        "headlines": ["H1"],
+                        "text": "Update.",
+                        "watch": None,
+                        "follows": None,
+                        "resolved": False,
+                    }
+                ]
+            }
+        )
+        + "\nKEY_CHANGES-->"
+    )
+    _, items = kc.extract_key_changes_sidecar(raw_body, holding_news, [])
+    section = kc.render_key_changes_section(
+        items=items,
+        holding_news=holding_news,
+        headline_links=headline_links,
+        portfolio=portfolio,
+        open_questions_in=[],
+        coverage_complete=True,
+        tier_weights={"watch": 0.05},
+    )
+    assert "HeldCo (HELD) 100.0%" in section
+    assert "WatchNoPrice (WNP) watching, through supplier HeldCo" in section
+    assert "unpriced" not in section
+    assert "incomplete" not in section
+    assert "REMOVED" not in section
+
+
+def test_point_08_record_parsing_strict_unclosed_and_missing(caplog: object) -> None:
+    import logging
+
+    from app.services import key_changes as kc
+    from app.services.macro_coverage import extract_macro_sidecar
+
+    holding_news = {
+        "NVDA": [
+            {
+                "ref": "H1",
+                "impact": "material",
+                "title": "Title",
+                "url_hash": "u1",
+                "published_at": NOW.isoformat(),
+            }
+        ]
+    }
+    oq_in = [
+        {
+            "identifiers": ["NVDA"],
+            "question": "Q1",
+            "fact": "F1",
+            "opened_at": NOW.isoformat(),
+            "updated_at": NOW.isoformat(),
+        }
+    ]
+
+    # Strict resolved (only JSON true) and strict string text
+    raw = (
+        "Body\n<!--KEY_CHANGES\n"
+        + json.dumps(
+            {
+                "items": [
+                    {
+                        "headlines": ["H1"],
+                        "text": 12345,
+                        "watch": None,
+                        "follows": "T1",
+                        "resolved": True,
+                    },
+                    {
+                        "headlines": ["H1"],
+                        "text": "Valid text.",
+                        "watch": None,
+                        "follows": "T1",
+                        "resolved": "true",
+                    },
+                ]
+            }
+        )
+        + "\nKEY_CHANGES-->"
+    )
+    _, items = kc.extract_key_changes_sidecar(raw, holding_news, oq_in)
+    assert len(items) == 1
+    assert items[0].text == "Valid text."
+    assert items[0].resolved is False
+
+    # Unclosed KEY_CHANGES before MACRO_COVERAGE must not lose MACRO_COVERAGE
+    kc_logger = logging.getLogger("app.services.key_changes")
+    kc_logger.disabled = False
+    unclosed = (
+        'Body text.\n<!--KEY_CHANGES\n{"items": [{"headlines": ["H1"], "text": "Cut off\n'
+        '<!--MACRO_COVERAGE\n{"items": [{"development_key": "fed-rates", "theme_keys": ["rates"], '
+        '"coverage_mode": "NEW", "depth_tier": "anchor", "facts_covered": ["f"], '
+        '"explanations_covered": ["e"], "open_questions": [], "observables": [], '
+        '"affected_identifiers": [], "paragraph_excerpt": "p"}]}\nMACRO_COVERAGE-->'
+    )
+    with caplog.at_level(logging.WARNING, logger="app.services.key_changes"):  # type: ignore[attr-defined]
+        stripped, unclosed_items = kc.extract_key_changes_sidecar(unclosed, holding_news, [])
+    assert unclosed_items == []
+    assert "KEY_CHANGES" not in stripped
+    assert "<!--MACRO_COVERAGE" in stripped
+    visible_after_macro, macro_items = extract_macro_sidecar(stripped)
+    assert visible_after_macro == "Body text."
+    assert len(macro_items) == 1 and macro_items[0].development_key == "fed-rates"
+
+    # Missing record when report has headlines logs a warning
+    caplog.clear()  # type: ignore[attr-defined]
+    with caplog.at_level(logging.WARNING, logger="app.services.key_changes"):  # type: ignore[attr-defined]
+        vis, missing_items = kc.extract_key_changes_sidecar(
+            "Plain body without record.", holding_news, []
+        )
+    assert vis == "Plain body without record."
+    assert missing_items == []
+    assert any("missing" in rec.message.lower() for rec in caplog.records)  # type: ignore[attr-defined]
+
+
+def test_point_09_migration_downgrade_keeps_midday_evening_rows(alembic_cfg: Config) -> None:
+    command.upgrade(alembic_cfg, "head")
+    engine = create_engine(get_settings().database_url)
+    mid_id = uuid.uuid4()
+    eve_id = uuid.uuid4()
+    c_mid = uuid.uuid4()
+    c_eve = uuid.uuid4()
+    try:
+        with engine.begin() as conn:
+            for sid, cid, slot in ((mid_id, c_mid, "midday"), (eve_id, c_eve, "evening")):
+                conn.execute(
+                    text(
+                        "INSERT INTO intel_slot_runs (id, slot, run_date, started_at, status, details) "
+                        "VALUES (:id, :slot, '2026-12-30', now(), 'ok', '{}'::jsonb)"
+                    ),
+                    {"id": sid, "slot": slot},
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO intel_collection_runs (id, kind, slot_run_id, started_at, status, stats, errors) "
+                        "VALUES (:cid, 'instrument', :sid, now(), 'ok', '{}'::jsonb, '[]'::jsonb)"
+                    ),
+                    {"cid": cid, "sid": sid},
+                )
+        command.downgrade(alembic_cfg, "k96700000001")
+        with engine.begin() as conn:
+            slots = list(
+                conn.execute(
+                    text("SELECT slot FROM intel_slot_runs WHERE id = ANY(:ids) ORDER BY slot"),
+                    {"ids": [mid_id, eve_id]},
+                ).scalars()
+            )
+            assert slots == ["evening", "midday"]
+        command.upgrade(alembic_cfg, "head")
+    finally:
+        with engine.begin() as conn:
+            conn.execute(
+                text("DELETE FROM intel_collection_runs WHERE id = ANY(:ids)"),
+                {"ids": [c_mid, c_eve]},
+            )
+            conn.execute(
+                text("DELETE FROM intel_slot_runs WHERE id = ANY(:ids)"),
+                {"ids": [mid_id, eve_id]},
+            )
+        engine.dispose()
+
+
+def test_point_10_followup_preserves_open_question_identifiers() -> None:
+    from app.services import key_changes as kc
+
+    oq_in = [
+        {
+            "identifiers": ["NVDA"],
+            "question": "Old question?",
+            "fact": "Old fact.",
+            "opened_at": (NOW - timedelta(days=2)).isoformat(),
+            "updated_at": (NOW - timedelta(days=2)).isoformat(),
+        }
+    ]
+    item = kc.KeyChangeItem(
+        headlines=["H1"],
+        text="Updated fact.",
+        watch="Refined question?",
+        follows="T1",
+        resolved=False,
+    )
+    headline_links: dict[str, list[dict[str, str | None]]] = {
+        "H1": [
+            {"identifier": "NVDA", "relation": None, "related_to": None},
+            {"identifier": "TSM", "relation": "supplier", "related_to": "Nvidia"},
+        ]
+    }
+    oq_out = kc.update_open_questions(oq_in, [item], headline_links, NOW.isoformat())
+    assert len(oq_out) == 1
+    assert oq_out[0]["identifiers"] == ["NVDA"]
+    assert oq_out[0]["fact"] == "Updated fact."
+    assert oq_out[0]["question"] == "Refined question?"
+    assert oq_out[0]["updated_at"] == NOW.isoformat()
