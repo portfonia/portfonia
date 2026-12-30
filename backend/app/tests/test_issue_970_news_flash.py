@@ -370,13 +370,21 @@ def test_intel_slot_task_sends_flash_before_deepen_and_isolates_errors(
         sent_calls.append({"email": email, **kwargs})
         return True
 
-    # Ensure deterministic evaluation order: A, B (raises), F (downgraded), G (after B)
+    a_id, b_id, e_id, f_id, g_id = user_a.id, user_b.id, user_e.id, user_f.id, user_g.id
+    real_lookup = intel_tasks._opted_in_jade_user_ids
+    ordered_ids = [a_id, b_id, e_id, f_id, g_id]
+    lookup_called = False
+
+    def wrapped_lookup(collection_id: uuid.UUID) -> list[uuid.UUID]:
+        nonlocal lookup_called
+        lookup_called = True
+        found = real_lookup(collection_id)
+        assert set(found) == set(ordered_ids)
+        return [uid for uid in ordered_ids if uid in found]
+
+    # Run real _opted_in_jade_user_ids query, assert exact membership, return deterministic order
     monkeypatch.setattr(intel_tasks, "SessionLocal", database.SessionLocal)
-    monkeypatch.setattr(
-        intel_tasks,
-        "_opted_in_jade_user_ids",
-        lambda _cid: [user_a.id, user_b.id, user_f.id, user_g.id],
-    )
+    monkeypatch.setattr(intel_tasks, "_opted_in_jade_user_ids", wrapped_lookup)
     monkeypatch.setattr(intel_tasks, "now_et", lambda: now)
     monkeypatch.setattr(intel_tasks, "today_et", lambda: now.date())
     monkeypatch.setattr(intel_tasks, "resolve_profiles", lambda *a, **kw: [])
@@ -395,8 +403,10 @@ def test_intel_slot_task_sends_flash_before_deepen_and_isolates_errors(
         result = intel_tasks.intel_slot_task("midday")
 
     assert result["status"] == "partial"
+    assert lookup_called is True
     assert b_raised is True
-    assert eval_order.index(user_b.id) < eval_order.index(user_g.id)
+    assert eval_order.index(b_id) < eval_order.index(g_id)
+    assert e_id in eval_order
     sent_emails = [c["email"] for c in sent_calls]
     assert sent_emails == ["a@example.com", "g@example.com"]
     assert events.index("flash:a@example.com") < events.index("deepen_finish")
