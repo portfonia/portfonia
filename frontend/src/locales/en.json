@@ -461,6 +461,9 @@
     },
     "emailSectionsError": "Could not update your email sections. Try again.",
     "emailSectionsAllOff": "No briefing emails will be sent. Your subscription and its charges continue, and your reports stay available on the website and to your agent.",
+    "newsFlashLabel": "News Flash emails",
+    "newsFlashDescription": "Sent when a news collection finds a development that may matter to your holdings over the long term. At most four a day, none within two hours before your briefing.",
+    "newsFlashError": "Could not update News Flash. Try again.",
     "inviteHeading": "Refer someone",
     "inviteBody": "Enter the email of someone you'd like to refer, and we'll send them an invitation letter in turn. When they sign up and subscribe for the first time, and each time they later buy credits, you receive credits as a referral reward. Reward rules may change; see the Terms of Service.",
     "deleteAccountHeading": "Delete account",
@@ -1471,13 +1474,13 @@
     },
     "privacy": {
       "title": "Privacy Policy",
-      "lastUpdated": "Last updated: 2026-12-24",
+      "lastUpdated": "Last updated: 2026-12-29",
       "intro": "Your privacy matters to us. This policy explains what we collect, why, and how it's protected.",
       "sections": [
         {
           "heading": "1. Overview",
           "body": [
-            "This Privacy Policy explains what information Portfonia collects, how it is used, and the choices you have. It covers the Portfonia web application and the reports it emails you."
+            "This Privacy Policy explains what information Portfonia collects, how it is used, and the choices you have. It covers the Portfonia web application and the reports it emails you, and News Flash emails if you turn them on."
           ]
         },
         {
@@ -1567,7 +1570,7 @@
     },
     "pricing": {
       "title": "Pricing",
-      "lastUpdated": "Last updated: 2026-12-24",
+      "lastUpdated": "Last updated: 2026-12-29",
       "intro": "Portfonia is a software tool. You choose a briefing plan and pay for it with prepaid service credits.",
       "sections": [
         {
@@ -1576,7 +1579,7 @@
             "Weekly briefing — 0.99 credits per month. One personalized briefing email per week, tied to the holdings you have entered.",
             "Mon / Wed / Fri briefing — 1.99 credits per month. Three personalized briefing emails per week (Monday, Wednesday, Friday).",
             "Daily briefing (Advanced) — 2.49 credits per month. One personalized briefing email every weekday (Monday to Friday), including market holidays.",
-            "Jade — 9.99 credits per month. Includes everything in the Advanced plan. You choose the Weekly, Mon / Wed / Fri, or Daily briefing schedule and can change it at any time on the Jade page. Jade includes five portfolio risk tools: holdings replay, tail risk (VaR / CVaR), historical stress scenarios, style exposure, and tracking against your reference. It also includes holdings rebalancing what-if: compare holdings with up to two edited versions and rebalancing rules over past prices.",
+            "Jade — 9.99 credits per month. Includes everything in the Advanced plan. You choose the Weekly, Mon / Wed / Fri, or Daily briefing schedule and can change it at any time on the Jade page. Jade includes five portfolio risk tools: holdings replay, tail risk (VaR / CVaR), historical stress scenarios, style exposure, and tracking against your reference. It also includes holdings rebalancing what-if: compare holdings with up to two edited versions and rebalancing rules over past prices. You can also turn on News Flash: up to four emails a day when a development may matter to your holdings over the long term.",
             "Jade offers. Free upgrade period: if you change from another plan that is still within its paid period to Jade and have never subscribed to Jade, your first Jade period is free and the unused part of the previous plan's fee is not returned. Each user can receive this free period once; cancelling, letting a plan expire or subscribing again does not restore it, and users who have already subscribed to Jade are not eligible. Discounted periods: every user, including current Jade subscribers, receives three Jade billing periods at 6.99 credits each instead of 9.99, available until we end the offer. The three periods are counted one by one, not as three consecutive months, so cancelling or changing plans keeps any you have not used. A free upgrade period does not use up a discounted period: your next three charged Jade periods are the discounted ones. After that, Jade is 9.99 credits per period. Current Jade subscribers receive the discount from their next renewal.",
             "The Basic plans, Weekly (0.99 credits/month) and Mon / Wed / Fri (1.99 credits/month), differ only in how often briefings are sent. Daily is the Advanced plan. Without a subscription or on Basic, your AI agent can read daily holding snapshots and macro headline titles; Advanced adds holding-related headlines, and Jade additionally provides headline summaries and included article text for holdings and macro themes. Report history is available to AI agents on every plan. Saved holding rows, including cash and watched rows, are limited to 30 without a subscription or on Weekly and Mon / Wed / Fri, 50 while Advanced is active, and 100 while Jade is active. Reading and managing current holdings through your own agent works with or without a subscription; changes require a holdings-write token. File import on the web requires any active subscription. Advanced and Jade agents can also read technical position. Without an active subscription, an AI agent with a personal API token can verify token permissions (GET /agent/v1/token), read account, balance and plans (GET /agent/v1/account), read the macro and earnings calendar (GET /agent/v1/calendar), read existing report history (GET /agent/v1/reports), read daily holding snapshots (GET /agent/v1/snapshots), read macro headline titles (GET /agent/v1/intel), read and manage current holdings and read change history (/agent/v1/holdings and /agent/v1/holdings/changes; changes require a holdings-write token), and subscribe or change plan from credits with a holdings-write token (POST /agent/v1/subscription)."
           ]
@@ -2136,7 +2139,7 @@
       }
     },
     "title": "Jade",
-    "intro": "Jade is a set of portfolio risk tools for long-term holders. It works from the holdings you have today, and every result states the data it used and how it was calculated. A Jade subscription includes everything in the Advanced plan, and you can choose any briefing schedule and change it at any time.",
+    "intro": "Jade is a set of portfolio risk tools for long-term holders. It works from the holdings you have today, and every result states the data it used and how it was calculated. A Jade subscription includes everything in the Advanced plan, and you can choose any briefing schedule and change it at any time. You can also turn on News Flash emails in Profile.",
     "price": "9.99 credits per month",
     "subscribe": "Subscribe to Jade",
     "cadenceError": "Could not change your briefing schedule. Try again.",
@@ -2458,6 +2461,7 @@
         "lead": "Everything in Advanced, plus:",
         "features": [
           "Choose weekly, Mon / Wed / Fri or daily briefings, and change at any time",
+          "Optional News Flash emails between briefings, up to four a day, when a development may matter to your holdings over the long term",
           "<replay>Holdings replay: today's holdings over up to five years</replay>",
           "<var>Tail risk (VaR / CVaR)</var>",
           "<stress>Historical stress scenarios: five past market shocks</stress>",

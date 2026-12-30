@@ -548,6 +548,7 @@ export interface Me {
   // currency sibling of report_language above.
   report_currency: string;
   email_sections: EmailSectionKey[];
+  news_flash_enabled: boolean;
 }
 
 export const EMAIL_SECTION_KEYS = [
@@ -642,6 +643,18 @@ export async function updateEmailSections(
   });
   if (!res.ok) await throwOnHttpError(res);
   return (await res.json()) as { email_sections: EmailSectionKey[] };
+}
+
+export async function updateNewsFlash(
+  enabled: boolean,
+): Promise<{ news_flash_enabled: boolean }> {
+  const res = await fetch("/api/me/news-flash", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+  });
+  if (!res.ok) await throwOnHttpError(res);
+  return (await res.json()) as { news_flash_enabled: boolean };
 }
 
 // Mirrors backend/app/schemas/portfolio.py's Performance*Out models (issue

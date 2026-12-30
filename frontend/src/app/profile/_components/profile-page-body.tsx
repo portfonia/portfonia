@@ -19,6 +19,7 @@ import { PendingVerificationsList } from "./pending-verifications-list";
 import { SessionsCard } from "./sessions-card";
 import { CreditPurchase } from "./credit-purchase";
 import { EmailSectionsControl } from "./email-sections-control";
+import { NewsFlashControl } from "./news-flash-control";
 import { useReportCurrency } from "./use-report-currency";
 import { SubscriptionDialog } from "./subscription-dialog";
 import { useSubscription } from "./use-subscription";
@@ -381,6 +382,7 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
             </div>
           </div>
           <EmailSectionsControl initialSections={me.email_sections} />
+          {isJade && <NewsFlashControl initialEnabled={me.news_flash_enabled} />}
           <div className="flex flex-col gap-1.5">
             <span className="text-sm text-foreground/80">{t("deliveryEmailHeading")}</span>
             <div className="flex items-center justify-between gap-3">

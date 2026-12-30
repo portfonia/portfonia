@@ -41,6 +41,7 @@ const me: Me = {
   report_language: "en",
   report_currency: "USD",
   email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"],
+  news_flash_enabled: false,
   subscription: {
     status: "inactive",
     type: null,
@@ -100,9 +101,9 @@ it.each(["en", "es", "zh-Hans", "zh-Hant"] as Locale[])("737 A9 %s Pricing links
     expect(plan.querySelectorAll('li a')).toHaveLength([1, 0, 6][i]);
   });
   const jade = within(plans[2] as HTMLElement);
-  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[1].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-replay', locale));
-  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[2].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-var', locale));
-  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[3].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-stress', locale));
-  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[4].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-style', locale));
-  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[5].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-tracking', locale));
+  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[2].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-replay', locale));
+  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[3].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-var', locale));
+  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[4].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-stress', locale));
+  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[5].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-style', locale));
+  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[6].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-tracking', locale));
 });
