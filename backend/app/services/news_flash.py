@@ -37,6 +37,16 @@ def _now_et() -> datetime:
     return datetime.now(ET)
 
 
+def _briefing_due_soon(cadence: str, now: datetime) -> bool:
+    if cadence == "none":
+        return False
+    from app.tasks import next_occurrence_for_cadence
+
+    eval_now = now.astimezone(ET)
+    next_briefing = next_occurrence_for_cadence(cadence, eval_now)
+    return next_briefing - eval_now <= _BRIEFING_SUPPRESSION_WINDOW
+
+
 def _user_instrument_map(session: Session, user_id: UUID) -> dict[str, tuple[str, bool]]:
     """Map intelligence_identifier -> (display_name, is_held) for held/watched stocks."""
     result: dict[str, tuple[str, bool]] = {}
@@ -52,7 +62,7 @@ def _user_instrument_map(session: Session, user_id: UUID) -> dict[str, tuple[str
         if not h.ticker or not is_capture_supported(h):
             continue
         is_held = h.shares is not None and h.shares > 0
-        is_watching = h.watch_tier is not None and (h.shares is None or h.shares == 0)
+        is_watching = h.watch_tier is not None and h.shares == 0
         if not is_held and not is_watching:
             continue
         ident = intelligence_identifier(InstrumentKey("ticker", h.ticker))
@@ -65,17 +75,13 @@ def _user_instrument_map(session: Session, user_id: UUID) -> dict[str, tuple[str
     return result
 
 
-def _delivery_fact(assessment: dict[str, object], locale: str) -> tuple[str, str] | None:
-    """Return (fact_for_scan, fact_for_delivery) or None if empty."""
+def _raw_fact(assessment: dict[str, object], locale: str) -> str | None:
+    """Return the raw fact sentence before Traditional conversion, or None if empty."""
     if locale == "en":
         raw = str(assessment.get("fact_en") or "").strip()
-        return (raw, raw) if raw else None
+        return raw or None
     raw_zh = str(assessment.get("fact_zh") or assessment.get("fact_en") or "").strip()
-    if not raw_zh:
-        return None
-    if locale == "zh-Hant":
-        return (raw_zh, to_traditional(raw_zh))
-    return (raw_zh, raw_zh)
+    return raw_zh or None
 
 
 def _build_items(
@@ -94,18 +100,17 @@ def _build_items(
         if assessment.get("impact") != "structural":
             continue
         title = str((news.record or {}).get("title") or "").strip()
-        if not title:
+        if not title or _scan_forbidden_output(title):
             continue
-        facts = _delivery_fact(assessment, locale)
-        if facts is None:
+        raw_fact = _raw_fact(assessment, locale)
+        if raw_fact is None or _scan_forbidden_output(raw_fact):
             continue
-        scan_fact, delivery_fact = facts
-        if (
-            _scan_forbidden_output(title)
-            or _scan_forbidden_output(scan_fact)
-            or (delivery_fact != scan_fact and _scan_forbidden_output(delivery_fact))
-        ):
-            continue
+        if locale == "zh-Hant":
+            delivery_fact = to_traditional(raw_fact)
+            if _scan_forbidden_output(delivery_fact):
+                continue
+        else:
+            delivery_fact = raw_fact
         grouped.setdefault(news.id, []).append((link, news, delivery_fact))
         selected_link_ids.append(link.id)
 
@@ -216,18 +221,13 @@ def evaluate_and_send_news_flash(
         logger.info("news flash suppressed user_id=%s slot=%s reason=filtered_scan", user_id, slot)
         return
 
-    eval_now = (now or _now_et()).astimezone(ET)
-    if user.report_cadence != "none":
-        from app.tasks import next_occurrence_for_cadence
-
-        next_briefing = next_occurrence_for_cadence(user.report_cadence, eval_now)
-        if next_briefing - eval_now <= _BRIEFING_SUPPRESSION_WINDOW:
-            logger.info(
-                "news flash suppressed user_id=%s slot=%s reason=briefing_soon",
-                user_id,
-                slot,
-            )
-            return
+    if _briefing_due_soon(user.report_cadence, now or _now_et()):
+        logger.info(
+            "news flash suppressed user_id=%s slot=%s reason=briefing_soon",
+            user_id,
+            slot,
+        )
+        return
 
     # 6. Claim Redis key for two days, then send one email.
     run_date_str = run_date.isoformat()
@@ -267,6 +267,8 @@ def retry_news_flash(
     user_id: UUID,
     collection_run_id: UUID,
     link_ids: list[UUID],
+    *,
+    now: datetime | None = None,
 ) -> None:
     """Single retry attempt for a failed News Flash delivery using the same idempotency key."""
     collection = session.get(IntelCollectionRun, collection_run_id)
@@ -293,9 +295,15 @@ def retry_news_flash(
         )
         return
     if not link_ids:
+        logger.info(
+            "news flash retry suppressed user_id=%s slot=%s reason=no_link_ids", user_id, slot
+        )
         return
     instrument_map = _user_instrument_map(session, user_id)
     if not instrument_map:
+        logger.info(
+            "news flash retry suppressed user_id=%s slot=%s reason=no_instruments", user_id, slot
+        )
         return
 
     raw_rows = list(
@@ -307,6 +315,12 @@ def retry_news_flash(
     )
     items, _ = _build_items([(link, news) for link, news in raw_rows], instrument_map, user.locale)
     if not items:
+        logger.info("news flash retry suppressed user_id=%s slot=%s reason=no_items", user_id, slot)
+        return
+    if _briefing_due_soon(user.report_cadence, now or _now_et()):
+        logger.info(
+            "news flash retry suppressed user_id=%s slot=%s reason=briefing_soon", user_id, slot
+        )
         return
 
     idempotency_key = f"news-flash-{user_id}-{slot}-{run_date_str}"

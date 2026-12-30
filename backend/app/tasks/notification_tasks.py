@@ -139,5 +139,5 @@ def send_news_flash_retry_task(
                 UUID(collection_run_id),
                 [UUID(lid) for lid in link_ids],
             )
-    except Exception:
-        logger.error("News Flash retry failed user_id=%s", user_id)
+    except Exception as exc:
+        logger.error("News Flash retry failed user_id=%s: %s", user_id, type(exc).__name__)

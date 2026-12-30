@@ -72,7 +72,7 @@ def _add_holding(
     *,
     name: str,
     ticker: str,
-    shares: Decimal = Decimal("10"),
+    shares: Decimal | None = Decimal("10"),
     watch_tier: str | None = None,
 ) -> Holding:
     row = Holding(
@@ -266,15 +266,17 @@ def test_patch_news_flash_jade_gating_disable_always_and_activity(
 
 
 def test_intel_slot_task_sends_flash_before_deepen_and_isolates_errors(
-    db_session: Session, monkeypatch: pytest.MonkeyPatch
+    db_session: Session, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Acceptance 11: Flash sends before deepening finishes, survives deepen failure and per-user errors."""
     now = datetime(2026, 12, 29, 13, 0, tzinfo=ET)
     user_a = _seed_flash_user(db_session, email="a@example.com", cadence="weekly")
     user_b = _seed_flash_user(db_session, email="b@example.com", cadence="weekly")
-    _seed_flash_user(db_session, email="c@example.com", news_flash_enabled=False)
-    _seed_flash_user(db_session, email="d@example.com", subscription_type="daily")
-    _seed_flash_user(db_session, email="e@example.com", verified=False)
+    user_c = _seed_flash_user(db_session, email="c@example.com", news_flash_enabled=False)
+    user_d = _seed_flash_user(db_session, email="d@example.com", subscription_type="daily")
+    user_e = _seed_flash_user(db_session, email="e@example.com", verified=False)
+    user_f = _seed_flash_user(db_session, email="f@example.com", cadence="weekly")
+    user_g = _seed_flash_user(db_session, email="g@example.com", cadence="weekly")
 
     _add_holding(
         db_session,
@@ -284,10 +286,13 @@ def test_intel_slot_task_sends_flash_before_deepen_and_isolates_errors(
         shares=Decimal("0"),
         watch_tier="watch",
     )
-    _add_holding(db_session, user_b.id, name="Microsoft", ticker="MSFT", shares=Decimal("10"))
+    for u in (user_b, user_c, user_d, user_e, user_f, user_g):
+        _add_holding(db_session, u.id, name="Microsoft", ticker="MSFT", shares=Decimal("10"))
     db_session.commit()
 
     events: list[str] = []
+    b_raised = False
+    eval_order: list[uuid.UUID] = []
 
     def fake_collect(
         session: Session,
@@ -345,9 +350,18 @@ def test_intel_slot_task_sends_flash_before_deepen_and_isolates_errors(
     def guarded_eval(
         session: Session, uid: uuid.UUID, collection_id: uuid.UUID, **kw: object
     ) -> None:
+        nonlocal b_raised
+        eval_order.append(uid)
         if uid == user_b.id:
-            raise RuntimeError("user B boom")
-        real_eval(session, uid, collection_id, **kw)  # type: ignore[arg-type]
+            b_raised = True
+            raise RuntimeError("secret-user-b-detail")
+        if uid == user_f.id:
+            # Downgrade after lookup and before evaluation
+            f_row = session.get(User, user_f.id)
+            assert f_row is not None
+            f_row.subscription_type = "daily"
+            session.flush()
+        real_eval(session, uid, collection_id, now=now)
 
     sent_calls: list[dict[str, object]] = []
 
@@ -356,7 +370,13 @@ def test_intel_slot_task_sends_flash_before_deepen_and_isolates_errors(
         sent_calls.append({"email": email, **kwargs})
         return True
 
+    # Ensure deterministic evaluation order: A, B (raises), F (downgraded), G (after B)
     monkeypatch.setattr(intel_tasks, "SessionLocal", database.SessionLocal)
+    monkeypatch.setattr(
+        intel_tasks,
+        "_opted_in_jade_user_ids",
+        lambda _cid: [user_a.id, user_b.id, user_f.id, user_g.id],
+    )
     monkeypatch.setattr(intel_tasks, "now_et", lambda: now)
     monkeypatch.setattr(intel_tasks, "today_et", lambda: now.date())
     monkeypatch.setattr(intel_tasks, "resolve_profiles", lambda *a, **kw: [])
@@ -370,12 +390,107 @@ def test_intel_slot_task_sends_flash_before_deepen_and_isolates_errors(
     monkeypatch.setattr(intel_tasks, "build_batch_report", lambda *a, **kw: ("s", "b", "INFO"))
     monkeypatch.setattr(intel_tasks, "send_ops_alert", lambda *a, **kw: True)
 
-    result = intel_tasks.intel_slot_task("midday")
+    logging.getLogger("app.tasks.intel_tasks").disabled = False
+    with caplog.at_level(logging.ERROR, logger="app.tasks.intel_tasks"):
+        result = intel_tasks.intel_slot_task("midday")
+
     assert result["status"] == "partial"
-    assert len(sent_calls) == 1
-    assert sent_calls[0]["email"] == "a@example.com"
+    assert b_raised is True
+    assert eval_order.index(user_b.id) < eval_order.index(user_g.id)
+    sent_emails = [c["email"] for c in sent_calls]
+    assert sent_emails == ["a@example.com", "g@example.com"]
     assert events.index("flash:a@example.com") < events.index("deepen_finish")
+    assert events.index("flash:g@example.com") < events.index("deepen_finish")
+    assert any("RuntimeError" in r.message for r in caplog.records)
+    assert all(
+        "secret-user-b-detail" not in r.message and r.exc_info is None for r in caplog.records
+    )
     assert db_session.scalars(select(NewsSurfaced)).all() == []
+
+
+def test_intel_slot_task_per_user_error_and_lookup_failure_leave_round_ok(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Point 1 & 4: per-user error or lookup failure alone leaves an otherwise ok round ok."""
+    now_mid = datetime(2026, 12, 29, 13, 0, tzinfo=ET)
+    now_eve = datetime(2026, 12, 29, 21, 0, tzinfo=ET)
+    user_b = _seed_flash_user(db_session, email="b-ok@example.com", cadence="weekly")
+    _add_holding(db_session, user_b.id, name="Microsoft", ticker="MSFT", shares=Decimal("10"))
+    db_session.commit()
+
+    deepen_finished: list[str] = []
+
+    class OkDeepen:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            self.pool_items: list[object] = []
+            self.theme_counts: dict[str, int] = {}
+            self.theme_counts_development: dict[str, int] = {}
+            self.errors: list[str] = []
+
+        def collected(self, identifier: str, items: object) -> None:
+            pass
+
+        def finish(self, *args: object, **kwargs: object) -> None:
+            deepen_finished.append("ok")
+
+        def close(self) -> None:
+            pass
+
+        def details(self) -> dict[str, object]:
+            return {}
+
+    def ok_collect(
+        session: Session,
+        run: object,
+        run_now: object,
+        budget: object,
+        on_done: object,
+        **kwargs: Any,
+    ) -> IntelCollectionRun:
+        collection: IntelCollectionRun = kwargs["collection_run"]
+        collection.status = "ok"
+        session.commit()
+        return collection
+
+    monkeypatch.setattr(intel_tasks, "SessionLocal", database.SessionLocal)
+    monkeypatch.setattr(intel_tasks, "resolve_profiles", lambda *a, **kw: [])
+    monkeypatch.setattr(intel_tasks, "compute_signals", lambda *a, **kw: {})
+    monkeypatch.setattr(intel_tasks, "select_units", lambda *a, **kw: [])
+    monkeypatch.setattr(intel_tasks, "DeepenRun", OkDeepen)
+    monkeypatch.setattr(intel_tasks, "capture_news", lambda *a, **kw: MagicMock(items=[]))
+    monkeypatch.setattr(intel_tasks, "collect_slot_news", ok_collect)
+    monkeypatch.setattr(intel_tasks, "build_batch_report", lambda *a, **kw: ("s", "b", "INFO"))
+    monkeypatch.setattr(intel_tasks, "send_ops_alert", lambda *a, **kw: True)
+
+    # Case 1: per-user evaluation raises
+    monkeypatch.setattr(intel_tasks, "now_et", lambda: now_mid)
+    monkeypatch.setattr(intel_tasks, "today_et", lambda: now_mid.date())
+    monkeypatch.setattr(
+        intel_tasks,
+        "evaluate_and_send_news_flash",
+        MagicMock(side_effect=ValueError("per-user-secret")),
+    )
+    res1 = intel_tasks.intel_slot_task("midday")
+    assert res1 == {"status": "ok"}
+    assert len(deepen_finished) == 1
+
+    # Case 2: lookup itself raises
+    monkeypatch.setattr(intel_tasks, "now_et", lambda: now_eve)
+    monkeypatch.setattr(intel_tasks, "today_et", lambda: now_eve.date())
+    monkeypatch.setattr(
+        intel_tasks,
+        "_opted_in_jade_user_ids",
+        MagicMock(side_effect=RuntimeError("lookup-secret-detail")),
+    )
+    logging.getLogger("app.tasks.intel_tasks").disabled = False
+    with caplog.at_level(logging.ERROR, logger="app.tasks.intel_tasks"):
+        res2 = intel_tasks.intel_slot_task("evening")
+    assert res2 == {"status": "ok"}
+    assert len(deepen_finished) == 2
+    assert any("RuntimeError" in r.message for r in caplog.records)
+    assert all(
+        "lookup-secret-detail" not in r.message and r.exc_info is None for r in caplog.records
+    )
 
 
 def test_multiple_articles_rounds_daily_four_and_same_slot_dedup(
@@ -571,14 +686,18 @@ def test_zh_hant_delivery_and_forbidden_output_scan(
     assert isinstance(headers, dict)
     assert isinstance(payload, dict)
     assert headers["Idempotency-Key"] == f"news-flash-{user.id}-midday-2026-12-29"
-    assert payload["subject"] == "Portfonia - 新聞快訊"
+    copy = email_sender._NEWS_FLASH_COPY["zh-Hant"]
+    relations = copy["relations"]
+    assert isinstance(relations, dict)
+    assert payload["subject"] == copy["subject"]
     assert "html" not in payload
     body = str(payload["text"])
     assert "微軟" in body
     assert "Microsoft signs 10-year cloud agreement" in body
     assert "You should buy Microsoft" not in body
-    assert "Microsoft (MSFT), 持有" in body
-    assert "Beta (BETA), 關注, 經由供應商 Gamma" in body
+    assert f"Microsoft (MSFT), {copy['held']}" in body
+    expected_through = str(copy["through"]).format(relation=relations["supplier"], name="Gamma")
+    assert f"Beta (BETA), {copy['watching']}, {expected_through}" in body
     assert "2026-12-29 12:15 ET" in body
     assert "https://portfonia.com/profile" in body
     assert "http://" not in body
@@ -650,4 +769,87 @@ def test_delivery_failure_enqueues_single_retry_and_redis_error_suppresses(
         news_flash.evaluate_and_send_news_flash(
             db_session, user.id, col2.id, now=datetime(2026, 12, 29, 21, 0, tzinfo=ET)
         )
+    send_mock.assert_not_called()
+
+
+def test_retry_suppresses_when_cadence_changed_to_daily_within_two_hours(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Point 2 & 9: weekly user fails at 16:15 ET Tue, changes to daily; retry at 16:20 sends nothing."""
+    user = _seed_flash_user(db_session, cadence="weekly")
+    _add_holding(db_session, user.id, name="Microsoft", ticker="MSFT", shares=Decimal("10"))
+    db_session.commit()
+
+    run_day = date(2026, 12, 29)  # Tuesday
+    t_first = datetime(2026, 12, 29, 16, 15, tzinfo=ET)
+    t_retry = datetime(2026, 12, 29, 16, 20, tzinfo=ET)
+    _, col = _create_round(db_session, slot="post_close", run_date=run_day, started_at=t_first)
+    _, link = _add_structural_link(
+        db_session,
+        identifier="MSFT",
+        title="Microsoft announces structural shift",
+        published_at=t_first - timedelta(minutes=10),
+        assessed_at=col.started_at,
+        fact_en="Microsoft announced a structural shift.",
+    )
+    db_session.commit()
+
+    retry_mock = MagicMock()
+    monkeypatch.setattr(notification_tasks.send_news_flash_retry_task, "apply_async", retry_mock)
+    monkeypatch.setattr(news_flash, "send_news_flash", lambda *a, **kw: False)
+
+    news_flash.evaluate_and_send_news_flash(db_session, user.id, col.id, now=t_first)
+    retry_mock.assert_called_once()
+
+    # User switches cadence to daily before the retry fires at 16:20 ET
+    user.report_cadence = "daily"
+    db_session.commit()
+
+    retry_send = MagicMock(return_value=True)
+    monkeypatch.setattr(news_flash, "send_news_flash", retry_send)
+    logging.getLogger("app.services.news_flash").disabled = False
+    with caplog.at_level(logging.INFO, logger="app.services.news_flash"):
+        news_flash.retry_news_flash(db_session, user.id, col.id, [link.id], now=t_retry)
+
+    retry_send.assert_not_called()
+    assert any("reason=briefing_soon" in r.message for r in caplog.records)
+
+    # Empty link_ids logs suppression reason
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="app.services.news_flash"):
+        news_flash.retry_news_flash(db_session, user.id, col.id, [], now=t_retry)
+    assert any("reason=no_link_ids" in r.message for r in caplog.records)
+
+
+def test_watch_tier_with_missing_shares_sends_nothing(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Point 3: watch_tier with missing shares (None) is not watching and sends nothing."""
+    user = _seed_flash_user(db_session, cadence="weekly")
+    _add_holding(
+        db_session,
+        user.id,
+        name="Beta",
+        ticker="BETA",
+        shares=None,
+        watch_tier="watch",
+    )
+    db_session.commit()
+
+    run_day = date(2026, 12, 29)
+    started = datetime(2026, 12, 29, 13, 0, tzinfo=ET)
+    _, col = _create_round(db_session, slot="midday", run_date=run_day, started_at=started)
+    _add_structural_link(
+        db_session,
+        identifier="BETA",
+        title="Beta structural news",
+        published_at=started - timedelta(minutes=10),
+        assessed_at=col.started_at,
+        fact_en="Beta signed a long-term agreement.",
+    )
+    db_session.commit()
+
+    send_mock = MagicMock(return_value=True)
+    monkeypatch.setattr(news_flash, "send_news_flash", send_mock)
+    news_flash.evaluate_and_send_news_flash(db_session, user.id, col.id, now=started)
     send_mock.assert_not_called()

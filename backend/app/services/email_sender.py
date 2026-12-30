@@ -1484,7 +1484,7 @@ _NEWS_FLASH_COPY: dict[str, dict[str, object]] = {
         "headline": "原标题：{title}",  # noqa: RUF001
         "published": "发布时间：{time} ET",  # noqa: RUF001
         "off": (
-            "您已开启新闻快讯，因此收到此邮件。可在个人资料页关闭：\n"  # noqa: RUF001
+            "您已开启新闻快讯，因此收到此邮件。可在个人中心关闭：\n"  # noqa: RUF001
             "https://portfonia.com/profile"
         ),
     },
@@ -1504,7 +1504,7 @@ _NEWS_FLASH_COPY: dict[str, dict[str, object]] = {
         "headline": "原標題：{title}",  # noqa: RUF001
         "published": "發布時間：{time} ET",  # noqa: RUF001
         "off": (
-            "您已開啟新聞快訊，因此收到此郵件。可在個人資料頁關閉：\n"  # noqa: RUF001
+            "您已開啟新聞快訊，因此收到此郵件。可在個人中心關閉：\n"  # noqa: RUF001
             "https://portfonia.com/profile"
         ),
     },

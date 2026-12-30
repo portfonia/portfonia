@@ -754,11 +754,36 @@ describe("Email sections (issue #967)", () => {
       cancel_pending: false,
       next_adjustment_at: null,
     } as const;
-    const { unmount } = renderBody({ ...BASE_ME });
+    // Active non-Jade hides control
+    const { unmount: unmountDaily } = renderBody({
+      ...BASE_ME,
+      subscription: { ...jadeSub, type: "daily" },
+    });
     expect(screen.queryByRole("checkbox", { name: en.profile.newsFlashLabel })).not.toBeInTheDocument();
-    unmount();
+    unmountDaily();
 
+    // Inactive Jade hides control
+    const { unmount: unmountInactiveJade } = renderBody({
+      ...BASE_ME,
+      subscription: { ...jadeSub, status: "inactive" },
+    });
+    expect(screen.queryByRole("checkbox", { name: en.profile.newsFlashLabel })).not.toBeInTheDocument();
+    unmountInactiveJade();
+
+    // Saved true starts checked
+    const { unmount: unmountTrue } = renderBody({
+      ...BASE_ME,
+      subscription: jadeSub,
+      news_flash_enabled: true,
+    });
+    expect(
+      (screen.getByRole("checkbox", { name: en.profile.newsFlashLabel }) as HTMLInputElement).checked,
+    ).toBe(true);
+    unmountTrue();
+
+    // Response differing from request wins, and error keeps previous state
     updateNewsFlash
+      .mockResolvedValueOnce({ news_flash_enabled: false })
       .mockResolvedValueOnce({ news_flash_enabled: true })
       .mockRejectedValueOnce(new ApiError(500, "boom"));
     const user = userEvent.setup();
@@ -771,10 +796,14 @@ describe("Email sections (issue #967)", () => {
 
     await user.click(flashCheckbox);
     expect(updateNewsFlash).toHaveBeenNthCalledWith(1, true);
+    await waitFor(() => expect(flashCheckbox.checked).toBe(false));
+
+    await user.click(flashCheckbox);
+    expect(updateNewsFlash).toHaveBeenNthCalledWith(2, true);
     await waitFor(() => expect(flashCheckbox.checked).toBe(true));
 
     await user.click(flashCheckbox);
-    expect(updateNewsFlash).toHaveBeenNthCalledWith(2, false);
+    expect(updateNewsFlash).toHaveBeenNthCalledWith(3, false);
     expect(await within(card).findByRole("alert")).toHaveTextContent(en.profile.newsFlashError);
     expect(flashCheckbox.checked).toBe(true);
   });
