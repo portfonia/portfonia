@@ -15,6 +15,8 @@ const CRAWLERS = [
   "ClaudeBot", "Perplexity-User", "PerplexityBot", "Googlebot", "bingbot",
   "Applebot", "CCBot", "Bytespider", "meta-externalagent", "Amazonbot",
 ];
+// The owner's own probes are never recorded.
+const OWN_PROBES = ["PortfoniaSEOMonitor", "Homepage health observation"];
 const GENERIC_BOTS = ["bot", "crawler", "spider", "headless", "curl", "python", "go-http-client"];
 const REFERRERS: ReadonlyArray<readonly [string, string]> = [
   ["chatgpt.com", "ChatGPT"], ["chat.openai.com", "ChatGPT"], ["perplexity.ai", "Perplexity"],
@@ -28,6 +30,8 @@ function classifyCrawler(ua: string): string | null {
   for (const token of CRAWLERS) {
     if (low.includes(token.toLowerCase())) return token;
   }
+  // Mainstream browsers all send a "Mozilla/" prefix; scripts and link previews usually do not.
+  if (!ua.startsWith("Mozilla/")) return "Other bot";
   return GENERIC_BOTS.some((token) => low.includes(token)) ? "Other bot" : null;
 }
 
@@ -61,7 +65,7 @@ export function trackPublicNavigation(
     !isPublic ||
     h.has("next-router-prefetch") ||
     (h.get("sec-purpose") ?? "").toLowerCase().includes("prefetch") ||
-    ua.includes("PortfoniaSEOMonitor")
+    OWN_PROBES.some((probe) => ua.includes(probe))
   ) {
     return null;
   }
