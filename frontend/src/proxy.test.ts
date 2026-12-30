@@ -401,6 +401,7 @@ describe("issue #973 public page capture and visitor header", () => {
     ["Googlebot", { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1)" }, "Mozilla/5.0 (compatible; Googlebot/2.1)"],
     ["Other bot", {}, ""],
     ["Other bot", { "user-agent": "Custom-CrAwLeR/2.0" }, "Custom-CrAwLeR/2.0"],
+    ["Other bot", { "user-agent": "WhatsApp/2.24" }, "WhatsApp/2.24"],
   ])("classifies %s with no visitor cookie and preserves UA", async (crawler, headers, sentUa) => {
     const res = await callProxy("https://portfonia.com/pricing", headers);
     expect(res.cookies.get("pf_vid")).toBeUndefined();
@@ -417,6 +418,7 @@ describe("issue #973 public page capture and visitor header", () => {
       ["/llms.txt", { "user-agent": "Mozilla/5.0" }],
       ["/pricing", { "next-router-prefetch": "1", "user-agent": "Mozilla/5.0" }],
       ["/pricing", { "user-agent": "PortfoniaSEOMonitor/1.0" }],
+      ["/", { "user-agent": "Homepage health observation" }],
     ] as const) {
       expect((await callProxy(`https://portfonia.com${path}`, headers)).cookies.get("pf_vid")).toBeUndefined();
     }
