@@ -28,7 +28,7 @@ def test_oauth_and_mcp_endpoints_return_404(app_client: TestClient, method: str,
 
 def test_drop_oauth_migration_removes_tables(alembic_cfg: Config) -> None:
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["k97000000001"]
+    assert script.get_heads() == ["k97000000002"]
     command.upgrade(alembic_cfg, "head")
     engine = create_engine(get_settings().database_url)
     try:

@@ -86,7 +86,10 @@ it.each(locales)("737 A10 %s only final intro sentence removed", locale => {
     "zh-Hant": "\u6f64\u7389\u63d0\u4f9b\u4e00\u7cfb\u5217\u4f9b\u9577\u671f\u6301\u5009\u8005\u4f7f\u7528\u7684\u6295\u8cc7\u7d44\u5408\u98a8\u96aa\u5de5\u5177\uff0c\u4ee5\u60a8\u76ee\u524d\u7684\u6301\u5009\u9032\u884c\u8a08\u7b97\uff0c\u4e26\u5728\u6bcf\u9805\u7d50\u679c\u4e2d\u5217\u660e\u8cc7\u6599\u4f86\u6e90\u8207\u8a08\u7b97\u65b9\u5f0f\u3002\u6f64\u7389\u8a02\u95b1\u6db5\u84cb\u9032\u968e\u65b9\u6848\u7684\u6240\u6709\u529f\u80fd\uff0c\u7c21\u5831\u6392\u7a0b\u7531\u60a8\u9078\u64c7\uff0c\u4e5f\u80fd\u96a8\u6642\u8b8a\u66f4\u3002\u98a8\u96aa\u5de5\u5177\u6703\u9678\u7e8c\u52a0\u5165\u6b64\u9801\u9762\u3002"
   })[locale];
   const finalStart = locale.startsWith('zh') ? old.lastIndexOf('\u3002', old.length - 2) + 1 : old.lastIndexOf('. ', old.length - 2) + 2;
-  expect(catalogs[locale].jade.intro).toBe(old.slice(0, finalStart).trimEnd());
+  const current = catalogs[locale].jade.intro;
+  const appendedStart = locale.startsWith('zh') ? current.lastIndexOf('\u3002', current.length - 2) + 1 : current.lastIndexOf('. ', current.length - 2) + 2;
+  expect(current.slice(0, appendedStart).trimEnd()).toBe(old.slice(0, finalStart).trimEnd());
+  expect(current).not.toContain(old.slice(finalStart).trim());
 });
 
 it("737 A11 llms absolute URLs", () => {

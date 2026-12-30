@@ -461,6 +461,9 @@
     },
     "emailSectionsError": "No se pudieron actualizar las secciones del correo. Inténtelo de nuevo.",
     "emailSectionsAllOff": "No se enviarán resúmenes por correo. Su suscripción y sus cargos continúan, y sus informes siguen disponibles en el sitio web y para su agente.",
+    "newsFlashLabel": "Avisos de noticias por correo",
+    "newsFlashDescription": "Se envían cuando una recopilación de noticias detecta un hecho que puede afectar a sus posiciones a largo plazo. Como máximo cuatro al día y ninguno en las dos horas previas a su resumen.",
+    "newsFlashError": "No se pudieron actualizar los avisos de noticias. Inténtelo de nuevo.",
     "inviteHeading": "Referir a alguien",
     "inviteBody": "Ingrese el correo de la persona que desea referir y le enviaremos una carta de invitación cuando corresponda. Cuando se registre y suscriba por primera vez, y cada vez que después compre créditos, usted recibirá créditos como recompensa. Las reglas pueden cambiar; consulte los Términos de servicio.",
     "deleteAccountHeading": "Eliminar cuenta",
@@ -1471,13 +1474,13 @@
     },
     "privacy": {
       "title": "Política de privacidad",
-      "lastUpdated": "Última actualización: 2026-12-24",
+      "lastUpdated": "Última actualización: 2026-12-29",
       "intro": "Su privacidad nos importa. Esta política explica qué recopilamos, por qué y cómo lo protegemos.",
       "sections": [
         {
           "heading": "1. Resumen",
           "body": [
-            "Esta Política de privacidad explica qué información recopila Portfonia, cómo la usa y qué opciones tiene usted. Cubre la aplicación web y los informes que le envía por correo."
+            "Esta Política de privacidad explica qué información recopila Portfonia, cómo la usa y qué opciones tiene usted. Cubre la aplicación web y los informes que le envía por correo y los avisos de noticias, si los activa."
           ]
         },
         {
@@ -1567,7 +1570,7 @@
     },
     "pricing": {
       "title": "Precios",
-      "lastUpdated": "Última actualización: 2026-12-24",
+      "lastUpdated": "Última actualización: 2026-12-29",
       "intro": "Portfonia es una herramienta de software. Usted elige un plan de resúmenes y lo paga con créditos de servicio prepagados.",
       "sections": [
         {
@@ -1576,7 +1579,7 @@
             "Resumen semanal: 0.99 créditos al mes. Un correo personalizado por semana, vinculado a las posiciones que ingresó.",
             "Resumen Lun / Mié / Vie: 1.99 créditos al mes. Tres correos personalizados por semana (lunes, miércoles y viernes).",
             "Resumen diario (Advanced): 2.49 créditos al mes. Un correo personalizado cada día de lunes a viernes, incluidos festivos bursátiles.",
-            "Jade: 9.99 créditos al mes. Incluye todo el plan Advanced. Elija resúmenes semanales, Lun / Mié / Vie o diarios y cambie el calendario cuando quiera en Jade. Incluye cinco herramientas de riesgo: simulación histórica de posiciones, riesgo de cola (VaR / CVaR), escenarios de estrés histórico, exposición por estilo y seguimiento frente a su referencia. También incluye la simulación de rebalanceo de posiciones: compare sus posiciones con hasta dos versiones editadas y reglas de rebalanceo sobre precios históricos.",
+            "Jade: 9.99 créditos al mes. Incluye todo el plan Advanced. Elija resúmenes semanales, Lun / Mié / Vie o diarios y cambie el calendario cuando quiera en Jade. Incluye cinco herramientas de riesgo: simulación histórica de posiciones, riesgo de cola (VaR / CVaR), escenarios de estrés histórico, exposición por estilo y seguimiento frente a su referencia. También incluye la simulación de rebalanceo de posiciones: compare sus posiciones con hasta dos versiones editadas y reglas de rebalanceo sobre precios históricos. También puede activar los avisos de noticias: hasta cuatro correos al día cuando un hecho puede afectar a sus posiciones a largo plazo.",
             "Ofertas de Jade. Período gratuito al mejorar: si pasa a Jade desde otro plan que aún está dentro de su período pagado y nunca ha estado suscrito a Jade, su primer período de Jade es gratuito y no se devuelve la parte no utilizada de la tarifa del plan anterior. Cada usuario puede recibir este período gratuito una sola vez; cancelar, dejar que un plan venza o volver a suscribirse no lo restablece, y los usuarios que ya se hayan suscrito a Jade no son elegibles. Períodos con descuento: todos los usuarios, incluidos los suscriptores actuales de Jade, reciben tres períodos de facturación de Jade a 6.99 créditos cada uno en lugar de 9.99, hasta que terminemos la oferta. Los tres períodos se cuentan uno a uno, no como tres meses seguidos, por lo que cancelar o cambiar de plan conserva los que no haya usado. El período gratuito no consume un período con descuento: los tres siguientes períodos de Jade que se cobren son los que tienen descuento. Después, Jade cuesta 9.99 créditos por período. Los suscriptores actuales de Jade reciben el descuento desde su próxima renovación.",
             "Los planes Basic, Semanal (0.99 créditos/mes) y Lun / Mié / Vie (1.99 créditos/mes), solo difieren en frecuencia. Diario es el plan Advanced. Sin suscripción o con Basic, su agente de IA puede leer instantáneas diarias de posiciones y titulares macroeconómicos; Advanced agrega titulares de posiciones, y Jade también proporciona resúmenes de titulares y texto de artículos incluidos sobre sus posiciones y las temáticas macroeconómicas. El historial de informes está disponible para agentes en todos los planes. Las posiciones guardadas, incluido el efectivo y las posiciones en observación, se limitan a 30 sin suscripción o en Semanal y Lun / Mié / Vie, 50 mientras Advanced está activo y 100 mientras Jade está activo. Leer y gestionar posiciones actuales mediante su propio agente funciona con o sin suscripción; los cambios requieren un token de escritura. La importación de archivos en la web requiere cualquier suscripción activa. Los agentes Advanced y Jade también pueden leer la situación técnica. Sin suscripción activa, un agente de IA con token personal puede verificar permisos (GET /agent/v1/token), leer cuenta, saldo y planes (GET /agent/v1/account), consultar el calendario macroeconómico y de resultados (GET /agent/v1/calendar), leer informes existentes (GET /agent/v1/reports), leer instantáneas diarias de posiciones (GET /agent/v1/snapshots), leer titulares macroeconómicos (GET /agent/v1/intel), leer y gestionar posiciones actuales y consultar su historial de cambios (/agent/v1/holdings y /agent/v1/holdings/changes; los cambios requieren un token de escritura) y suscribirse o cambiar de plan con créditos mediante un token de escritura de posiciones (POST /agent/v1/subscription)."
           ]
@@ -2136,7 +2139,7 @@
       }
     },
     "title": "Jade",
-    "intro": "Jade reúne herramientas de riesgo de cartera para inversores a largo plazo. Parte de sus posiciones actuales y cada resultado indica los datos utilizados y el cálculo. Incluye todo el plan Advanced; puede elegir cualquier calendario de resúmenes y cambiarlo cuando quiera.",
+    "intro": "Jade reúne herramientas de riesgo de cartera para inversores a largo plazo. Parte de sus posiciones actuales y cada resultado indica los datos utilizados y el cálculo. Incluye todo el plan Advanced; puede elegir cualquier calendario de resúmenes y cambiarlo cuando quiera. También puede activar los avisos de noticias en su perfil.",
     "price": "9.99 créditos al mes",
     "subscribe": "Suscribirse a Jade",
     "cadenceError": "No se pudo cambiar el calendario de resúmenes. Inténtelo de nuevo.",
@@ -2458,6 +2461,7 @@
         "lead": "Todo lo incluido en Advanced, más:",
         "features": [
           "Elija resúmenes semanales, Lun / Mié / Vie o diarios y cambie cuando quiera",
+          "Avisos de noticias opcionales entre resúmenes, hasta cuatro al día, cuando un hecho puede afectar a sus posiciones a largo plazo",
           "<replay>Simulación histórica: posiciones actuales durante hasta cinco años</replay>",
           "<var>Riesgo de cola (VaR / CVaR)</var>",
           "<stress>Escenarios de estrés histórico: cinco crisis pasadas</stress>",

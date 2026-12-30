@@ -119,3 +119,25 @@ def send_holdings_change_alert_task(
         if self.request.retries < self.max_retries:
             raise self.retry(kwargs={"claimed": True}, countdown=300)
         logger.error("Holdings change alert delivery failed after retry user_id=%s", user_id)
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name="app.tasks.notification_tasks.send_news_flash_retry_task", bind=True, max_retries=0
+)
+def send_news_flash_retry_task(
+    self: Task, user_id: str, collection_run_id: str, link_ids: list[str]
+) -> None:
+    """Single 300s retry for a failed Jade News Flash delivery (#970)."""
+    from app.core.database import SessionLocal
+    from app.services.news_flash import retry_news_flash
+
+    try:
+        with SessionLocal() as session:
+            retry_news_flash(
+                session,
+                UUID(user_id),
+                UUID(collection_run_id),
+                [UUID(lid) for lid in link_ids],
+            )
+    except Exception as exc:
+        logger.error("News Flash retry failed user_id=%s: %s", user_id, type(exc).__name__)

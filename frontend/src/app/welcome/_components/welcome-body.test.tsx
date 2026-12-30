@@ -24,6 +24,7 @@ const _ME: Me = {
   report_language: "en",
   report_currency: "USD",
   email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"],
+  news_flash_enabled: false,
 };
 
 function installLocaleStorage(initial?: string) {

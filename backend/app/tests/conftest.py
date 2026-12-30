@@ -198,6 +198,10 @@ def _no_external_notifications(monkeypatch: pytest.MonkeyPatch) -> None:
         "app.tasks.notification_tasks.send_holdings_change_alert_task.delay", MagicMock()
     )
     monkeypatch.setattr(
+        "app.tasks.notification_tasks.send_news_flash_retry_task.apply_async", MagicMock()
+    )
+    monkeypatch.setattr("app.services.news_flash.send_news_flash", MagicMock(return_value=True))
+    monkeypatch.setattr(
         "app.tasks.notification_tasks.send_api_access_notice_task.delay", MagicMock()
     )
     monkeypatch.setattr(

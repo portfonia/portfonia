@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core import database
 from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.core.timezones import ET, today_et
 from app.models.intel import IntelCollectionRun, IntelSlotRun
+from app.models.user import User
 from app.services.email_sender import send_ops_alert
 from app.services.instrument_news_capture import (
     collect_slot_news,
@@ -30,6 +33,7 @@ from app.services.intel_name_check import run_weekly_check, weekly_due
 from app.services.intel_selection import select_units
 from app.services.intel_signals import compute_signals
 from app.services.news_capture import capture_news
+from app.services.news_flash import evaluate_and_send_news_flash
 from app.tasks import celery_app
 
 EARLY_TRIGGER_TOLERANCE_S = 5 * 60
@@ -38,6 +42,25 @@ logger = logging.getLogger(__name__)
 
 def now_et() -> datetime:
     return datetime.now(ET)
+
+
+def _opted_in_jade_user_ids(collection_id: UUID) -> list[UUID]:
+    with database.SessionLocal() as lookup_session:
+        status = lookup_session.scalar(
+            select(IntelCollectionRun.status).where(IntelCollectionRun.id == collection_id)
+        )
+        if status not in ("ok", "partial"):
+            return []
+        return list(
+            lookup_session.scalars(
+                select(User.id).where(
+                    User.status == "active",
+                    User.subscription_status == "active",
+                    User.subscription_type == "jade",
+                    User.news_flash_enabled.is_(True),
+                )
+            ).all()
+        )
 
 
 def weekly_check(
@@ -106,6 +129,7 @@ def intel_slot_task(slot: str) -> dict[str, str]:
         evidence: dict[str, object] = {}
         try:
             collection = create_instrument_run(session, run, now)
+            collection_id = collection.id
             universe = intel_universe(session)
             profile_errors = resolve_profiles(session, universe, now=now)
             previous = session.scalar(
@@ -164,6 +188,22 @@ def intel_slot_task(slot: str) -> dict[str, str]:
                 priority=priority,
                 unmatched=unmatched,
             )
+            flash_user_ids: list[UUID] = []
+            try:
+                flash_user_ids = _opted_in_jade_user_ids(collection_id)
+            except Exception as exc:
+                logger.error("news flash user lookup failed slot=%s: %s", slot, type(exc).__name__)
+            for uid in flash_user_ids:
+                try:
+                    with database.SessionLocal() as flash_session:
+                        evaluate_and_send_news_flash(flash_session, uid, collection_id)
+                except Exception as exc:
+                    logger.error(
+                        "news flash failed user_id=%s slot=%s: %s",
+                        uid,
+                        slot,
+                        type(exc).__name__,
+                    )
             if deepen is not None:
                 try:
                     signals = compute_signals(

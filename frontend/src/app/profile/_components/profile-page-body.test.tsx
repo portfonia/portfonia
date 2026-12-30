@@ -40,12 +40,14 @@ const {
   updateReportLanguage,
   updateReportCurrency,
   updateEmailSections,
+  updateNewsFlash,
 } = vi.hoisted(() => ({
   resendEmailVerification: vi.fn(),
   createEmailVerification: vi.fn(),
   updateReportLanguage: vi.fn(),
   updateReportCurrency: vi.fn(),
   updateEmailSections: vi.fn(),
+  updateNewsFlash: vi.fn(),
 }));
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
@@ -56,6 +58,7 @@ vi.mock("@/lib/api", async () => {
     updateReportLanguage,
     updateReportCurrency,
     updateEmailSections,
+    updateNewsFlash,
   };
 });
 
@@ -140,6 +143,7 @@ const BASE_ME: Me = {
   report_language: "en",
   report_currency: "USD",
   email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"],
+  news_flash_enabled: false,
 };
 
 describe("ProfilePageBody", () => {
@@ -739,6 +743,69 @@ describe("Email sections (issue #967)", () => {
       false,
     ]);
     expect(within(card).getByText(en.profile.emailSectionsAllOff)).toBeInTheDocument();
+  });
+
+  it("News Flash control appears for active Jade only, follows response, and reverts with error on failure", async () => {
+    const jadeSub = {
+      status: "active",
+      type: "jade",
+      cadence: "daily",
+      expires_on: "2027-01-29",
+      cancel_pending: false,
+      next_adjustment_at: null,
+    } as const;
+    // Active non-Jade hides control
+    const { unmount: unmountDaily } = renderBody({
+      ...BASE_ME,
+      subscription: { ...jadeSub, type: "daily" },
+    });
+    expect(screen.queryByRole("checkbox", { name: en.profile.newsFlashLabel })).not.toBeInTheDocument();
+    unmountDaily();
+
+    // Inactive Jade hides control
+    const { unmount: unmountInactiveJade } = renderBody({
+      ...BASE_ME,
+      subscription: { ...jadeSub, status: "inactive" },
+    });
+    expect(screen.queryByRole("checkbox", { name: en.profile.newsFlashLabel })).not.toBeInTheDocument();
+    unmountInactiveJade();
+
+    // Saved true starts checked
+    const { unmount: unmountTrue } = renderBody({
+      ...BASE_ME,
+      subscription: jadeSub,
+      news_flash_enabled: true,
+    });
+    expect(
+      (screen.getByRole("checkbox", { name: en.profile.newsFlashLabel }) as HTMLInputElement).checked,
+    ).toBe(true);
+    unmountTrue();
+
+    // Response differing from request wins, and error keeps previous state
+    updateNewsFlash
+      .mockResolvedValueOnce({ news_flash_enabled: false })
+      .mockResolvedValueOnce({ news_flash_enabled: true })
+      .mockRejectedValueOnce(new ApiError(500, "boom"));
+    const user = userEvent.setup();
+    renderBody({ ...BASE_ME, subscription: jadeSub, news_flash_enabled: false });
+    const card = reportManagementCard();
+    const flashCheckbox = within(card).getByRole("checkbox", {
+      name: en.profile.newsFlashLabel,
+    }) as HTMLInputElement;
+    expect(flashCheckbox.checked).toBe(false);
+
+    await user.click(flashCheckbox);
+    expect(updateNewsFlash).toHaveBeenNthCalledWith(1, true);
+    await waitFor(() => expect(flashCheckbox.checked).toBe(false));
+
+    await user.click(flashCheckbox);
+    expect(updateNewsFlash).toHaveBeenNthCalledWith(2, true);
+    await waitFor(() => expect(flashCheckbox.checked).toBe(true));
+
+    await user.click(flashCheckbox);
+    expect(updateNewsFlash).toHaveBeenNthCalledWith(3, false);
+    expect(await within(card).findByRole("alert")).toHaveTextContent(en.profile.newsFlashError);
+    expect(flashCheckbox.checked).toBe(true);
   });
 
   it("initializes six checked boxes when rerendering from load error to a valid me", () => {

@@ -104,5 +104,6 @@ class MeOut(BaseModel):
     # "report currency" at the API boundary, users.base_currency in the DB).
     report_currency: str
     email_sections: list[str]
+    news_flash_enabled: bool
 
     subscription: SubscriptionOut

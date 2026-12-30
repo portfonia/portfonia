@@ -23,6 +23,7 @@
 | File import (web) | No | Yes | Yes | Yes |
 | Technical position and series | No | No | Yes | Yes |
 | Five Jade risk tools | No | No | No | Yes |
+| News Flash (email only, optional) | No | No | No | Yes |
 
 An active subscription has `subscription_status == "active"` and a recognized
 plan type. Row caps are 30 without a subscription or on Basic, 50 on Advanced

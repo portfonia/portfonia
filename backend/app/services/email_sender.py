@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from html import escape
@@ -1427,3 +1428,163 @@ def send_holdings_change_alert(
     return _send_api_data_notice(
         email, revoke_url or "", locale, {"en": copy, locale: copy}, body="\n\n".join(lines)
     )
+
+
+@dataclass(frozen=True)
+class NewsFlashInstrumentRef:
+    name: str
+    identifier: str
+    held: bool
+    relation: str | None = None
+    related_to: str | None = None
+
+
+@dataclass(frozen=True)
+class NewsFlashItem:
+    fact: str
+    instruments: tuple[NewsFlashInstrumentRef, ...]
+    headline: str
+    published_et: str
+
+
+_NEWS_FLASH_COPY: dict[str, dict[str, object]] = {
+    "en": {
+        "subject": "Portfonia - News Flash",
+        "intro": "The latest news collection found developments that may matter to your holdings over the long term.",
+        "instruments": "Related holdings: {items}",
+        "held": "held",
+        "watching": "watching",
+        "through": "through {relation} {name}",
+        "relations": {
+            "supplier": "supplier",
+            "customer": "customer",
+            "competitor": "competitor",
+            "input": "input",
+        },
+        "headline": "Original headline: {title}",
+        "published": "Published: {time} ET",
+        "off": (
+            "You receive this email because you turned on News Flash. Turn it off in Profile:\n"
+            "https://portfonia.com/profile"
+        ),
+    },
+    "zh": {
+        "subject": "Portfonia - 新闻快讯",
+        "intro": "最近一轮新闻采集发现了以下动态，可能对您的持仓产生长期影响。",  # noqa: RUF001
+        "instruments": "相关标的：{items}",  # noqa: RUF001
+        "held": "持有",
+        "watching": "关注",
+        "through": "经由{relation} {name}",
+        "relations": {
+            "supplier": "供应商",
+            "customer": "客户",
+            "competitor": "竞争对手",
+            "input": "上游投入",
+        },
+        "headline": "原标题：{title}",  # noqa: RUF001
+        "published": "发布时间：{time} ET",  # noqa: RUF001
+        "off": (
+            "您已开启新闻快讯，因此收到此邮件。可在个人中心关闭：\n"  # noqa: RUF001
+            "https://portfonia.com/profile"
+        ),
+    },
+    "zh-Hant": {
+        "subject": "Portfonia - 新聞快訊",
+        "intro": "最近一輪新聞蒐集發現了以下動態，可能對您的持倉產生長期影響。",  # noqa: RUF001
+        "instruments": "相關標的：{items}",  # noqa: RUF001
+        "held": "持有",
+        "watching": "關注",
+        "through": "經由{relation} {name}",
+        "relations": {
+            "supplier": "供應商",
+            "customer": "客戶",
+            "competitor": "競爭對手",
+            "input": "上游投入",
+        },
+        "headline": "原標題：{title}",  # noqa: RUF001
+        "published": "發布時間：{time} ET",  # noqa: RUF001
+        "off": (
+            "您已開啟新聞快訊，因此收到此郵件。可在個人中心關閉：\n"  # noqa: RUF001
+            "https://portfonia.com/profile"
+        ),
+    },
+}
+
+
+def send_news_flash(
+    email: str,
+    *,
+    locale: str,
+    items: list[NewsFlashItem],
+    idempotency_key: str,
+) -> bool:
+    """Send a plain-text Jade News Flash email via Resend. Never raises."""
+    lang = locale if locale in _NEWS_FLASH_COPY else "en"
+    copy = _NEWS_FLASH_COPY[lang]
+    relations = cast(dict[str, str], copy["relations"])
+
+    def _format_ref(ref: NewsFlashInstrumentRef) -> str:
+        status_label = cast(str, copy["held"] if ref.held else copy["watching"])
+        label = (
+            f"{ref.name} ({ref.identifier})"
+            if ref.name and ref.name != ref.identifier
+            else ref.identifier
+        )
+        parts = [label, status_label]
+        if ref.relation and ref.related_to:
+            rel_word = relations.get(ref.relation, ref.relation)
+            parts.append(cast(str, copy["through"]).format(relation=rel_word, name=ref.related_to))
+        return ", ".join(parts)
+
+    blocks: list[str] = [cast(str, copy["intro"])]
+    for item in items:
+        instruments_str = "; ".join(_format_ref(ref) for ref in item.instruments)
+        blocks.append(
+            "\n".join(
+                [
+                    item.fact,
+                    cast(str, copy["instruments"]).format(items=instruments_str),
+                    cast(str, copy["headline"]).format(title=item.headline),
+                    cast(str, copy["published"]).format(time=item.published_et),
+                ]
+            )
+        )
+
+    glossary = load_i18n_glossary()
+    glossary_locale = locale_for_output_lang("zh" if lang == "zh-Hant" else lang)
+    disclaimer = glossary.templates["disclaimer"][glossary_locale]
+    if lang == "zh-Hant":
+        disclaimer = to_traditional(disclaimer)
+
+    blocks.extend(["---", disclaimer, cast(str, copy["off"])])
+    text_body = "\n\n".join(blocks)
+
+    try:
+        settings = get_settings()
+        with httpx.Client(timeout=15.0) as client:
+            count_external_call("resend")
+            response = client.post(
+                _RESEND_SEND_URL,
+                headers={
+                    "Authorization": f"Bearer {settings.RESEND_API_KEY.get_secret_value()}",
+                    "Content-Type": "application/json",
+                    "Idempotency-Key": idempotency_key,
+                },
+                json={
+                    "from": settings.EMAIL_FROM,
+                    "to": [email],
+                    "reply_to": settings.EMAIL_REPLY_TO,
+                    "subject": cast(str, copy["subject"]),
+                    "text": text_body,
+                },
+            )
+            response.raise_for_status()
+        return True
+    except Exception as exc:
+        status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+        logger.warning(
+            "News Flash delivery attempt failed: %s%s",
+            type(exc).__name__,
+            f" status={status}" if status is not None else "",
+        )
+        return False
