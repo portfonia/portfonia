@@ -179,6 +179,8 @@ def extract_key_changes_sidecar(
     raw_body: str,
     holding_news: Mapping[str, list[dict[str, Any]]],
     open_questions_in: list[dict[str, Any]],
+    *,
+    expect_record: bool = False,
 ) -> tuple[str, list[KeyChangeItem]]:
     """Strip KEY_CHANGES blocks (including unclosed ones) and validate the first block's items."""
     matches = list(_SIDECAR_RE.finditer(raw_body))
@@ -187,7 +189,7 @@ def extract_key_changes_sidecar(
             logger.warning("key changes sidecar: unclosed record stripped — no items recorded")
             visible = _UNCLOSED_RE.sub("", raw_body).rstrip()
             return visible, []
-        if any(holding_news.values()):
+        if expect_record:
             logger.warning("key changes sidecar: missing record — no items recorded")
         return raw_body, []
     visible = _SIDECAR_RE.sub("", raw_body)
@@ -344,15 +346,12 @@ def is_instrument_coverage_complete(
 
 
 def _is_watch_only_row(h: Mapping[str, Any]) -> bool:
-    if h.get("watch_only") is True:
-        return True
+    if "watch_only" in h and h["watch_only"] is not None:
+        return h["watch_only"] is True
     if not h.get("watch_tier"):
         return False
     shares = h.get("shares")
-    if shares is not None:
-        return float(shares) == 0.0
-    mv_base = h.get("market_value_base")
-    return mv_base is not None and float(mv_base) == 0.0
+    return shares is not None and float(shares) == 0.0
 
 
 def _portfolio_lookup(

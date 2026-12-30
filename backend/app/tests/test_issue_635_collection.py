@@ -70,9 +70,9 @@ def test_635_09_every_fate_counts_once_and_reconciles(db_session: Session) -> No
         # Ordinary call has only labels_by_title; the separate assessment-only call has stored pool RSS titles (#970).
         if all(item.title in labels_by_title for item in items):
             return {i: labels_by_title[item.title] for i, item in enumerate(items)}, 0, None
-        assert {item.title for item in items} == {
+        assert sorted(item.title for item in items) == [
             "AAA factory construction permit approved",
-        }
+        ]
         return {}, 0, None
 
     with (
@@ -128,4 +128,6 @@ def test_635_09a_current_batch_rss_is_duplicate_not_earlier(db_session: Session)
     assert not result.leads
     # Stored RSS rows with null label/assessment join the classifier as assessment-only (#970).
     assert classifier.call_count == 1
-    assert {item.title for item in classifier.call_args.args[0]} == {title, historical}
+    assert sorted(item.title for item in classifier.call_args.args[0]) == sorted(
+        [title, historical]
+    )

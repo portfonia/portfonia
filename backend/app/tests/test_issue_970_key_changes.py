@@ -727,6 +727,7 @@ def test_acceptance_04_one_development_combined_weight_and_watched() -> None:
                 "market": "US",
                 "market_value_base": 0.0,
                 "watch_tier": "watch",
+                "watch_only": True,
                 "broker": "A",
             },
         ],
@@ -1129,9 +1130,13 @@ def test_acceptance_06_open_questions_lifecycle(db_session: Session) -> None:
     assert r2.status == "success"
     assert r2.report_md is not None
     assert (
-        "**1.** Resolved. Earlier question: Will export rules take effect? The final export rules took effect."
-        in r2.report_md
+        r2.report_md.count(
+            "**1.** Resolved. Earlier question: Will export rules take effect? "
+            "The final export rules took effect."
+        )
+        == 1
     )
+    assert r2.report_md.count("The final export rules took effect.") == 1
     assert kc.load_open_questions_in(db_session, uid, NOW + timedelta(days=1), None, {"NVDA"}) == []
 
     # Sixth entry displaces least recently updated
@@ -2040,15 +2045,25 @@ def test_point_08_record_parsing_strict_unclosed_and_missing(caplog: object) -> 
     assert visible_after_macro == "Body text."
     assert len(macro_items) == 1 and macro_items[0].development_key == "fed-rates"
 
-    # Missing record when report has headlines logs a warning
+    # Missing record: warning depends on expect_record, not headline count (#970 round 2 point 2).
     caplog.clear()  # type: ignore[attr-defined]
     with caplog.at_level(logging.WARNING, logger="app.services.key_changes"):  # type: ignore[attr-defined]
-        vis, missing_items = kc.extract_key_changes_sidecar(
-            "Plain body without record.", holding_news, []
+        vis_expected, missing_items = kc.extract_key_changes_sidecar(
+            "Plain body without record.", {}, [], expect_record=True
         )
-    assert vis == "Plain body without record."
+    assert vis_expected == "Plain body without record."
     assert missing_items == []
     assert any("missing" in rec.message.lower() for rec in caplog.records)  # type: ignore[attr-defined]
+
+    # Legacy inputs (expect_record=False) emit no warning even with headlines present.
+    caplog.clear()  # type: ignore[attr-defined]
+    with caplog.at_level(logging.WARNING, logger="app.services.key_changes"):  # type: ignore[attr-defined]
+        vis_legacy, legacy_items = kc.extract_key_changes_sidecar(
+            "Plain body without record.", holding_news, [], expect_record=False
+        )
+    assert vis_legacy == "Plain body without record."
+    assert legacy_items == []
+    assert not any("missing" in rec.message.lower() for rec in caplog.records)  # type: ignore[attr-defined]
 
 
 def test_point_09_migration_downgrade_keeps_midday_evening_rows(alembic_cfg: Config) -> None:
@@ -2129,3 +2144,253 @@ def test_point_10_followup_preserves_open_question_identifiers() -> None:
     assert oq_out[0]["fact"] == "Updated fact."
     assert oq_out[0]["question"] == "Refined question?"
     assert oq_out[0]["updated_at"] == NOW.isoformat()
+
+
+# ---------------------------------------------------------------------------
+# Correction round 2 focused tests (points 1, 2, 5)
+# ---------------------------------------------------------------------------
+
+
+def test_round2_01_tiny_watched_position_honors_watch_only_false() -> None:
+    from app.services import key_changes as kc
+    from app.services.portfolio_calculator import Concentration, HoldingValue, PortfolioSnapshot
+    from app.services.report_serializers import _serialize_portfolio
+
+    # 0.001 shares at USD 1.00 rounds to 0.00 market_value_base, yet is a held position (watch_only=False).
+    snap = PortfolioSnapshot(
+        base_currency="USD",
+        fx_rates_as_of={},
+        total_base=Decimal("10000"),
+        by_market={"US": Decimal("10000")},
+        by_currency={"USD": Decimal("10000")},
+        by_asset_type={"stock": Decimal("10000")},
+        by_asset_class={"STOCK": Decimal("10000")},
+        concentration=Concentration(
+            top_holding_name="MainCo",
+            top_holding_ratio=Decimal("1"),
+            top_holding_asset_class="STOCK",
+            top3_ratio=Decimal("1"),
+            top_asset_class_name="STOCK",
+            top_asset_class_ratio=Decimal("1"),
+            single_holding_watch=False,
+            single_holding_high=False,
+            top3_watch=False,
+            asset_class_watch=False,
+            asset_class_high=False,
+        ),
+        stale_tickers=[],
+        stale_priced_tickers=[],
+        holdings=[
+            HoldingValue(
+                holding_id=uuid.uuid4(),
+                name="MainCo",
+                ticker="MAIN",
+                fund_code=None,
+                currency="USD",
+                asset_type="stock",
+                asset_class="STOCK",
+                market="US",
+                market_value=Decimal("10000.00"),
+                market_value_base=Decimal("10000.00"),
+                price_as_of=NOW,
+                shares=Decimal("100"),
+            ),
+            HoldingValue(
+                holding_id=uuid.uuid4(),
+                name="TinyWatch",
+                ticker="TINY",
+                fund_code=None,
+                currency="USD",
+                asset_type="stock",
+                asset_class="STOCK",
+                market="US",
+                market_value=Decimal("0.00"),
+                market_value_base=Decimal("0.00"),
+                price_as_of=NOW,
+                shares=Decimal("0.001"),
+                watch_tier="watch",
+            ),
+        ],
+    )
+    portfolio = _serialize_portfolio(snap)
+    assert portfolio["holdings"][1]["watch_only"] is False
+
+    # Also verify _is_watch_only_row without watch_only key never infers from rounded market_value_base
+    assert kc._is_watch_only_row({"watch_tier": "watch", "market_value_base": 0.0}) is False
+    assert (
+        kc._is_watch_only_row({"watch_tier": "watch", "shares": 0.0, "market_value_base": 0.0})
+        is True
+    )
+
+    holding_news = {
+        "MAIN": [
+            {
+                "ref": "H1",
+                "impact": "structural",
+                "title": "Joint venture formed",
+                "url_hash": "u1",
+                "published_at": NOW.isoformat(),
+            }
+        ]
+    }
+    headline_links: dict[str, list[dict[str, str | None]]] = {
+        "H1": [
+            {"identifier": "MAIN", "relation": None, "related_to": None},
+            {"identifier": "TINY", "relation": None, "related_to": None},
+        ]
+    }
+    items = [
+        kc.KeyChangeItem(
+            headlines=["H1"],
+            text="MainCo and TinyWatch formed a joint venture.",
+            watch=None,
+            follows=None,
+            resolved=False,
+        )
+    ]
+    section = kc.render_key_changes_section(
+        items=items,
+        holding_news=holding_news,
+        headline_links=headline_links,
+        portfolio=portfolio,
+        open_questions_in=[],
+        coverage_complete=True,
+        tier_weights={"watch": 0.05},
+    )
+    assert "MainCo (MAIN) 100.0%" in section
+    assert "TinyWatch (TINY) 0.0%" in section
+    assert "watching" not in section
+    assert "Combined weight: 100.0%." in section
+
+
+def test_round2_05_generate_report_coverage_flag_seventh_holding_material(
+    db_session: Session,
+) -> None:
+    from app.services import key_changes as kc
+    from app.services.macro_detector import MacroSignals
+    from app.services.portfolio_calculator import Concentration, HoldingValue, PortfolioSnapshot
+    from app.services.price_anomaly_detector import PriceAnomaly
+
+    uid = uuid.uuid4()
+    seed_user(db_session, uid, email="r2p5@example.com")
+    report_day = date(2026, 12, 30)
+
+    # 6 anomalous holdings (S1..S6) + 7th non-anomalous holding (S7)
+    holdings = [
+        HoldingValue(
+            holding_id=uuid.uuid4(),
+            name=f"Stock {i}",
+            ticker=f"S{i}",
+            fund_code=None,
+            currency="USD",
+            asset_type="stock",
+            asset_class="STOCK",
+            market="US",
+            market_value=Decimal("10000"),
+            market_value_base=Decimal("10000"),
+            price_as_of=NOW,
+            shares=Decimal("100"),
+        )
+        for i in range(1, 8)
+    ]
+    snap = PortfolioSnapshot(
+        base_currency="USD",
+        fx_rates_as_of={},
+        total_base=Decimal("70000"),
+        by_market={"US": Decimal("70000")},
+        by_currency={"USD": Decimal("70000")},
+        by_asset_type={"stock": Decimal("70000")},
+        by_asset_class={"STOCK": Decimal("70000")},
+        concentration=Concentration(
+            top_holding_name="Stock 1",
+            top_holding_ratio=Decimal("0.14"),
+            top_holding_asset_class="STOCK",
+            top3_ratio=Decimal("0.43"),
+            top_asset_class_name="STOCK",
+            top_asset_class_ratio=Decimal("1.0"),
+            single_holding_watch=False,
+            single_holding_high=False,
+            top3_watch=False,
+            asset_class_watch=True,
+            asset_class_high=True,
+        ),
+        stale_tickers=[],
+        stale_priced_tickers=[],
+        holdings=holdings,
+    )
+    anomalies = [
+        PriceAnomaly(
+            name=f"Stock {i}",
+            identifier=f"S{i}",
+            asset_type="stock",
+            current_price=Decimal("108.0"),
+            prev_price=Decimal("100.0"),
+            pct_change=Decimal("0.08"),
+            threshold=Decimal("0.03"),
+        )
+        for i in range(1, 7)
+    ]
+    linked_news: dict[str, list[NewsItem]] = {
+        f"S{i}": [
+            NewsItem(
+                f"hash_s{i}",
+                f"Stock {i} routine update",
+                "",
+                "",
+                NOW - timedelta(hours=2),
+                None,
+                assessment={"impact": "routine", "assessed_at": NOW.isoformat()},
+            )
+        ]
+        for i in range(1, 7)
+    }
+    linked_news["S7"] = [
+        NewsItem(
+            "hash_s7",
+            "Stock 7 reports quarterly earnings beat",
+            "",
+            "",
+            NOW - timedelta(hours=2),
+            None,
+            assessment={"impact": "material", "assessed_at": NOW.isoformat()},
+        )
+    ]
+    pass2_body = (
+        "## §2 Macro Events\n\nQuiet macro session.\n\n"
+        "## §3 Holdings Context\n\nAnomalous moves noted across holdings.\n\n"
+        "## §4 Exposure & Price Data\n\nBalanced equity exposure.\n\n"
+        + ("Additional context for completeness. " * 60)
+        + '\n<!--KEY_CHANGES\n{"items": []}\nKEY_CHANGES-->'
+    )
+
+    with (
+        patch("app.services.report_generator.compute_portfolio", return_value=snap),
+        patch("app.services.report_generator.load_news_window", return_value=[]),
+        patch(
+            "app.services.report_generator.detect_macro_signals",
+            return_value=MacroSignals(hits=[], has_any_hit=False, total_matched_articles=0),
+        ),
+        patch(
+            "app.services.report_generator.detect_window_anomalies",
+            return_value=(anomalies, 1),
+        ),
+        patch(
+            "app.services.report_generator.load_instrument_news_by_identifier",
+            return_value=linked_news,
+        ),
+        patch(
+            "app.services.report_generator.load_related_news_by_identifier",
+            return_value={},
+        ),
+        patch("app.services.report_generator._openrouter_client", return_value=MagicMock()),
+        patch("app.services.report_generator._call_llm", return_value=pass2_body),
+    ):
+        report = rg.generate_report(db_session, user_id=uid, report_date=report_day)
+
+    assert report.status == "success"
+    assert report.report_inputs is not None
+    assert report.report_inputs["has_material_headlines"] is True
+    assert "S7" not in report.report_inputs["holding_news"]
+    assert report.report_md is not None
+    assert kc._QUIET_LINE not in report.report_md
+    assert kc._INCOMPLETE_LINE not in report.report_md

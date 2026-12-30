@@ -940,7 +940,10 @@ def _finish_report(
     """
     _render_span = oe.start_span("render_and_compliance")
     visible_body, kc_items = extract_key_changes_sidecar(
-        raw_body, ctx.holding_news, ctx.open_questions_in
+        raw_body,
+        ctx.holding_news,
+        ctx.open_questions_in,
+        expect_record=ctx.instrument_coverage_complete is not None,
     )
     visible_body, coverage_items = extract_macro_sidecar(visible_body)
     key_changes_section = ""
@@ -2024,7 +2027,10 @@ def regenerate_report(
     holding_news_in = inputs.get("holding_news", {})
     headline_links_in = inputs.get("headline_links", {}) if has_key_changes_inputs else {}
     visible_body, kc_items = extract_key_changes_sidecar(
-        raw_body, holding_news_in, open_questions_in
+        raw_body,
+        holding_news_in,
+        open_questions_in,
+        expect_record=has_key_changes_inputs,
     )
     visible_body, coverage_items = extract_macro_sidecar(visible_body)
     key_changes_section = ""
