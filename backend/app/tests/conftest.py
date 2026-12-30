@@ -129,6 +129,8 @@ _EXTERNAL_NOTIFY_MODULES = (
     "app.routers.admin",
     # issue #672: the daily waitlist task emails one ops digest.
     "app.tasks.waitlist_tasks",
+    # issue #973: the daily activity digest emails one ops report.
+    "app.tasks.activity_digest_tasks",
     "app.services.subscription",
     "app.services.paid_usage",
 )

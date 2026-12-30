@@ -66,6 +66,25 @@ describe("listHoldingsServer", () => {
     });
   });
 
+  it("forwards the pf_vid cookie as X-Portfonia-Visitor-Id alongside client headers (#973)", async () => {
+    const vid = "11111111-2222-3333-4444-555555555555";
+    headerStore.set("x-forwarded-for", "203.0.113.7");
+    headerStore.set("user-agent", "TestBrowser/1.0");
+    headerStore.set("cookie", `other=1; pf_vid=${vid}`);
+    currentAccessToken.mockResolvedValue("sb-access-token-ssr");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
+    global.fetch = fetchMock;
+
+    await listHoldingsServer();
+
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({
+      "X-Forwarded-For": "203.0.113.7",
+      "User-Agent": "TestBrowser/1.0",
+      "X-Portfonia-Visitor-Id": vid,
+      authorization: "Bearer sb-access-token-ssr",
+    });
+  });
+
   it("omits client header keys when neither incoming header exists", async () => {
     currentAccessToken.mockResolvedValue("sb-access-token-ssr");
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));

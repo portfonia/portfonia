@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { extractVisitorIdFromCookieHeader } from "@/lib/public-activity";
 import { createClient } from "@/lib/supabase/server";
 import { catalogs, DEFAULT_LOCALE, isLocale, type Locale } from "@/locales";
 
@@ -35,11 +36,19 @@ async function signupBackendHeaders(): Promise<Record<string, string>> {
   const out: Record<string, string> = { "Content-Type": "application/json" };
   const xff = incoming.get("x-forwarded-for");
   const realIp = incoming.get("x-real-ip");
+  const ua = incoming.get("user-agent");
+  const vid = extractVisitorIdFromCookieHeader(incoming.get("cookie"));
   if (xff) {
     out["X-Forwarded-For"] = xff;
   }
   if (realIp) {
     out["X-Real-IP"] = realIp;
+  }
+  if (ua) {
+    out["User-Agent"] = ua;
+  }
+  if (vid) {
+    out["X-Portfonia-Visitor-Id"] = vid;
   }
   return out;
 }

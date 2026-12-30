@@ -11,6 +11,7 @@ import { headers } from "next/headers";
 
 import type { TechnicalTableOut, HoldingOut, InvestmentContext, Me, PortfolioSummary, ReportListPage, ReportDetail } from "@/lib/api";
 import { logout } from "@/lib/auth-actions";
+import { extractVisitorIdFromCookieHeader } from "@/lib/public-activity";
 import { currentAccessToken } from "@/lib/supabase/server";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
@@ -20,8 +21,10 @@ export async function forwardedClientHeaders(): Promise<Record<string, string>> 
   const out: Record<string, string> = {};
   const xff = incoming.get("x-forwarded-for");
   const ua = incoming.get("user-agent");
+  const vid = extractVisitorIdFromCookieHeader(incoming.get("cookie"));
   if (xff) out["X-Forwarded-For"] = xff;
   if (ua) out["User-Agent"] = ua;
+  if (vid) out["X-Portfonia-Visitor-Id"] = vid;
   return out;
 }
 
