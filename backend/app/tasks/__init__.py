@@ -354,6 +354,11 @@ _beat_schedule: dict[str, dict[str, Any]] = {
         "task": "app.tasks.waitlist_tasks.auto_invite_waitlist",
         "schedule": crontab(hour=10, minute=0),
     },
+    # Daily visitor activity and Web signup conversion email (issue #973).
+    "daily-activity-digest": {
+        "task": "app.tasks.admin_tasks.send_daily_activity_digest",
+        "schedule": crontab(hour=8, minute=0),
+    },
 }
 for _slot, _hour, _minute in [
     ("pre_open", 7, 30),
@@ -400,6 +405,7 @@ API_QUIET_BEAT_ENTRIES: dict[str, bool] = {
     "cleanup-operational-events-daily": False,
     "refresh-jade-price-history-daily": True,
     "waitlist-auto-invite-daily": False,
+    "daily-activity-digest": False,
     "intel-slot-pre_open": True,
     "intel-slot-midday": True,
     "intel-slot-post_close": True,

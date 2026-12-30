@@ -1,6 +1,7 @@
 """Best-effort activity recording in the caller's transaction."""
 
 import logging
+import re
 from datetime import datetime
 from uuid import UUID
 
@@ -11,6 +12,14 @@ from app.core.timezones import ET
 from app.models.user_activity import UserActivity
 
 logger = logging.getLogger(__name__)
+
+_VISITOR_ID_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+
+
+def visitor_detail(request: Request | None) -> dict[str, object]:
+    raw = request.headers.get("x-portfonia-visitor-id") if request is not None else None
+    val = raw.strip() if raw else ""
+    return {"visitor_id": val} if _VISITOR_ID_RE.fullmatch(val) else {}
 
 
 def record(

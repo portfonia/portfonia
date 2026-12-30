@@ -6,6 +6,9 @@ const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // #973: preserve Flight prefetch headers so proxy.ts can ignore speculative
+  // prefetches without dropping real client-side navigations.
+  skipProxyUrlNormalize: true,
   // #804: measured ~33 s; 90 s covers two concurrent submissions (~66 s) on the single-CPU host.
   experimental: { proxyTimeout: 90_000 },
   async redirects() {

@@ -34,6 +34,10 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/agent/v1/signup"),  # Redis signup limit, no token required
         ("GET", "/"),  # public Agent documentation discovery, no user data
         ("GET", "/health"),  # liveness probe, no user data
+        (
+            "POST",
+            "/internal/activity/public-page",
+        ),  # Next.js internal-host-only anonymous page capture (#973)
     }
 )
 

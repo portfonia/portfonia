@@ -35,11 +35,19 @@ async function signupBackendHeaders(): Promise<Record<string, string>> {
   const out: Record<string, string> = { "Content-Type": "application/json" };
   const xff = incoming.get("x-forwarded-for");
   const realIp = incoming.get("x-real-ip");
+  const ua = incoming.get("user-agent");
+  const vid = incoming.get("x-portfonia-visitor-id");
   if (xff) {
     out["X-Forwarded-For"] = xff;
   }
   if (realIp) {
     out["X-Real-IP"] = realIp;
+  }
+  if (ua) {
+    out["User-Agent"] = ua;
+  }
+  if (vid) {
+    out["X-Portfonia-Visitor-Id"] = vid;
   }
   return out;
 }

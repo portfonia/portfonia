@@ -22,6 +22,7 @@ from app.routers import (
     auth,
     email_verification,
     holdings,
+    internal_activity,
     investment_context,
     invitation_letters,
     jade,
@@ -93,6 +94,7 @@ app.include_router(portfolio.router, prefix="/portfolio", tags=["portfolio"])
 app.include_router(jade.router, prefix="/jade", tags=["jade"])
 app.include_router(reports.router, prefix="/reports", tags=["reports"])
 app.include_router(admin.router, prefix="/admin", tags=["admin"])
+app.include_router(internal_activity.router, prefix="/internal", include_in_schema=False)
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.include_router(
     invitation_letters.router, prefix="/invitation-letters", tags=["invitation-letters"]

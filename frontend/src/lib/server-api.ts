@@ -20,8 +20,10 @@ export async function forwardedClientHeaders(): Promise<Record<string, string>> 
   const out: Record<string, string> = {};
   const xff = incoming.get("x-forwarded-for");
   const ua = incoming.get("user-agent");
+  const vid = incoming.get("x-portfonia-visitor-id");
   if (xff) out["X-Forwarded-For"] = xff;
   if (ua) out["User-Agent"] = ua;
+  if (vid) out["X-Portfonia-Visitor-Id"] = vid;
   return out;
 }
 

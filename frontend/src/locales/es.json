@@ -1474,7 +1474,7 @@
     },
     "privacy": {
       "title": "Política de privacidad",
-      "lastUpdated": "Última actualización: 2026-12-29",
+      "lastUpdated": "Última actualización: 2026-12-30",
       "intro": "Su privacidad nos importa. Esta política explica qué recopilamos, por qué y cómo lo protegemos.",
       "sections": [
         {
@@ -1488,8 +1488,8 @@
           "body": [
             "Datos de cuenta: su correo electrónico y credenciales de autenticación, gestionados por nuestro proveedor de autenticación.",
             "Datos de posiciones e inversión: posiciones, corredores o custodios y cantidades que suba, además de sus respuestas al cuestionario de preferencias de informes.",
-            "Datos de uso: cuando inicia sesión, registramos las páginas que abre y las acciones que realiza (inicios de sesión y cambios de suscripción, posiciones, cargas, descargas, tokens, correo electrónico y configuración, sin registrar las posiciones en sí), junto con la hora, su dirección IP y el agente de usuario de su navegador, para operar y mejorar el Servicio.",
-            "Registros de acceso al sitio web: cuando cualquier persona visita nuestro sitio web público, nuestro servidor web registra la hora, la página solicitada (sin su cadena de consulta), el estado de la respuesta, el agente de usuario del navegador y la página de referencia (sin su cadena de consulta). No registra direcciones IP. Conservamos estos registros durante 90 días para entender cómo las personas y los servicios de búsqueda encuentran el sitio web y para mantenerlo en funcionamiento.",
+            "Datos de uso: cuando inicia sesión, registramos las páginas que abre y las acciones que realiza (inicios de sesión, creación de cuenta y cambios de suscripción, posiciones, cargas, descargas, tokens, correo electrónico y configuración, sin registrar las posiciones en sí), junto con la hora, su dirección IP y el agente de usuario de su navegador. Cuando navega por páginas públicas sin iniciar sesión, nuestra aplicación registra por separado la ruta normalizada de la página (sin cadena de consulta), una categoría general de origen de referencia (como buscador, referencia de IA o tráfico directo, sin almacenar la URL completa de referencia), un identificador temporal propio de visitante para navegadores probablemente humanos, la hora, su dirección IP y el agente de usuario de su navegador. Si crea una cuenta o inicia sesión desde el mismo navegador mientras ese identificador está activo, lo vinculamos a ese registro de cuenta o inicio de sesión para medir adquisición y conversión y para operar y mejorar el Servicio. Los registros de actividad de la aplicación se eliminan después de 90 días.",
+            "Registros de acceso al sitio web: además de los registros de actividad de la aplicación anteriores, nuestro servidor web mantiene un registro de acceso filtrado del sitio público con la hora, la página solicitada (sin cadena de consulta), el estado de la respuesta, el agente de usuario del navegador y la página de referencia (sin cadena de consulta), sin direcciones IP. Conservamos estos registros filtrados del servidor durante 90 días para entender cómo las personas y los servicios de búsqueda encuentran el sitio web y para mantenerlo en funcionamiento.",
             "Datos de pago y créditos: {merchantOfRecord} procesa las compras como comerciante registrado (Merchant of Record). {merchantOfRecord} recopila sus datos de pago y facturación bajo su propio aviso de privacidad; recibimos registros como identificador de pedido, importe, moneda, país y correo usado al pagar, pero nunca el número completo de su tarjeta. También registramos su saldo y cada crédito agregado o utilizado.",
             "Llaves de acceso: si agrega una llave de acceso, nuestro proveedor de autenticación almacena su clave pública, su nombre y las fechas de creación y último uso; su huella dactilar, sus datos faciales y el PIN de su dispositivo nunca salen de su dispositivo."
           ]
@@ -1539,7 +1539,7 @@
         {
           "heading": "9. Cookies y sesiones",
           "body": [
-            "Usamos cookies de sesión para mantener su sesión y cerrarla automáticamente tras un período de inactividad. Si elige mantener la sesión iniciada durante 30 días en un dispositivo, esa sesión permanece activa hasta que pasen 30 días sin visitas o usted la cierre. Para cada sesión web activa registramos el tipo de dispositivo (navegador y sistema operativo) junto con las horas de inicio y último uso, para que pueda revisarlos y cerrar sesión desde su página de Perfil. No usamos cookies publicitarias o de seguimiento de terceros."
+            "Usamos cookies de sesión para mantener su sesión y cerrarla automáticamente tras un período de inactividad. Si elige mantener la sesión iniciada durante 30 días en un dispositivo, esa sesión permanece activa hasta que pasen 30 días sin visitas o usted la cierre. Para cada sesión web activa registramos el tipo de dispositivo (navegador y sistema operativo) junto con las horas de inicio y último uso, para que pueda revisarlos y cerrar sesión desde su página de Perfil. Cuando navega por páginas públicas sin iniciar sesión, también establecemos una cookie propia aleatoria de visitante (HttpOnly, Secure, SameSite=Lax) que caduca tras 24 horas para contar visitantes únicos y vincular una visita con la creación de cuenta o el inicio de sesión en el mismo navegador. No usamos cookies publicitarias o de seguimiento de terceros."
           ]
         },
         {

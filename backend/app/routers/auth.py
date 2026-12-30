@@ -26,6 +26,7 @@ from app.core.rate_limit import (
 )
 from app.models.invite import Invite
 from app.models.user import User
+from app.services import user_activity
 from app.services.altcha_challenge import (
     create_forgot_password_challenge,
     create_signup_challenge,
@@ -245,6 +246,9 @@ def signup(
         locale=req.locale or "en",
         invite_token=req.invite_token,
         password_set=True,
+        after_flush=lambda u: user_activity.record(
+            session, u.id, "web_signup", user_activity.visitor_detail(request), request
+        ),
     )
     enqueue_account_verification(user.id)
     return SignupResponse(id=user.id, email=user.email)

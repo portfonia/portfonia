@@ -132,7 +132,9 @@ def current_principal(request: Request, session: Session = Depends(get_session))
             )
             if inserted_id is not None:
                 user.last_login_at = now
-                user_activity.record(session, user.id, "login", request=request)
+                user_activity.record(
+                    session, user.id, "login", user_activity.visitor_detail(request), request
+                )
             session.commit()
         except Exception:
             logger.error("Session registration commit failed")

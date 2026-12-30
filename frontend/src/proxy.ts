@@ -1,9 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  VISITOR_COOKIE_MAX_AGE_SECONDS,
+  VISITOR_COOKIE_NAME,
+  VISITOR_ID_HEADER,
+  trackPublicNavigation,
+} from "@/lib/public-activity";
 import { PROTECTED_PATH_PREFIXES, ROUTE_LOCALE_HEADER, isSeoPath, splitLocalePrefix } from "@/lib/seo";
 
 import { supabasePublicEnv } from "@/lib/supabase/env";
+
+const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 
 // Next.js 16 renamed the `middleware.ts` file convention to `proxy.ts` (the
 // function itself is unchanged) — see frontend/AGENTS.md's warning to check
@@ -53,6 +61,9 @@ function stripTrailingSlash(pathname: string): string {
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   request.headers.delete(ROUTE_LOCALE_HEADER);
+  request.headers.delete(VISITOR_ID_HEADER);
+  const cookieVid = request.cookies.get(VISITOR_COOKIE_NAME)?.value;
+  if (cookieVid) request.headers.set(VISITOR_ID_HEADER, cookieVid);
   const pathname = stripTrailingSlash(request.nextUrl.pathname);
 
   let response = NextResponse.next({ request });
@@ -109,6 +120,22 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   refreshedCookies.forEach((cookie) => response.cookies.set(cookie));
   Object.entries(refreshHeaders).forEach(([key, value]) => response.headers.set(key, value));
 
+  const newVisitorId =
+    !user && (routeLocale || !isProtectedPath(pathname))
+      ? trackPublicNavigation(request, pathname, path, BACKEND_URL)
+      : null;
+  const applyVisitorCookie = (res: NextResponse) => {
+    if (newVisitorId) {
+      res.cookies.set(VISITOR_COOKIE_NAME, newVisitorId, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+        maxAge: VISITOR_COOKIE_MAX_AGE_SECONDS,
+        path: "/",
+      });
+    }
+  };
+
   if (routeLocale) {
     const url = request.nextUrl.clone();
     url.pathname = path;
@@ -117,12 +144,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       : NextResponse.next({ request: { headers } });
     response.cookies.getAll().forEach((cookie) => localizedResponse.cookies.set(cookie));
     Object.entries(refreshHeaders).forEach(([key, value]) => localizedResponse.headers.set(key, value));
+    applyVisitorCookie(localizedResponse);
     return localizedResponse;
   }
 
   if (!user && isProtectedPath(pathname)) {
+    const nextUrl = request.nextUrl.clone();
+    nextUrl.searchParams.delete("_rsc");
+    const next = `${nextUrl.pathname}${nextUrl.search}`;
     const url = request.nextUrl.clone();
-    const next = `${request.nextUrl.pathname}${request.nextUrl.search}`;
     url.pathname = "/login";
     url.search = "";
     url.searchParams.set("next", next);
@@ -157,6 +187,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     }
   }
 
+  applyVisitorCookie(response);
   return response;
 }
 

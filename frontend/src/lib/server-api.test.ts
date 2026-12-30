@@ -53,6 +53,7 @@ describe("listHoldingsServer", () => {
   it("forwards browser IP and user agent alongside the session bearer", async () => {
     headerStore.set("x-forwarded-for", "203.0.113.7");
     headerStore.set("user-agent", "TestBrowser/1.0");
+    headerStore.set("x-portfonia-visitor-id", "11111111-2222-3333-4444-555555555555");
     currentAccessToken.mockResolvedValue("sb-access-token-ssr");
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
     global.fetch = fetchMock;
@@ -62,6 +63,7 @@ describe("listHoldingsServer", () => {
     expect(fetchMock.mock.calls[0][1].headers).toEqual({
       "X-Forwarded-For": "203.0.113.7",
       "User-Agent": "TestBrowser/1.0",
+      "X-Portfonia-Visitor-Id": "11111111-2222-3333-4444-555555555555",
       authorization: "Bearer sb-access-token-ssr",
     });
   });

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getUser, getSession, createServerClient } = vi.hoisted(() => ({
   getUser: vi.fn(),
@@ -350,5 +350,88 @@ describe("issue #943 proxy matcher", () => {
 
   it.each(["/portfolio", "/api/holdings"])("still matches %s", (path) => {
     expect(matcher.test(path)).toBe(true);
+  });
+});
+
+describe("issue #973 public page capture and visitor header", () => {
+  const origFetch = global.fetch;
+  let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+  const callProxy = (url: string, headers: Record<string, string> = {}, method = "GET") =>
+    proxy(new NextRequest(url, { method, headers }));
+
+  beforeEach(() => {
+    fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    global.fetch = fetchMock;
+    getUser.mockResolvedValue({ data: { user: null } });
+  });
+
+  afterEach(() => {
+    global.fetch = origFetch;
+  });
+
+  it("captures localized public page, sets 24h pf_vid cookie, and ignores 0.0.0.0 bind host", async () => {
+    const res = await callProxy("https://portfonia.com/zh-Hans/pricing?q=1", {
+      "x-forwarded-for": "203.0.113.10",
+      "user-agent": "Mozilla/5.0 Chrome/130",
+      referer: "https://www.google.com/search?q=x",
+    });
+    const cookie = res.cookies.get("pf_vid");
+    expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "lax", maxAge: 86400 });
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("x-portfonia-visitor-id")).toBe(cookie?.value);
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+      path: "/pricing",
+      source: "Google",
+      crawler: null,
+    });
+    const softRes = await callProxy("http://0.0.0.0:3000/signup?_rsc=abc", {
+      host: "portfonia.com:443",
+      "user-agent": "Mozilla/5.0 Chrome/130",
+      rsc: "1",
+      referer: "https://portfonia.com/",
+    });
+    expect(softRes.cookies.get("pf_vid")?.value).toBeTruthy();
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
+      path: "/signup",
+      source: null,
+      crawler: null,
+    });
+  });
+
+  it.each([
+    ["Googlebot", { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1)" }, "Mozilla/5.0 (compatible; Googlebot/2.1)"],
+    ["Other bot", {}, ""],
+    ["Other bot", { "user-agent": "Custom-CrAwLeR/2.0" }, "Custom-CrAwLeR/2.0"],
+  ])("classifies %s with no visitor cookie and preserves UA", async (crawler, headers, sentUa) => {
+    const res = await callProxy("https://portfonia.com/pricing", headers);
+    expect(res.cookies.get("pf_vid")).toBeUndefined();
+    const sentHeaders = new Headers(fetchMock.mock.calls[0][1]?.headers);
+    expect(sentHeaders.get("user-agent")).toBe(sentUa);
+    expect(sentHeaders.get("x-portfonia-visitor-id")).toBeNull();
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ path: "/pricing", source: null, crawler });
+  });
+
+  it("excludes unknown paths, prefetches, monitor probes and authed visits; strips _rsc and forwards pf_vid", async () => {
+    for (const [path, headers] of [
+      ["/.env", { "user-agent": "Mozilla/5.0" }],
+      ["/wp-admin/setup-config.php", { "user-agent": "Mozilla/5.0" }],
+      ["/llms.txt", { "user-agent": "Mozilla/5.0" }],
+      ["/pricing", { "next-router-prefetch": "1", "user-agent": "Mozilla/5.0" }],
+      ["/pricing", { "user-agent": "PortfoniaSEOMonitor/1.0" }],
+    ] as const) {
+      expect((await callProxy(`https://portfonia.com${path}`, headers)).cookies.get("pf_vid")).toBeUndefined();
+    }
+    const redir = await callProxy("https://portfonia.com/portfolio?focus=currency&_rsc=xyz", { rsc: "1" });
+    expect(redir.headers.get("location")).toBe("https://portfonia.com/login?next=%2Fportfolio%3Ffocus%3Dcurrency");
+    const vid = "11111111-2222-3333-4444-555555555555";
+    getUser.mockResolvedValue({ data: { user: AUTHED_USER } });
+    getSession.mockResolvedValue({ data: { session: { access_token: ACCESS_TOKEN } } });
+    await callProxy("https://portfonia.com/pricing");
+    expect(fetchMock).not.toHaveBeenCalled();
+    const authed = await callProxy(
+      "https://portfonia.com/api/me/sessions/current/remember",
+      { cookie: `pf_vid=${vid}`, "x-portfonia-visitor-id": "spoofed-value-12345678" },
+      "POST",
+    );
+    expect(authed.headers.get("x-middleware-request-x-portfonia-visitor-id")).toBe(vid);
   });
 });
