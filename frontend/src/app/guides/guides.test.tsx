@@ -89,6 +89,7 @@ it.each(locales)("737 A10 %s only final intro sentence removed", locale => {
   const current = catalogs[locale].jade.intro;
   const appendedStart = locale.startsWith('zh') ? current.lastIndexOf('\u3002', current.length - 2) + 1 : current.lastIndexOf('. ', current.length - 2) + 2;
   expect(current.slice(0, appendedStart).trimEnd()).toBe(old.slice(0, finalStart).trimEnd());
+  expect(current).not.toContain(old.slice(finalStart).trim());
 });
 
 it("737 A11 llms absolute URLs", () => {

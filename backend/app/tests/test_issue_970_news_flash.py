@@ -751,6 +751,7 @@ def test_delivery_failure_enqueues_single_retry_and_redis_error_suppresses(
         retry_keys.append(idempotency_key)
         return True
 
+    monkeypatch.setattr(news_flash, "_now_et", lambda: started + timedelta(seconds=300))
     monkeypatch.setattr(news_flash, "send_news_flash", fake_retry_send)
     notification_tasks.send_news_flash_retry_task(str(user.id), str(col.id), [str(link.id)])
     assert retry_keys == [f"news-flash-{user.id}-midday-2026-12-29"]
