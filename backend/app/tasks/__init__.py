@@ -355,7 +355,12 @@ _beat_schedule: dict[str, dict[str, Any]] = {
         "schedule": crontab(hour=10, minute=0),
     },
 }
-for _slot, _hour, _minute in [("pre_open", 7, 30), ("post_close", 16, 15)]:
+for _slot, _hour, _minute in [
+    ("pre_open", 7, 30),
+    ("midday", 13, 0),
+    ("post_close", 16, 15),
+    ("evening", 21, 0),
+]:
     _beat_schedule["intel-slot-" + _slot] = {
         "task": "app.tasks.intel_tasks.intel_slot_task",
         "schedule": crontab(hour=_hour, minute=_minute),
@@ -396,7 +401,9 @@ API_QUIET_BEAT_ENTRIES: dict[str, bool] = {
     "refresh-jade-price-history-daily": True,
     "waitlist-auto-invite-daily": False,
     "intel-slot-pre_open": True,
+    "intel-slot-midday": True,
     "intel-slot-post_close": True,
+    "intel-slot-evening": True,
     "report-incremental-weekday": True,
     "report-incremental-weekly": True,
     "capture-prices-US-pre_open": False,

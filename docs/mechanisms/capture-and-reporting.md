@@ -629,7 +629,7 @@ still follow the existing deepening path. The search provider metrics expose rul
 classifier charge in `search_classifier_cost_usd`; paid-provider `cost_usd`
 does not include the classifier charge.
 
-`intel_slot_task` runs every day at 07:30 and 16:15 ET, including weekends.
+`intel_slot_task` runs every day at 07:30, 13:00, 16:15 and 21:00 ET, including weekends (`pre_open`, `midday`, `post_close`, `evening`; issue #970 adds `midday` and `evening`, reusing the `post_close` collection time budget).
 The unique `(slot, run_date)` key prevents repeated non-failed runs. Triggers
 more than five minutes early or 60 minutes late record `stale_trigger` and
 perform no collection and send a WARNING batch report. Existing market-node RSS schedules continue unchanged.
@@ -640,7 +640,8 @@ to avoid crossed-order dedup deadlocks. Insert counts come from the statement
 RETURNING result, so concurrent conflicts and pool promotions are not new rows.
 Without the future price priority, market rank precedes oldest collection time
 and then identifier. Pre-open order is Japan, Korea, HK, A-Share, US, UK, Europe;
-post-close order is US, UK, Europe, HK, A-Share, Japan, Korea. Unreached
+midday and post-close order is US, UK, Europe, HK, A-Share, Japan, Korea;
+evening order is US, HK, A-Share, Japan, Korea, UK, Europe (#970). Unreached
 instruments take precedence only inside their market. After the 1800-second
 pre-open or 900-second post-close budget, submission stops and running jobs
 finish. One warning and `stats.unreached` list the unsubmitted identifiers by
@@ -2042,3 +2043,9 @@ satisfy.
 ### Paid-search headline filtering (issue #628)
 
 Index record moved here on 2026-10-21: paid-search headline filtering and public profile-name consistency (issue #628).
+
+### Impact assessment and four daily intel rounds (issue #970, PR 1)
+
+`headline_cleaning.py` extends `SYSTEM_PROMPT` and `RELATED_PROMPT` so items with a final `keep` label also receive an `impact` (`routine`, `material`, `structural`) and, for `structural` items, `kind`, verbatim `evidence`, `fact_en` and `fact_zh` within the existing two-stage calls (impact fields on non-`keep` items are ignored). `structural` requires review `structural`, screen `structural` or `material`, valid `kind`, non-empty facts, and `evidence` present in the supplied item text after whitespace normalization; otherwise review (or screen if review failed as a whole) yields `material`, `routine`, or null. Assessments are stored on `news_instruments.assessment` (JSONB, migration `k97000000001`). Ordinary article batches run unchanged (including stored RSS titles in `EXISTING`); afterwards, HK and A-share announcements and newly linked `origin='pool'` direct RSS articles run in a separate assessment-only `classify_headlines` call per instrument (with their own titles excluded from `EXISTING`, stored with null `intel_label`). When the assessment-only call succeeds for an RSS row with no valid assessment, `{"impact": null, "assessed_at": ...}` is written to the link so it is not sent again; a failed call leaves it null. US 8-K filings stay out of classifier calls.
+
+`intel_slot_task` adds full daily `midday` (13:00 ET) and `evening` (21:00 ET) slots (`API_QUIET_BEAT_ENTRIES` `True` for both); `intel_trade_date` stays on `post_close`. Report headline and article readers order by impact rank (`structural`, `material`, null, `routine`), then newest first, before applying existing caps; the six-holding headline block places holdings with structural headlines first, then anomalies, then material headlines by effective weight, then remaining stocks by effective weight.

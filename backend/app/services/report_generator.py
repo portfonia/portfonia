@@ -34,6 +34,7 @@ import logging
 import re
 import uuid
 from collections.abc import Mapping, Sequence
+from dataclasses import replace as dc_replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
 
@@ -50,7 +51,7 @@ from app.core.alert_dedup import already_alerted, mark_alerted
 from app.core.config import get_settings
 from app.core.ops_log import log_ops_event
 from app.core.timezones import ET
-from app.models.intel import IntelSlotRun
+from app.models.intel import IntelSlotRun, NewsInstrument
 from app.models.paid_intel import IntelArticle, IntelArticleLink
 from app.models.report import Report
 from app.models.user import User
@@ -58,9 +59,21 @@ from app.services.analysis_framework import load_analysis_framework
 from app.services.email_sender import send_ops_alert, send_report_email
 from app.services.forward_events import FORWARD_WINDOW_DAYS, load_forward_events
 from app.services.github_issues import create_bug_report
-from app.services.headline_cleaning import load_cleaning_config, macro_label, near_duplicate_title
+from app.services.headline_cleaning import (
+    impact_rank,
+    load_cleaning_config,
+    macro_label,
+    near_duplicate_title,
+)
 from app.services.holding_news import load_entity_aliases, recall_holding_news
 from app.services.investment_context import load_investor_preferences
+from app.services.key_changes import (
+    extract_key_changes_sidecar,
+    is_instrument_coverage_complete,
+    load_open_questions_in,
+    render_key_changes_section,
+    update_open_questions,
+)
 from app.services.macro_coverage import (
     extract_macro_sidecar,
     load_recent_macro_coverage,
@@ -142,7 +155,7 @@ logger = logging.getLogger(__name__)
 # Constants
 # ---------------------------------------------------------------------------
 
-_PROMPT_VERSION = "f2-v13"  # Issue #953: mark watched holdings in the Pass 2 portfolio snapshot.
+_PROMPT_VERSION = "f2-v14"  # Issue #970: Key Changes section and open questions continuity.
 
 
 def _pass2_route(session: Session, user_id: uuid.UUID) -> tuple[str, dict[str, Any]]:
@@ -233,7 +246,11 @@ def _holding_order(
 
 
 def _holding_headline_order(
-    ctx: ReportContext, *, tier_weights: Mapping[str, float] | None = None
+    ctx: ReportContext,
+    *,
+    tier_weights: Mapping[str, float] | None = None,
+    structural_ids: set[str] | None = None,
+    material_ids: set[str] | None = None,
 ) -> list[str]:
     holdings = list(ctx.portfolio_summary.get("holdings") or [])
     total = float(ctx.portfolio_summary.get("total_base") or 0.0)
@@ -270,12 +287,19 @@ def _holding_headline_order(
                 moves[identifier] = abs(
                     float(member.get("window_net_pct") or member.get("pct_change") or 0.0)
                 )
-    return sorted(
-        weights,
-        key=lambda identifier: (
-            (0, -moves[identifier]) if identifier in moves else (1, -eff_weights[identifier])
-        ),
-    )
+    struct = structural_ids or set()
+    mat = material_ids or set()
+
+    def sort_key(identifier: str) -> tuple[int, float]:
+        if identifier in struct:
+            return (0, -eff_weights[identifier])
+        if identifier in moves:
+            return (1, -moves[identifier])
+        if identifier in mat:
+            return (2, -eff_weights[identifier])
+        return (3, -eff_weights[identifier])
+
+    return sorted(weights, key=sort_key)
 
 
 def prompt_label_alert_body(reports: Sequence[Report]) -> str:
@@ -325,17 +349,25 @@ def _load_report_articles(
     entries: list[dict[str, Any]] = []
     for identifier in _holding_order(ctx, tier_weights=tier_weights):
         rows = session.execute(
-            select(IntelArticle)
+            select(IntelArticle, NewsInstrument.assessment)
             .join(IntelArticleLink, IntelArticleLink.article_id == IntelArticle.id)
+            .outerjoin(
+                NewsInstrument,
+                (NewsInstrument.news_id == IntelArticle.news_id)
+                & (NewsInstrument.identifier == identifier),
+            )
             .where(
                 IntelArticle.slot_run_id.in_(runs),
                 IntelArticle.status == "accepted",
                 IntelArticleLink.identifier == identifier,
             )
-            .order_by(IntelArticle.fetched_at.desc())
-        ).scalars()
+        ).all()
+        ordered_rows = sorted(
+            rows,
+            key=lambda pair: (impact_rank(pair[1]), -pair[0].fetched_at.timestamp()),
+        )
         local_keys: set[str] = set()
-        for article in rows:
+        for article, _assessment in ordered_rows:
             if (
                 article.id in seen_articles
                 or article.url_key in local_keys
@@ -404,16 +436,26 @@ def _merge_holding_news(
     by_identifier: dict[str, list[NewsItem]] = {}
     all_hashes = {item.url_hash for item in all_items}
     for identifier in identifiers:
-        matched = [
-            *recall_holding_news(keyword_news, [identifier], max_per_holding=len(keyword_news)).get(
-                identifier, []
-            ),
-            *linked_news.get(identifier, []),
+        linked_for_id = linked_news.get(identifier, [])
+        assessment_by_hash = {
+            item.url_hash: item.assessment for item in linked_for_id if item.assessment is not None
+        }
+        recalled_kw = [
+            dc_replace(item, assessment=assessment_by_hash[item.url_hash])
+            if item.assessment is None and item.url_hash in assessment_by_hash
+            else item
+            for item in recall_holding_news(
+                keyword_news, [identifier], max_per_holding=len(keyword_news)
+            ).get(identifier, [])
         ]
+        matched = [*recalled_kw, *linked_for_id]
         seen_hashes: set[str] = set()
         seen_titles: set[str] = set()
         selected: list[NewsItem] = []
-        for item in sorted(matched, key=lambda item: item.published_at, reverse=True):
+        for item in sorted(
+            matched,
+            key=lambda item: (impact_rank(item.assessment), -item.published_at.timestamp()),
+        ):
             normalized = _normalized_news_title(item.title)
             if item.url_hash in seen_hashes or (normalized and normalized in seen_titles):
                 continue
@@ -429,6 +471,13 @@ def _merge_holding_news(
 
 
 MAX_RELATED_PER_HOLDING = 2
+
+
+def _serialize_holding_item(item: NewsItem) -> dict[str, Any]:
+    return {
+        **_serialize_news([item])[0],
+        "impact": (item.assessment or {}).get("impact") if item.assessment else None,
+    }
 
 
 def _append_related(
@@ -449,19 +498,68 @@ def _append_related(
         seen_hashes = {item.url_hash for item in items}
         seen_titles = {_normalized_news_title(item.title) for item in items}
         extra: list[dict[str, Any]] = []
-        for item, related_to, relation in related.get(identifier, []):
+        sorted_related = sorted(
+            related.get(identifier, []),
+            key=lambda row: (impact_rank(row[0].assessment), -row[0].published_at.timestamp()),
+        )
+        for item, related_to, relation in sorted_related:
             normalized = _normalized_news_title(item.title)
             if item.url_hash in seen_hashes or (normalized and normalized in seen_titles):
                 continue
             seen_hashes.add(item.url_hash)
             seen_titles.add(normalized)
-            extra.append({**_serialize_news([item])[0], "related": f"{related_to} ({relation})"})
+            extra.append({**_serialize_holding_item(item), "related": f"{related_to} ({relation})"})
             shown.setdefault(identifier, []).append(item.url_hash)
             if len(extra) == MAX_RELATED_PER_HOLDING:
                 break
         if items or extra:
-            result[identifier] = [*_serialize_news(items), *extra]
+            result[identifier] = [*(_serialize_holding_item(it) for it in items), *extra]
     return result, shown
+
+
+def _assign_refs_and_links(
+    holding_news: dict[str, list[dict[str, Any]]],
+    linked_news: Mapping[str, list[NewsItem]],
+    related_news: Mapping[str, list[tuple[NewsItem, str, str]]],
+) -> dict[str, list[dict[str, str | None]]]:
+    """Assign H1..Hn refs (shared per url_hash) and record full user links per ref (#970)."""
+    links_by_hash: dict[str, dict[str, dict[str, str | None]]] = {}
+    for ident, items in linked_news.items():
+        for item in items:
+            links_by_hash.setdefault(item.url_hash, {})[ident] = {
+                "identifier": ident,
+                "relation": None,
+                "related_to": None,
+            }
+    for ident, rel_rows in related_news.items():
+        for item, related_to, relation in rel_rows:
+            bucket = links_by_hash.setdefault(item.url_hash, {})
+            if ident not in bucket:
+                bucket[ident] = {
+                    "identifier": ident,
+                    "relation": relation,
+                    "related_to": related_to,
+                }
+    ref_by_hash: dict[str, str] = {}
+    headline_links: dict[str, list[dict[str, str | None]]] = {}
+    next_num = 1
+    for ident, serialized_items in holding_news.items():
+        for entry in serialized_items:
+            url_hash = str(entry.get("url_hash") or "")
+            if url_hash not in ref_by_hash:
+                ref_by_hash[url_hash] = f"H{next_num}"
+                next_num += 1
+            ref = ref_by_hash[url_hash]
+            entry["ref"] = ref
+            bucket = links_by_hash.setdefault(url_hash, {})
+            if ident not in bucket:
+                bucket[ident] = {
+                    "identifier": ident,
+                    "relation": None,
+                    "related_to": None,
+                }
+            headline_links[ref] = list(bucket.values())
+    return headline_links
 
 
 # ---------------------------------------------------------------------------
@@ -660,6 +758,7 @@ def _render_full_md(
     label_hits: list[str] | None = None,
     leverage_links: dict[str, dict[str, str]] | None = None,
     usage_ctx: LlmUsageContext | None = None,
+    key_changes_section: str = "",
 ) -> tuple[str, list[str], str]:
     """Annotate, assemble, language-render, and compliance-scan a report.
 
@@ -724,12 +823,16 @@ def _render_full_md(
     section1 = _build_section1(portfolio)
 
     # Compliance scan on the English canonical first (highest-signal blacklist).
-    violations = _scan_forbidden_output(cleaned)
+    scan_text = f"{key_changes_section}\n\n{cleaned}" if key_changes_section else cleaned
+    violations = _scan_forbidden_output(scan_text)
 
-    # Translate the snapshot and the body separately so §1's closing page-links
-    # line (issue #560) is spliced in already localized and never reaches the
-    # LLM. Chunking is by heading, so the chunk set is unchanged.
-    snapshot_out = _translate_md(header + window + section1, render_lang, usage_ctx=translation_ctx)
+    # Translate the snapshot (including §0 Key Changes when present) and the
+    # body separately so §1's closing page-links line (issue #560) is spliced in
+    # already localized and never reaches the LLM. Chunking is by heading.
+    snapshot_en = (
+        header + window + (f"{key_changes_section}\n\n" if key_changes_section else "") + section1
+    )
+    snapshot_out = _translate_md(snapshot_en, render_lang, usage_ctx=translation_ctx)
     body_out = _translate_md(cleaned, render_lang, usage_ctx=translation_ctx)
     body_out = _link_section42_identifiers(
         body_out, _yahoo_quote_links(portfolio.get("holdings", []))
@@ -836,7 +939,31 @@ def _finish_report(
     than needing it re-persisted at generation time.
     """
     _render_span = oe.start_span("render_and_compliance")
-    visible_body, coverage_items = extract_macro_sidecar(raw_body)
+    visible_body, kc_items = extract_key_changes_sidecar(
+        raw_body,
+        ctx.holding_news,
+        ctx.open_questions_in,
+        expect_record=ctx.instrument_coverage_complete is not None,
+    )
+    visible_body, coverage_items = extract_macro_sidecar(visible_body)
+    key_changes_section = ""
+    if ctx.instrument_coverage_complete is not None:
+        key_changes_section = render_key_changes_section(
+            items=kc_items,
+            holding_news=ctx.holding_news,
+            headline_links=ctx.headline_links,
+            portfolio=ctx.portfolio_summary,
+            open_questions_in=ctx.open_questions_in,
+            coverage_complete=ctx.instrument_coverage_complete,
+            tier_weights=_load_watch_tier_weights_or_alert(),
+            has_material_headlines=ctx.has_material_headlines,
+        )
+        ctx.open_questions_out = update_open_questions(
+            ctx.open_questions_in,
+            kc_items,
+            ctx.headline_links,
+            ctx.period_end or datetime.now(tz=UTC).isoformat(),
+        )
     report_date_str = eff_date.strftime("%Y-%m-%d")
     full_md, violations, translated_body = _render_full_md(
         report_date_str,
@@ -855,6 +982,7 @@ def _finish_report(
         label_hits=ctx.prompt_label_hits,
         leverage_links=ctx.leverage_links,
         usage_ctx=usage_ctx,
+        key_changes_section=key_changes_section,
     )
     ctx.pass2_translated = translated_body
     logger.info("report %s: assembled + rendered (lang=%s)", report.id, output_lang)
@@ -1572,20 +1700,68 @@ def generate_report(
                 ]
             )
         )
-        headline_ids = _holding_headline_order(ctx, tier_weights=tier_weights)
+        all_stock_ids = _holding_headline_order(ctx, tier_weights=tier_weights)
         linked_news = load_instrument_news_by_identifier(
-            session, period_start, period_end, user_id, headline_ids
+            session, period_start, period_end, user_id, all_stock_ids
         )
-        recalled, _ = _merge_holding_news(news_items, linked_news, headline_ids)
+        recalled, _ = _merge_holding_news(news_items, linked_news, all_stock_ids)
         related_news = load_related_news_by_identifier(
-            session, period_start, period_end, user_id, headline_ids
+            session, period_start, period_end, user_id, all_stock_ids
+        )
+        structural_headline_ids = {
+            ident
+            for ident in all_stock_ids
+            if any(
+                (it.assessment or {}).get("impact") == "structural"
+                for it in recalled.get(ident, [])
+            )
+            or any(
+                (it.assessment or {}).get("impact") == "structural"
+                for it, _, _ in related_news.get(ident, [])
+            )
+        }
+        material_headline_ids = {
+            ident
+            for ident in all_stock_ids
+            if any(
+                (it.assessment or {}).get("impact") == "material" for it in recalled.get(ident, [])
+            )
+            or any(
+                (it.assessment or {}).get("impact") == "material"
+                for it, _, _ in related_news.get(ident, [])
+            )
+        }
+        headline_ids = _holding_headline_order(
+            ctx,
+            tier_weights=tier_weights,
+            structural_ids=structural_headline_ids,
+            material_ids=material_headline_ids,
         )
         holding_news, related_hashes = _append_related(recalled, related_news, headline_ids)
         holding_news = dict(list(holding_news.items())[:MAX_HOLDINGS_WITH_HEADLINES])
+        ctx.headline_links = _assign_refs_and_links(holding_news, linked_news, related_news)
         recalled_hashes = {
             item.url_hash for identifier in holding_news for item in linked_news.get(identifier, [])
         } | {h for identifier in holding_news for h in related_hashes.get(identifier, [])}
         ctx.holding_news = holding_news
+        active_ids = {
+            ident for h in ctx.portfolio_summary.get("holdings", []) if (ident := _identifier(h))
+        }
+        ctx.open_questions_in = load_open_questions_in(
+            session, user_id, period_end, report.id, active_ids
+        )
+        ctx.instrument_coverage_complete = is_instrument_coverage_complete(
+            session, period_start, period_end
+        )
+        ctx.has_material_headlines = any(
+            (it.assessment or {}).get("impact") in ("material", "structural")
+            for items in linked_news.values()
+            for it in items
+        ) or any(
+            (it.assessment or {}).get("impact") in ("material", "structural")
+            for rel_rows in related_news.values()
+            for it, _, _ in rel_rows
+        )
         window_moves, _ = resolve_global_moves(session, period_start, period_end, moves_cache)
         preferred = preferred_identifier_holdings(user_holdings(session, user_id))
         ctx.large_holding_moves = {
@@ -1616,6 +1792,7 @@ def generate_report(
             investor_questionnaire=investor_prefs.questionnaire,
             investor_free_text=investor_prefs.free_text,
             macro_continuity=ctx.macro_continuity_snapshot,
+            open_questions=ctx.open_questions_in,
         )
         model, route_kwargs = _pass2_route(session, user_id)
         ctx.pass2_model = model
@@ -1776,6 +1953,9 @@ def regenerate_report(
         # back into the prompt regenerating it.
         macro_continuity = load_recent_macro_coverage(session, user_id, exclude_report_id=report.id)
 
+        has_key_changes_inputs = (
+            "headline_links" in inputs or "instrument_coverage_complete" in inputs
+        )
         pass2_user = _build_pass2_prompt(
             portfolio,
             inputs.get("macro_signals", {}),
@@ -1790,6 +1970,7 @@ def regenerate_report(
             investor_questionnaire=investor_prefs.questionnaire,
             investor_free_text=investor_prefs.free_text,
             macro_continuity=macro_continuity,
+            open_questions=inputs.get("open_questions_in", []) if has_key_changes_inputs else [],
         )
         model, route_kwargs = _pass2_route(session, user_id)
         raw_body = _call_llm(
@@ -1841,7 +2022,29 @@ def regenerate_report(
     # harmlessly a no-op, on an older stored row — see extract_macro_sidecar's
     # docstring). Stripped here so it never reaches the rendered report under
     # EITHER mode.
-    visible_body, coverage_items = extract_macro_sidecar(raw_body)
+    has_key_changes_inputs = "headline_links" in inputs or "instrument_coverage_complete" in inputs
+    open_questions_in = inputs.get("open_questions_in", []) if has_key_changes_inputs else []
+    holding_news_in = inputs.get("holding_news", {})
+    headline_links_in = inputs.get("headline_links", {}) if has_key_changes_inputs else {}
+    visible_body, kc_items = extract_key_changes_sidecar(
+        raw_body,
+        holding_news_in,
+        open_questions_in,
+        expect_record=has_key_changes_inputs,
+    )
+    visible_body, coverage_items = extract_macro_sidecar(visible_body)
+    key_changes_section = ""
+    if has_key_changes_inputs:
+        key_changes_section = render_key_changes_section(
+            items=kc_items,
+            holding_news=holding_news_in,
+            headline_links=headline_links_in,
+            portfolio=portfolio,
+            open_questions_in=open_questions_in,
+            coverage_complete=bool(inputs.get("instrument_coverage_complete", False)),
+            tier_weights=_load_watch_tier_weights_or_alert(),
+            has_material_headlines=inputs.get("has_material_headlines"),
+        )
     report_date_str = report.report_date.strftime("%Y-%m-%d")
     label_hits: list[str] = []
     full_md, violations, translated_body = _render_full_md(
@@ -1857,20 +2060,31 @@ def regenerate_report(
         inputs.get("forward_events", []),
         str(inputs.get("price_data_through", "")),
         report_id=report.id,
-        holding_news=inputs.get("holding_news", {}),
+        holding_news=holding_news_in,
         label_hits=label_hits,
         leverage_links=inputs.get("leverage_links", {}),
         usage_ctx=usage_ctx,
+        key_changes_section=key_changes_section,
     )
     report.status = "needs_review" if violations else "success"
     report.report_md = full_md
     # Persist translation snapshot alongside report_md for compliance traceability.
     if report.report_inputs is not None:
-        report.report_inputs = {
+        updated_inputs: dict[str, Any] = {
             **report.report_inputs,
             "pass2_translated": translated_body,
             "prompt_label_hits": label_hits,
         }
+        if mode == "analyze" and has_key_changes_inputs:
+            updated_inputs["open_questions_out"] = update_open_questions(
+                open_questions_in,
+                kc_items,
+                headline_links_in,
+                report.period_end.isoformat()
+                if report.period_end
+                else datetime.now(tz=UTC).isoformat(),
+            )
+        report.report_inputs = updated_inputs
     report.generated_at = datetime.now(tz=UTC)
     if mode == "analyze":
         # Render-only regeneration re-runs no analysis (Design §5) and must

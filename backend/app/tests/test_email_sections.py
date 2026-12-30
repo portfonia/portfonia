@@ -26,7 +26,7 @@ from app.services import email_sender
 from app.tests.conftest import TEST_USER_ID
 from app.tests.test_me_router import _seed_user
 
-ALL_SECTIONS = ["portfolio", "macro", "calendar", "holdings", "exposure"]
+ALL_SECTIONS = ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"]
 
 SAMPLE_REPORT_MD = """# Portfonia Holdings Briefing — 2026-12-27 17:00 ET
 
@@ -148,7 +148,7 @@ def _seed_report(db_session: Session, user_id: uuid.UUID, report_md: str) -> Rep
 
 def test_migration_email_sections_default_check_and_downgrade(alembic_cfg: Config) -> None:
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["k96700000001"]
+    assert script.get_heads() == ["k97000000001"]
 
     command.upgrade(alembic_cfg, "k96000000001")
     engine = create_engine(get_settings().database_url)

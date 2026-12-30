@@ -139,7 +139,7 @@ const BASE_ME: Me = {
   pending_email_verifications: [],
   report_language: "en",
   report_currency: "USD",
-  email_sections: ["portfolio", "macro", "calendar", "holdings", "exposure"],
+  email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"],
 };
 
 describe("ProfilePageBody", () => {
@@ -658,12 +658,13 @@ describe("Report language (issue #308)", () => {
 });
 
 describe("Email sections (issue #967)", () => {
-  it("renders five checkboxes reflecting me.email_sections and hides all-off notice when any is on", () => {
+  it("renders six checkboxes reflecting me.email_sections and hides all-off notice when any is on", () => {
     renderBody({ ...BASE_ME, email_sections: ["macro", "exposure"] });
     const card = reportManagementCard();
     const checkboxes = within(card).getAllByRole("checkbox");
-    expect(checkboxes).toHaveLength(5);
+    expect(checkboxes).toHaveLength(6);
     expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+      false,
       false,
       true,
       false,
@@ -682,10 +683,11 @@ describe("Email sections (issue #967)", () => {
     const card = reportManagementCard();
     const checkboxes = within(card).getAllByRole("checkbox");
 
-    await user.click(checkboxes[4]);
+    await user.click(checkboxes[5]);
     expect(updateEmailSections).toHaveBeenNthCalledWith(1, ["macro"]);
     await waitFor(() =>
       expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+        false,
         true,
         true,
         false,
@@ -694,10 +696,11 @@ describe("Email sections (issue #967)", () => {
       ]),
     );
 
-    await user.click(checkboxes[1]);
+    await user.click(checkboxes[2]);
     expect(updateEmailSections).toHaveBeenNthCalledWith(2, ["portfolio"]);
     await waitFor(() =>
       expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+        false,
         false,
         false,
         false,
@@ -715,11 +718,11 @@ describe("Email sections (issue #967)", () => {
     const card = reportManagementCard();
     const checkboxes = within(card).getAllByRole("checkbox");
 
-    await user.click(checkboxes[1]);
+    await user.click(checkboxes[2]);
     expect(await within(card).findByRole("alert")).toHaveTextContent(
       en.profile.emailSectionsError,
     );
-    expect((checkboxes[1] as HTMLInputElement).checked).toBe(true);
+    expect((checkboxes[2] as HTMLInputElement).checked).toBe(true);
     expect(within(card).queryByText(en.profile.emailSectionsAllOff)).not.toBeInTheDocument();
   });
 
@@ -733,11 +736,12 @@ describe("Email sections (issue #967)", () => {
       false,
       false,
       false,
+      false,
     ]);
     expect(within(card).getByText(en.profile.emailSectionsAllOff)).toBeInTheDocument();
   });
 
-  it("initializes five checked boxes when rerendering from load error to a valid me", () => {
+  it("initializes six checked boxes when rerendering from load error to a valid me", () => {
     const { rerender } = renderBody(null, true);
     rerender(
       <LocaleProvider routeLocale={null}>
@@ -746,8 +750,9 @@ describe("Email sections (issue #967)", () => {
     );
     const card = reportManagementCard();
     const checkboxes = within(card).getAllByRole("checkbox");
-    expect(checkboxes).toHaveLength(5);
+    expect(checkboxes).toHaveLength(6);
     expect(checkboxes.map((cb) => (cb as HTMLInputElement).checked)).toEqual([
+      true,
       true,
       true,
       true,

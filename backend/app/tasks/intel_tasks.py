@@ -51,9 +51,17 @@ def weekly_check(
         return {"errors": [f"cleaning: {type(exc).__name__}"]}
 
 
+_SLOT_SCHEDULE: dict[str, tuple[int, int]] = {
+    "pre_open": (7, 30),
+    "midday": (13, 0),
+    "post_close": (16, 15),
+    "evening": (21, 0),
+}
+
+
 @celery_app.task(name="app.tasks.intel_tasks.intel_slot_task")  # type: ignore[untyped-decorator]
 def intel_slot_task(slot: str) -> dict[str, str]:
-    if slot not in ("pre_open", "post_close"):
+    if slot not in _SLOT_SCHEDULE:
         raise ValueError("unknown intelligence slot")
     now = now_et()
     run_date = today_et()
@@ -70,7 +78,7 @@ def intel_slot_task(slot: str) -> dict[str, str]:
         assert run is not None
         if nid is None and run.status != "failed":
             return {"status": "already_run"}
-        hour, minute = (7, 30) if slot == "pre_open" else (16, 15)
+        hour, minute = _SLOT_SCHEDULE[slot]
         delay = (
             now - now.replace(hour=hour, minute=minute, second=0, microsecond=0)
         ).total_seconds()

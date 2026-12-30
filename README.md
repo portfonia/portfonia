@@ -54,6 +54,7 @@ Portfonia closes that gap with a deliberately narrow scope: take your real holdi
 
 - A scheduled email briefing: **weekly**, **Monday / Wednesday / Friday**, or **every weekday**. Each one covers what changed since your previous briefing.
 - Structured sections:
+  - key changes at the top of the briefing, summarizing the main developments across held and watched stocks and following open questions;
   - a portfolio snapshot grouped by custodian;
   - macro events and a forward calendar of US macro releases, FOMC dates and your holdings' earnings dates;
   - holding-specific news context;
@@ -151,7 +152,7 @@ flowchart LR
     H <--> A
 ```
 
-- **Shared work runs once; personalization comes last.** Price-anomaly detection runs once across every instrument anyone holds, and is then checked against each user's own thresholds. News collection and paid research run once per instrument and macro theme in a scheduled slot, so two people holding the same name do not pay for the same research twice.
+- **Shared work runs once; personalization comes last.** Price-anomaly detection runs once across every instrument anyone holds, and is then checked against each user's own thresholds. News collection and paid research run once per instrument and macro theme in four scheduled daily rounds (07:30, 13:00, 16:15 and 21:00 ET), so two people holding the same name do not pay for the same research twice.
 - **The briefing pass reads, it does not search.** It uses only stored, accepted article text linked to your instruments and themes, together with your own price and exposure data.
 - **A report that fails the compliance scan is held for review**, never emailed.
 

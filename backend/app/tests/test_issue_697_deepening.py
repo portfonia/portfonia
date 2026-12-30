@@ -249,7 +249,7 @@ def test_697_07_classifier_ignores_recap_and_omits_earnings_prompt() -> None:
     prompt = post.call_args.kwargs["json"]["messages"][0]["content"]
     assert "recap =" not in prompt and '"recap":' not in prompt
     assert "Batch date (ET)" not in prompt
-    assert '"label": "keep|mention|promo|unrelated", "duplicate_of": "e<k>" | int | null}' in prompt
+    assert '"label": "keep|mention|promo|unrelated", "duplicate_of": "e<k>" | int | null' in prompt
 
 
 @pytest.mark.parametrize("first_resolves", [True, False], ids=["resolved", "unresolved"])

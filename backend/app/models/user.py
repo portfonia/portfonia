@@ -31,7 +31,7 @@ VALID_SUBSCRIPTION_TYPES = ("daily", "jade", "mwf", "weekly")
 # zh always means Simplified Chinese; zh-Hant uses shared source text and
 # conversion. See the per-user report language mechanism documentation.
 VALID_REPORT_LANGUAGES = ("en", "zh", "zh-Hant")
-VALID_EMAIL_SECTIONS = ("portfolio", "macro", "calendar", "holdings", "exposure")
+VALID_EMAIL_SECTIONS = ("key_changes", "portfolio", "macro", "calendar", "holdings", "exposure")
 
 
 def _in_list_sql(column: str, values: tuple[str, ...]) -> str:
@@ -76,7 +76,7 @@ class User(Base):
         CheckConstraint("credit_gift_balance >= 0", name="credit_gift_balance"),
         CheckConstraint("holdings_version >= 0", name="holdings_version"),
         CheckConstraint(
-            "email_sections <@ ARRAY['portfolio','macro','calendar','holdings','exposure']::text[]",
+            "email_sections <@ ARRAY['key_changes','portfolio','macro','calendar','holdings','exposure']::text[]",
             name="email_sections",
         ),
     )
@@ -151,6 +151,8 @@ class User(Base):
     email_sections: Mapped[list[str]] = mapped_column(
         ARRAY(Text),
         nullable=False,
-        server_default=text("ARRAY['portfolio','macro','calendar','holdings','exposure']::text[]"),
+        server_default=text(
+            "ARRAY['key_changes','portfolio','macro','calendar','holdings','exposure']::text[]"
+        ),
         default=lambda: list(VALID_EMAIL_SECTIONS),
     )

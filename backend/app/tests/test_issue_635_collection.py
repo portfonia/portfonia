@@ -67,7 +67,13 @@ def test_635_09_every_fate_counts_once_and_reconciles(db_session: Session) -> No
     def classify(
         items: list[CollectedItem], *args: object, **kwargs: object
     ) -> tuple[dict[int, str], float, None]:
-        return {i: labels_by_title[item.title] for i, item in enumerate(items)}, 0, None
+        # Ordinary call has only labels_by_title; the separate assessment-only call has stored pool RSS titles (#970).
+        if all(item.title in labels_by_title for item in items):
+            return {i: labels_by_title[item.title] for i, item in enumerate(items)}, 0, None
+        assert sorted(item.title for item in items) == [
+            "AAA factory construction permit approved",
+        ]
+        return {}, 0, None
 
     with (
         patch.object(capture, "sources_for", return_value=[("yahoo", lambda: rows)]),
@@ -113,11 +119,15 @@ def test_635_09a_current_batch_rss_is_duplicate_not_earlier(db_session: Session)
                 )
             ],
         ),
-        patch.object(capture, "classify_headlines") as classifier,
+        patch.object(capture, "classify_headlines", return_value=({}, 0.0, None)) as classifier,
     ):
         result = capture.collect_instrument_news(
             db_session, ENTRY, NOW, cleaning.load_cleaning_config()
         )
     assert result.cleaning == {"duplicate": 1, "duplicate_earlier": 1}
     assert not result.leads
-    classifier.assert_not_called()
+    # Stored RSS rows with null label/assessment join the classifier as assessment-only (#970).
+    assert classifier.call_count == 1
+    assert sorted(item.title for item in classifier.call_args.args[0]) == sorted(
+        [title, historical]
+    )

@@ -96,11 +96,17 @@ def store_headline(
     return nid, False
 
 
-def link_instrument(session: Session, news_id: uuid.UUID, identifier: str) -> int:
+def link_instrument(
+    session: Session,
+    news_id: uuid.UUID,
+    identifier: str,
+    *,
+    assessment: dict[str, object] | None = None,
+) -> int:
     return len(
         session.execute(
             insert(NewsInstrument)
-            .values(news_id=news_id, identifier=identifier)
+            .values(news_id=news_id, identifier=identifier, assessment=assessment)
             .on_conflict_do_nothing(constraint="uq_news_instruments_key")
             .returning(NewsInstrument.id)
         ).all()
@@ -108,14 +114,24 @@ def link_instrument(session: Session, news_id: uuid.UUID, identifier: str) -> in
 
 
 def link_related(
-    session: Session, news_id: uuid.UUID, identifier: str, relation: str, related_to: str
+    session: Session,
+    news_id: uuid.UUID,
+    identifier: str,
+    relation: str,
+    related_to: str,
+    *,
+    assessment: dict[str, object] | None = None,
 ) -> int:
     """A headline about a configured related entity of `identifier` (#681)."""
     return len(
         session.execute(
             insert(NewsInstrument)
             .values(
-                news_id=news_id, identifier=identifier, relation=relation, related_to=related_to
+                news_id=news_id,
+                identifier=identifier,
+                relation=relation,
+                related_to=related_to,
+                assessment=assessment,
             )
             .on_conflict_do_nothing(constraint="uq_news_instruments_key")
             .returning(NewsInstrument.id)
@@ -134,7 +150,7 @@ def macro_labels_for_items(session: Session, items: list[NewsItem]) -> dict[str,
     }
 
 
-def headline_from_row(row: News) -> NewsItem:
+def headline_from_row(row: News, *, assessment: dict[str, object] | None = None) -> NewsItem:
     summary = row.record.get("summary")
     return NewsItem(
         row.url_hash,
@@ -143,6 +159,7 @@ def headline_from_row(row: News) -> NewsItem:
         "",
         row.published_at,
         summary if isinstance(summary, str) else None,
+        assessment=assessment,
     )
 
 

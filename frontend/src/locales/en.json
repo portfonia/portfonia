@@ -452,6 +452,7 @@
     "reportCurrencyError": "Could not update your report currency. Try again.",
     "emailSectionsLabel": "Sections in the briefing email",
     "emailSections": {
+      "key_changes": "Key Changes",
       "portfolio": "Portfolio Snapshot",
       "macro": "Macro Events",
       "calendar": "Forward Calendar",
@@ -906,6 +907,10 @@
       "tag": "Real market data, fictional holdings",
       "badge": "Sample built from real market data for 2026-07-31 — fictional holdings",
       "footnote": "Briefing frequency depends on your plan.",
+      "keyChangesTitle": "Key Changes",
+      "keyChangesItem": "Microsoft reported fiscal Q4 results after the 07-29 close: revenue of $90.01B, with Azure and other cloud services up 43% year on year.",
+      "keyChangesNamed": "Named: Microsoft (MSFT) 8.3%",
+      "keyChangesWatch": "To watch: whether cloud growth keeps pace with capacity spending, which was $35.8B in the quarter against $17.1B a year earlier.",
       "snapshotTitle": "Portfolio snapshot",
       "totalLine": "Total value: $968,326 (FX date: 2026-07-31)",
       "holdingsColumns": [

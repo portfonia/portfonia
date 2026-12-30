@@ -23,7 +23,7 @@ const _ME: Me = {
   pending_email_verifications: [],
   report_language: "en",
   report_currency: "USD",
-  email_sections: ["portfolio", "macro", "calendar", "holdings", "exposure"],
+  email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"],
 };
 
 function installLocaleStorage(initial?: string) {

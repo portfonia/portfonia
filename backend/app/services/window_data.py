@@ -190,7 +190,7 @@ def load_instrument_news_by_identifier(
     surfaced = select(NewsSurfaced.news_id).where(NewsSurfaced.user_id == user_id)
     result: dict[str, list[NewsItem]] = {identifier: [] for identifier in identifiers}
     rows = session.execute(
-        select(NewsInstrument.identifier, News)
+        select(NewsInstrument.identifier, News, NewsInstrument.assessment)
         .join(News, News.id == NewsInstrument.news_id)
         .where(
             NewsInstrument.identifier.in_(identifiers),
@@ -201,8 +201,8 @@ def load_instrument_news_by_identifier(
         )
         .order_by(News.published_at.desc())
     )
-    for identifier, row in rows:
-        result[identifier].append(headline_from_row(row))
+    for identifier, row, assessment in rows:
+        result[identifier].append(headline_from_row(row, assessment=assessment))
     return result
 
 
@@ -215,7 +215,13 @@ def load_related_news_by_identifier(
     surfaced = select(NewsSurfaced.news_id).where(NewsSurfaced.user_id == user_id)
     result: dict[str, list[tuple[NewsItem, str, str]]] = {}
     rows = session.execute(
-        select(NewsInstrument.identifier, NewsInstrument.related_to, NewsInstrument.relation, News)
+        select(
+            NewsInstrument.identifier,
+            NewsInstrument.related_to,
+            NewsInstrument.relation,
+            News,
+            NewsInstrument.assessment,
+        )
         .join(News, News.id == NewsInstrument.news_id)
         .where(
             NewsInstrument.identifier.in_(identifiers),
@@ -226,9 +232,9 @@ def load_related_news_by_identifier(
         )
         .order_by(News.published_at.desc())
     )
-    for identifier, related_to, relation, row in rows:
+    for identifier, related_to, relation, row, assessment in rows:
         result.setdefault(identifier, []).append(
-            (headline_from_row(row), str(related_to), str(relation))
+            (headline_from_row(row, assessment=assessment), str(related_to), str(relation))
         )
     return result
 

@@ -323,11 +323,13 @@ def test_acceptance_10_explicit_beat_declarations() -> None:
 
     check()
     mapping = tasks.API_QUIET_BEAT_ENTRIES
-    assert len(mapping) == 51
+    assert len(mapping) == 53
     assert {key for key, value in mapping.items() if value} == {
         "refresh-jade-price-history-daily",
         "intel-slot-pre_open",
+        "intel-slot-midday",
         "intel-slot-post_close",
+        "intel-slot-evening",
         "report-incremental-weekday",
         "report-incremental-weekly",
     }

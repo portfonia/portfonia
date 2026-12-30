@@ -7,6 +7,7 @@ import re
 from app.schemas.agent import ReportSectionKey
 
 SECTION_ORDER: tuple[ReportSectionKey, ...] = (
+    "key_changes",
     "portfolio",
     "macro",
     "calendar",
@@ -14,13 +15,14 @@ SECTION_ORDER: tuple[ReportSectionKey, ...] = (
     "exposure",
 )
 MARKER_TO_KEY: dict[str, ReportSectionKey] = {
+    "0": "key_changes",
     "1": "portfolio",
     "2": "macro",
     "2.5": "calendar",
     "3": "holdings",
     "4": "exposure",
 }
-SECTION_HEADING_RE = re.compile(r"^#{1,6}\s+§(1|2\.5|2|3|4)(?![\d.])(.*)$")
+SECTION_HEADING_RE = re.compile(r"^#{1,6}\s+§(0|1|2\.5|2|3|4)(?![\d.])(.*)$")
 
 
 def split_report_md(

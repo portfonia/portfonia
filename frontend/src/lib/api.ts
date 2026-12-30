@@ -551,6 +551,7 @@ export interface Me {
 }
 
 export const EMAIL_SECTION_KEYS = [
+  "key_changes",
   "portfolio",
   "macro",
   "calendar",

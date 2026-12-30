@@ -15,6 +15,10 @@ from app.compliance.forbidden_vocab import PROMPT_VOCAB_STRING as _FORBIDDEN_PRO
 from app.core.timezones import ET
 from app.services.analysis_framework import load_analysis_framework
 from app.services.i18n_glossary import load_i18n_glossary
+from app.services.key_changes import (
+    build_key_changes_sidecar_instruction,
+    render_open_questions_block,
+)
 from app.services.macro_coverage import (
     build_macro_sidecar_instruction,
     render_macro_continuity_block,
@@ -320,6 +324,7 @@ _SECTION2_INSTRUCTIONS = (
 )
 _SECTION3_INSTRUCTIONS = (
     "## §3 Holdings Context\n"
+    "Do not restate the Key Changes items; give the detail behind them. "
     "Select the holdings most affected this period and, for each, go beyond "
     "'position size + what happened'. Explain WHY it surfaced (which signal/move "
     "implicates it), the mechanism linking the development to that specific "
@@ -482,8 +487,12 @@ def _build_holding_news_block(holding_news: dict[str, list[dict[str, Any]]]) -> 
             src = it.get("source", "")
             title = it.get("title", "")
             related = it.get("related")
+            ref = it.get("ref")
+            impact = it.get("impact")
+            ref_tag = f"[{ref}] " if ref else ""
+            impact_tag = f"[{impact}] " if impact else ""
             tag = f"[related company: {related}] " if related else f"[{src}] " if src else ""
-            lines.append(f"  {tag}{title}")
+            lines.append(f"  {ref_tag}{impact_tag}{tag}{title}")
             summary = it.get("summary")
             if summary:
                 lines.append(f"    {summary[:300]}")
@@ -656,6 +665,7 @@ def _build_pass2_prompt(
     investor_questionnaire: dict[str, Any] | None = None,
     investor_free_text: str | None = None,
     macro_continuity: list[dict[str, Any]] | None = None,
+    open_questions: list[dict[str, Any]] | None = None,
 ) -> str:
     lines: list[str] = []
 
@@ -803,6 +813,10 @@ def _build_pass2_prompt(
     if continuity_block:
         lines.append(continuity_block)
 
+    open_q_block = render_open_questions_block(open_questions or [])
+    if open_q_block:
+        lines.append(open_q_block)
+
     # Instructions
     ordered_sections = [s for s in ("§2", "§3", "§4") if s in enabled_sections]
     lines.append("")
@@ -810,6 +824,8 @@ def _build_pass2_prompt(
         sections_clause=_section_list_clause(ordered_sections)
     ) + "".join(_NARRATIVE_SECTION_BLOCKS[s] for s in ordered_sections)
     lines.append(instructions)
+    if "§3" in ordered_sections:
+        lines.append(build_key_changes_sidecar_instruction())
     if "§2" in ordered_sections:
         lines.append(build_macro_sidecar_instruction())
     return "\n".join(lines)

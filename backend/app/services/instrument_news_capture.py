@@ -50,7 +50,9 @@ from app.services.news_fetcher import LATE_INGEST_WINDOW
 logger = logging.getLogger(__name__)
 MARKET_RANK = {
     "pre_open": ["Japan", "Korea", "HK", "A-Share", "US", "UK", "Europe"],
+    "midday": ["US", "UK", "Europe", "HK", "A-Share", "Japan", "Korea"],
     "post_close": ["US", "UK", "Europe", "HK", "A-Share", "Japan", "Korea"],
+    "evening": ["US", "HK", "A-Share", "Japan", "Korea", "UK", "Europe"],
 }
 
 
@@ -137,9 +139,10 @@ def collect_instrument_news(
     result = InstrumentResult()
     p = session.get(InstrumentProfile, entry.identifier)
     aliases = p.aliases if p else [entry.ticker.split(".")[0]]
+    prev_collected_at = p.news_collected_at if p else None
     rows_with_relation = list(
         session.execute(
-            select(News, NewsInstrument.created_at, NewsInstrument.relation)
+            select(News, NewsInstrument)
             .join(NewsInstrument, NewsInstrument.news_id == News.id)
             .where(
                 NewsInstrument.identifier == entry.identifier,
@@ -150,11 +153,35 @@ def collect_instrument_news(
     )
     # Related-company links (#681) never seed the direct chain's duplicate checks
     # or EXISTING context; they only deduplicate later related candidates.
-    stored = [(row, linked_at) for row, linked_at, rel in rows_with_relation if rel is None]
+    stored = [(row, link.created_at) for row, link in rows_with_relation if link.relation is None]
+    rss_assess_links: list[tuple[NewsInstrument, CollectedItem]] = []
+    for row, link in rows_with_relation:
+        if (
+            link.relation is None
+            and link.assessment is None
+            and row.origin == "pool"
+            and row.kind == "article"
+            and row.intel_label is None
+            and row.published_at >= now - LATE_INGEST_WINDOW
+            and (prev_collected_at is None or link.created_at > prev_collected_at)
+        ):
+            hl = headline_from_row(row)
+            rss_assess_links.append(
+                (
+                    link,
+                    CollectedItem(
+                        title=hl.title,
+                        published_at=hl.published_at,
+                        url="",
+                        summary=hl.summary,
+                        kind="article",
+                    ),
+                )
+            )
     related_stored = [
-        (headline_from_row(row).title, linked_at)
-        for row, linked_at, rel in rows_with_relation
-        if rel is not None
+        (headline_from_row(row).title, link.created_at)
+        for row, link in rows_with_relation
+        if link.relation is not None
     ]
     related_earlier = [title for title, linked_at in related_stored if linked_at < now]
     related_previous = [title for title, linked_at in related_stored if linked_at >= now]
@@ -234,7 +261,15 @@ def collect_instrument_news(
     ):
         result.stats.setdefault("google_news", source_stat())["skipped_no_name"] += 1
     labels: dict[int, str] = {}
+    assessments: dict[int, dict[str, object]] = {}
+    assessed_at_iso = now.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
+    def _stamp(raw: dict[str, object] | None) -> dict[str, object] | None:
+        if raw is None:
+            return None
+        return {**raw, "assessed_at": assessed_at_iso}
+
+    # 1) Ordinary direct article batches (unchanged items and EXISTING list).
     articles = [(i, item) for i, (_, item) in enumerate(candidates) if item.kind != "filing"]
     size = min(100, max(1, get_settings().INTEL_CLASSIFIER_BATCH))
     kept_titles: list[str] = []
@@ -248,42 +283,100 @@ def collect_instrument_news(
             recent_titles=(list(reversed(kept_titles)) + stored_recent)[:100] or None,
             stats=result.classifier,
         )
+        batch_assessments: dict[int, dict[str, object]] = getattr(batch, "assessments", {})
         result.classifier["batches"] += 1
         result.classifier["items"] += len(chunk)
         result.classifier["cost_usd"] += cost
         result.classifier["failed_batches"] += int(failed is not None)
         if failed:
             result.errors.append(failed)
-        for i, batch_label in batch.items():
-            labels[chunk[i][0]] = batch_label
-        kept_titles.extend(
-            item.title
-            for i, (_, item) in enumerate(chunk)
-            if batch.get(i) not in ("promo", "unrelated", "duplicate")
-        )
-    direct: list[tuple[str, CollectedItem, str | None]] = []
+        for i, (orig_idx, item) in enumerate(chunk):
+            if i in batch:
+                labels[orig_idx] = batch[i]
+            stamped = _stamp(batch_assessments.get(i))
+            if stamped is not None:
+                assessments[orig_idx] = stamped
+            if batch.get(i) not in ("promo", "unrelated", "duplicate"):
+                kept_titles.append(item.title)
+
+    # 2) Separate assessment-only call(s) for HK/A-share filings and pool RSS links (#970).
+    assess_only: list[tuple[str, int, CollectedItem]] = []
+    for i, (_, item) in enumerate(candidates):
+        if item.kind == "filing" and entry.market in ("HK", "A-Share"):
+            assess_only.append(("filing_assess", i, item))
+    for rss_idx, (_, rss_item) in enumerate(rss_assess_links):
+        assess_only.append(("rss_assess", rss_idx, rss_item))
+
+    if assess_only:
+        assess_titles = {item.title for _, _, item in assess_only}
+        assess_recent = [
+            title
+            for title in (list(reversed(kept_titles)) + stored_recent)
+            if title not in assess_titles
+        ][:100] or None
+        for start in range(0, len(assess_only), size):
+            assess_chunk = assess_only[start : start + size]
+            batch, cost, failed = classify_headlines(
+                [item for _, _, item in assess_chunk],
+                entry.ticker,
+                aliases,
+                recent_titles=assess_recent,
+                stats=result.classifier,
+            )
+            batch_assessments = getattr(batch, "assessments", {})
+            result.classifier["batches"] += 1
+            result.classifier["items"] += len(assess_chunk)
+            result.classifier["cost_usd"] += cost
+            result.classifier["failed_batches"] += int(failed is not None)
+            if failed:
+                result.errors.append(failed)
+            for i, (kind_tag, orig_idx, _) in enumerate(assess_chunk):
+                stamped = _stamp(batch_assessments.get(i))
+                if kind_tag == "filing_assess":
+                    if stamped is not None:
+                        assessments[orig_idx] = stamped
+                elif kind_tag == "rss_assess" and failed is None:
+                    rss_assess_links[orig_idx][0].assessment = (
+                        stamped
+                        if stamped is not None
+                        else {"impact": None, "assessed_at": assessed_at_iso}
+                    )
+    direct: list[tuple[str, CollectedItem, str | None, dict[str, object] | None]] = []
     for i, (name, item) in enumerate(candidates):
         label = labels.get(i)
-        if label in ("promo", "unrelated", "duplicate"):
+        if item.kind != "filing" and label in ("promo", "unrelated", "duplicate"):
             llm_reason = label + "_llm"
             result.cleaning[llm_reason] = result.cleaning.get(llm_reason, 0) + 1
             sample = result.samples.setdefault(llm_reason, [])
             if len(sample) < 3:
                 sample.append(item.title)
             continue
-        direct.append((name, item, label))
+        direct.append((name, item, label if item.kind != "filing" else None, assessments.get(i)))
     # Every classifier call finishes before the first write, and direct and related
     # headlines are written in one URL-hash order: parallel workers that share
     # headlines then take row locks in the same order and cannot deadlock (#681).
-    related = select_related(entry, aliases, related_candidates, related_previous, config, result)
-    writes: list[tuple[str, CollectedItem, str | None, Relation | None]] = [
-        *((name, item, label, None) for name, item, label in direct),
-        *(("", item, "keep", relation) for item, relation in related),
+    related = select_related(
+        entry, aliases, related_candidates, related_previous, config, result, assessed_at_iso
+    )
+    writes: list[
+        tuple[str, CollectedItem, str | None, Relation | None, dict[str, object] | None]
+    ] = [
+        *((name, item, label, None, assessment) for name, item, label, assessment in direct),
+        *(("", item, "keep", relation, assessment) for item, relation, assessment in related),
     ]
-    for name, item, label, relation in sorted(writes, key=lambda w: w[1].headline().url_hash):
+    for name, item, label, relation, assessment in sorted(
+        writes, key=lambda w: w[1].headline().url_hash
+    ):
         if relation is not None:
             nid, _ = store_headline(session, item.headline(), "instrument", "article", "keep")
-            link_related(session, nid, entry.identifier, relation.relation, relation.name)
+            link_related(
+                session,
+                nid,
+                entry.identifier,
+                relation.relation,
+                relation.name,
+                assessment=assessment,
+            )
             result.cleaning["related_kept"] = result.cleaning.get("related_kept", 0) + 1
             continue
         if item.kind == "filing":
@@ -295,7 +388,9 @@ def collect_instrument_news(
             session, item.headline(), "instrument", item.kind, label, filing_form=item.filing_form
         )
         result.stats[name]["inserted"] += int(inserted)
-        result.stats[name]["linked"] += link_instrument(session, nid, entry.identifier)
+        result.stats[name]["linked"] += link_instrument(
+            session, nid, entry.identifier, assessment=assessment
+        )
         item.news_id = nid
         item.identifier = entry.identifier
         item.label = label
@@ -318,7 +413,8 @@ def select_related(
     seen: list[str],
     config: CleaningConfig,
     result: InstrumentResult,
-) -> list[tuple[CollectedItem, Relation]]:
+    assessed_at_iso: str = "",
+) -> list[tuple[CollectedItem, Relation, dict[str, object] | None]]:
     """Classify headlines naming only a related entity and return those to store (#681).
 
     A failed or unlabelled batch keeps nothing: unlike direct headlines, these
@@ -330,7 +426,7 @@ def select_related(
     count = result.cleaning.get
     result.cleaning["related_candidates"] = count("related_candidates", 0) + len(candidates)
     size = min(100, max(1, get_settings().INTEL_CLASSIFIER_BATCH))
-    kept: list[tuple[CollectedItem, Relation]] = []
+    kept: list[tuple[CollectedItem, Relation, dict[str, object] | None]] = []
     for start in range(0, len(candidates), size):
         chunk = candidates[start : start + size]
         labels, cost, failed = classify_related(
@@ -340,6 +436,7 @@ def select_related(
             [hits for _, hits in chunk],
             stats=result.classifier,
         )
+        batch_assessments: dict[int, dict[str, object]] = getattr(labels, "assessments", {})
         result.classifier["batches"] += 1
         result.classifier["items"] += len(chunk)
         result.classifier["cost_usd"] += cost
@@ -354,12 +451,18 @@ def select_related(
                 result.cleaning["related_dropped_llm"] = count("related_dropped_llm", 0) + 1
             else:
                 named = [r for r in hits if r.name.casefold() == row["entity"].casefold()]
-                kept.append((item, (named or hits)[0]))
+                raw_assess = batch_assessments.get(i)
+                stamped = (
+                    {**raw_assess, "assessed_at": assessed_at_iso}
+                    if raw_assess is not None and assessed_at_iso
+                    else raw_assess
+                )
+                kept.append((item, (named or hits)[0], stamped))
     # Candidates arrive oldest first; a kept title that rewords an earlier kept or
     # stored related title is a duplicate.
-    accepted: list[tuple[CollectedItem, Relation]] = []
+    accepted: list[tuple[CollectedItem, Relation, dict[str, object] | None]] = []
     titles = [tokens(title) for title in seen]
-    for item, relation in kept:
+    for item, relation, assessment in kept:
         current = tokens(item.title)
         if any(
             (current | other) and len(current & other) / len(current | other) >= config.threshold
@@ -371,7 +474,7 @@ def select_related(
                 sample.append(item.title)
             continue
         titles.append(current)
-        accepted.append((item, relation))
+        accepted.append((item, relation, assessment))
     accepted.sort(key=lambda pair: pair[0].published_at, reverse=True)
     overflow = len(accepted) - config.related_per_instrument
     if overflow > 0:

@@ -198,6 +198,14 @@ export function HomeSections() {
               {t.preview.badge}
             </div>
 
+            {/* §0 Key changes */}
+            <div className="mb-6 space-y-2 border-b border-border pb-6">
+              <h3 className="font-serif text-base">{t.preview.keyChangesTitle}</h3>
+              <p className="text-sm leading-relaxed text-foreground/85">{t.preview.keyChangesItem}</p>
+              <p className="text-sm leading-relaxed text-foreground/70">{t.preview.keyChangesNamed}</p>
+              <p className="text-sm leading-relaxed text-foreground/70">{t.preview.keyChangesWatch}</p>
+            </div>
+
             {/* §1 Portfolio snapshot */}
             <h3 className="mb-3 font-serif text-base">{t.preview.snapshotTitle}</h3>
             <p className="mb-4 text-sm font-medium text-foreground/80">{t.preview.totalLine}</p>

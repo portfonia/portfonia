@@ -110,6 +110,7 @@ def _serialize_portfolio(snap: PortfolioSnapshot) -> dict[str, Any]:
             "position": hv.position if hv.position is not None else 1_000_000,
             "capture_supported": hv.capture_supported,
             "watch_tier": hv.watch_tier,
+            "watch_only": bool(hv.watch_tier is not None and hv.shares == 0),
         }
         for hv in snap.holdings
     ]
