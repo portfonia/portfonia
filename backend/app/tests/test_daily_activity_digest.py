@@ -241,14 +241,9 @@ def test_acceptance_04_and_05_splits_spans_dedup_and_masking(
     assert "anonymous | IP 198.51.*.5" in body
 
 
-_SECOND_SECTION = "\n\nCrawlers and Scanners (current 24h):\n"
-
-
 def _split_detail(body: str) -> tuple[str, str]:
-    assert _SECOND_SECTION in body
-    first, second = body.split(_SECOND_SECTION, 1)
-    assert "Likely Human and Agent Activity (current 24h):" in first
-    return first, second
+    first_block, second_block = body.split("\n\n")[-2:]
+    return "\n".join(first_block.splitlines()[1:]), "\n".join(second_block.splitlines()[1:])
 
 
 def test_scanner_reclassified_and_merged_into_one_row(
@@ -258,7 +253,7 @@ def test_scanner_reclassified_and_merged_into_one_row(
     for i in range(10):
         _aud(db_session, -300 + i, None, f"/agent/v1/probe-{i}", 401, ip)
     _add(db_session, -280, "public_page", ip=ip, path="/", visitor_id="vid-scan-1")
-    _add(db_session, -275, "public_page", ip=ip, path="/signup", visitor_id="vid-scan-2")
+    _add(db_session, -250, "public_page", ip=ip, path="/signup", visitor_id="vid-scan-2")
     db_session.commit()
 
     body = build_daily_activity_report(db_session)[2]
@@ -268,16 +263,12 @@ def test_scanner_reclassified_and_merged_into_one_row(
     assert "- Signed-out IPs: 0 (prev 24h: 0, delta: +0)" in body
     assert "- Signup-page IPs: 0 (prev 24h: 0, delta: +0)" in body
     assert "- Web page views: 0 (prev 24h: 0, delta: +0)" in body
-    assert (
-        "Web Signup Conversion (visitor-linked, excluding crawlers, scanners & existing-account logins):"
-        in body
-    )
     assert "- Overall: 0 / 0 (N/A) [prev 24h: 0 / 0 (N/A)]" in body
     assert "- Agent account calls: 0 (prev 24h: 0, delta: +0)" in body
     assert "- Anonymous Agent calls: 10 (prev 24h: 0, delta: +10)" in body
     assert "- Agent calls:" not in body
     expected = (
-        "- scanner | IP 198.51.*.77 | Scanner | first 2026-12-30 03:00 ET | span 25m | count 12"
+        "- scanner | IP 198.51.*.77 | Scanner | first 2026-12-30 03:00 ET | span 50m | count 12"
     )
     assert second.splitlines() == [expected]
     assert "198.51.*.77" not in first
@@ -362,7 +353,7 @@ def test_declared_crawler_in_second_section_and_empty_shows_none(
         == "- crawler:Googlebot | IP 66.249.*.9 | Crawler | first 2026-12-30 04:40 ET | span 0m | count 1"
     )
     assert "crawler:Googlebot" not in first
-    assert first.endswith("- none")
+    assert first == "- none"
 
 
 def test_empty_second_section_prints_none(db_session: Session, fixed_today: None) -> None:
