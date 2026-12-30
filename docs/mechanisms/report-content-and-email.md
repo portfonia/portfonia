@@ -67,8 +67,8 @@ rendered as a markdown link through `_render_html`. See
 token/confirm-page mechanism those headers point at.
 
 Issue #967 adds per-user section selection on `users.email_sections`
-(`ARRAY(Text)`, default all five keys `portfolio`, `macro`, `calendar`,
-`holdings`, `exposure`, editable via `PATCH /me/email-sections`, exposed on
+(`ARRAY(Text)`, default all six keys `key_changes`, `portfolio`, `macro`, `calendar`,
+`holdings`, `exposure` since #970, editable via `PATCH /me/email-sections`, exposed on
 `GET /me`). Shared Markdown section splitting lives in
 `app/services/report_markdown.py` (used by both `agent_pull.py` and
 `email_sender.py`). In `send_report_email`, after recipient resolution:
@@ -282,3 +282,9 @@ Ticker holding identifiers in the anomaly table and theme constituent breakdown
 lines link to Yahoo Finance quote pages. Links are spliced after translation;
 the link map comes from `report_inputs` portfolio holdings with a non-empty
 `ticker`. Fund-code-only holdings and theme headline rows remain unlinked.
+
+### §0 Key Changes and open questions continuity (issue #970, PR 1)
+
+`services/key_changes.py` adds a code-built `## §0 Key Changes` section inserted between the data window line and `## §1 Portfolio Snapshot`. Pass 2 receives `ref` (`H1`, `H2`, ...) and `impact` on holding headlines plus `OPEN QUESTIONS FROM EARLIER BRIEFINGS` (`T1`–`T5`), and appends a delimited `KEY_CHANGES` JSON sidecar directly before the macro coverage sidecar. Both sidecars are stripped before rendering in both `_finish_report` and `regenerate_report`.
+
+Items are validated against known `ref`s and material/structural impact, deduplicated by cited headline, sorted by impact, effective weight and recency, and capped at three displayed items with combined portfolio weights across held accounts (watch-only rows add nothing; unpriced rows mark the total incomplete). When no material or structural headline is present, the section states either that no material change was found (when `ok` `instrument` collection runs cover the window with gaps of at most 48 hours) or that collection was incomplete, plus applicable scope notes for ETFs/funds/unsupported instruments and A-shares. The section is scanned by the English and translated compliance backstops and translated with the snapshot part. Open questions (`open_questions_in` / `open_questions_out`) live in encrypted `report_inputs` (capped at five, 30-day TTL, dropped when no linked instrument remains held or watched). Migration `k97000000001` adds `key_changes` as the first default email section and prepends it for existing users with non-empty selections.

@@ -128,8 +128,8 @@ Ops limits retain their existing behavior. The existing counter backend's
 Redis and memory implementations also support expiring marker writes and
 prefix existence checks.
 
-`API_QUIET_BEAT_ENTRIES` explicitly declares all 50 Beat entries as booleans.
-The two intel slots, weekday/weekly report batches and Jade history fill are
+`API_QUIET_BEAT_ENTRIES` explicitly declares all 53 Beat entries as booleans.
+The four intel slots (`pre_open`, `midday`, `post_close`, `evening`), weekday/weekly report batches and Jade history fill are
 true. Its
 test rejects undeclared entries and non-booleans. Schedule edits require the
 owner-confirmed declaration in the issue Design; no runtime default is used.
@@ -196,9 +196,9 @@ notice. They do not change report generation, collection or web report pages.
 `GET /agent/v1/reports?start=YYYY-MM-DD&end=YYYY-MM-DD` requires both inclusive
 ET dates, `start <= end`, and `end <= today_et()`; invalid dates/ranges return
 422. There is no maximum range length. Optional `sections` (comma-separated
-keys `portfolio`, `macro`, `calendar`, `holdings`, `exposure`; blank or unknown
+keys `key_changes`, `portfolio`, `macro`, `calendar`, `holdings`, `exposure`; blank or unknown
 keys return 422 with accepted keys in `detail`; duplicates deduplicated; output
-always in briefing order) filters the briefing by `§1`/`§2`/`§2.5`/`§3`/`§4`
+always in briefing order) filters the briefing by `§0`/`§1`/`§2`/`§2.5`/`§3`/`§4`
 headings. Optional `format` (`markdown` default, or `json`) switches between
 `AgentReportsOut` and `AgentReportsJsonOut`. Without `sections` and with
 `format=markdown`, the stored `report_md` is returned untouched. With
@@ -207,7 +207,7 @@ and footer/disclaimer. In JSON mode, each item replaces `report_md` with
 `preamble`, `sections` (`{key, title, markdown, data}`), and `disclaimer`;
 `data` is explicitly projected from named `report_inputs` fields for
 `portfolio`, `calendar` (via `_reader_events` and `_forward_exposure`), and
-`exposure`, and `null` for `macro` and `holdings` (or when `report_inputs` is
+`exposure`, and `null` for `key_changes`, `macro` and `holdings` (or when `report_inputs` is
 null). No other `report_inputs` fields or email HTML are exposed. Read only
 the caller's `success` and `skipped` reports, ordered by
 `report_date desc, created_at desc`, limited to five. Response metadata

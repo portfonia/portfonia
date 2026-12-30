@@ -210,6 +210,7 @@ Optional parameters:
 
 | Key | Marker | Holds | `data` in JSON |
 | --- | --- | --- | --- |
+| `key_changes` | §0 | Key changes affecting held or watched stocks and open questions | `null` |
 | `portfolio` | §1 | Portfolio snapshot and position table | Yes |
 | `macro` | §2 | Macro events analysis | `null` |
 | `calendar` | §2.5 | Scheduled US macro releases and held-company earnings | Yes |
@@ -218,6 +219,7 @@ Optional parameters:
 
 Choosing guide:
 
+- Top holding developments and open questions: `sections=key_changes`
 - Macro question: `sections=macro`
 - News about the user's instruments: `sections=holdings`
 - Daily digest: `sections=macro,holdings`
@@ -227,9 +229,10 @@ Choosing guide:
 - Whole briefing: omit `sections`
 
 A section missing from the response is not present in that briefing (for
-example `calendar` when no event is scheduled). `macro` and `holdings` are
-analysis text with `data: null`. Text follows the language of the briefing
-while field names are English.
+example `calendar` when no event is scheduled, or `key_changes` on older
+briefings). `key_changes`, `macro` and `holdings` are analysis text with
+`data: null`. Text follows the language of the briefing while field names are
+English.
 
 Returns the caller's available reports (`success` or `skipped`) ordered by
 `report_date` descending, then creation time descending. At most the five
@@ -389,7 +392,7 @@ Suggested pull times are in [llms.txt](https://portfonia.com/llms.txt).
 Current holdings with a ticker are normalized to intelligence identifiers,
 de-duplicated and read in holding position order. Collection of holding
 headlines covers rows with `asset_type` `stock`, not ETFs or funds, and runs at
-07:30 and 16:15 ET every day. Headlines already collected for the same ticker
+07:30, 13:00, 16:15 and 21:00 ET every day. Headlines already collected for the same ticker
 are returned at once. Funds without a ticker are omitted. Holding headlines match the ET publication
 date in date mode, or the time their direct instrument link was created in since
 mode; both are ordered newest publication first, without a previously-surfaced
