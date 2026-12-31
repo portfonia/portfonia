@@ -271,17 +271,19 @@ _WATCH_NEXT_STEP_BASIC = (
 )
 
 
+_SUBSCRIPTION_PULL_SENTENCE_NO_EMAIL = "Pull the briefings yourself and answer in the conversation."
+
 _SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL = (
     "If you cannot run scheduled tasks, pull the latest briefing whenever the user asks."
 )
 
 
-def _subscription_next_steps(user: User) -> list[str]:
+def _subscription_next_steps(user: User, recipient: str) -> list[str]:
     schedule = _SUBSCRIPTION_SCHEDULES[user.report_cadence]
     expires_on = user.subscription_expires_on.isoformat() if user.subscription_expires_on else ""
-    no_briefing_email = not user.email_sections or user.email_recipient == "none"
+    no_briefing_email = not user.email_sections or recipient == "none"
     pull_sentence = (
-        "Pull the briefings yourself and answer in the conversation."
+        _SUBSCRIPTION_PULL_SENTENCE_NO_EMAIL
         if no_briefing_email
         else "Briefings are also emailed, but do not rely on the email: pull them yourself and answer in the conversation."
     )
@@ -323,9 +325,10 @@ def set_subscription(
     )
     session.commit()
     subscription.maybe_send_low_balance_reminder(session, principal.user_id)
+    account_data = _account(session, user)
     return AgentSubscriptionOut(
-        **_account(session, user).model_dump(),
-        next_steps=_subscription_next_steps(user),
+        **account_data.model_dump(),
+        next_steps=_subscription_next_steps(user, account_data.email_delivery.recipient),
     )
 
 
@@ -1059,24 +1062,16 @@ def agent_update_settings(
     session: Session = Depends(get_session),
 ) -> AgentSettingsOut:
     """Requires a holdings_write personal API token, with no subscription requirement for the route itself; turning on News Flash and changing the briefing schedule require an active Jade subscription. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
-    if (body.news_flash_enabled is True or body.cadence is not None) and not is_jade(
-        principal.user
-    ):
+    user = session.get(User, principal.user_id, with_for_update=True, populate_existing=True)
+    assert user is not None
+    if (body.news_flash_enabled is True or body.cadence is not None) and not is_jade(user):
         raise agent_holdings.error(
             403,
             "subscription_required",
             _JADE_SETTINGS_ERROR_MESSAGE,
         )
     if body.cadence is not None:
-        try:
-            user = subscription.set_jade_cadence(session, principal.user_id, body.cadence)
-        except subscription.SubscriptionError:
-            session.rollback()
-            raise agent_holdings.error(
-                403,
-                "subscription_required",
-                _JADE_SETTINGS_ERROR_MESSAGE,
-            ) from None
+        user = subscription.set_jade_cadence(session, principal.user_id, body.cadence)
         user_activity.record(
             session,
             principal.user_id,
@@ -1084,10 +1079,6 @@ def agent_update_settings(
             {"action": "cadence", "plan": body.cadence, "source": "agent"},
             request,
         )
-    else:
-        loaded = session.get(User, principal.user_id, with_for_update=True, populate_existing=True)
-        assert loaded is not None
-        user = loaded
     if body.report_language is not None:
         user.locale = body.report_language
         user_activity.record(

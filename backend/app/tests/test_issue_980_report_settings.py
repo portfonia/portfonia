@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -10,9 +10,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.timezones import today_et
+from app.core.timezones import ET, today_et
 from app.models.user import User
-from app.routers.agent import _SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL
+from app.routers.agent import (
+    _SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL,
+    _SUBSCRIPTION_PULL_SENTENCE_NO_EMAIL,
+)
 from app.services.api_tokens import new_token
 from app.services.report_markdown import SECTION_ORDER
 from app.tests.conftest import TEST_USER_ID, seed_user
@@ -265,6 +268,7 @@ def test_09_subscription_next_steps_omit_email_when_sections_empty(
     app_client: TestClient, db_session: Session
 ) -> None:
     user = _seed(db_session, email_sections=[])
+    user.email_verified_at = datetime.now(tz=ET)
     user.credit_gift_balance = Decimal("60.00")
     db_session.commit()
     headers = _make_token(db_session, user, permission="holdings_write")
@@ -272,4 +276,5 @@ def test_09_subscription_next_steps_omit_email_when_sections_empty(
     assert resp.status_code == 200, resp.text
     next_steps = resp.json()["next_steps"]
     assert len(next_steps) == 3
+    assert _SUBSCRIPTION_PULL_SENTENCE_NO_EMAIL in next_steps[1]
     assert next_steps[2] == _SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL
