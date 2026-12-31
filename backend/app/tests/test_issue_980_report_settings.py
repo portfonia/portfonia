@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.timezones import today_et
 from app.models.user import User
+from app.routers.agent import _SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL
 from app.services.api_tokens import new_token
 from app.services.report_markdown import SECTION_ORDER
 from app.tests.conftest import TEST_USER_ID, seed_user
@@ -257,3 +259,17 @@ def test_08_invalid_bodies_return_422(
     headers = _make_token(db_session, user, permission="holdings_write")
     resp = app_client.patch("/agent/v1/settings", json=payload, headers=headers)
     assert resp.status_code == 422, resp.text
+
+
+def test_09_subscription_next_steps_omit_email_when_sections_empty(
+    app_client: TestClient, db_session: Session
+) -> None:
+    user = _seed(db_session, email_sections=[])
+    user.credit_gift_balance = Decimal("60.00")
+    db_session.commit()
+    headers = _make_token(db_session, user, permission="holdings_write")
+    resp = app_client.post("/agent/v1/subscription", json={"type": "weekly"}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    next_steps = resp.json()["next_steps"]
+    assert len(next_steps) == 3
+    assert next_steps[2] == _SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL

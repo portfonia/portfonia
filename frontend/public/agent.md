@@ -176,7 +176,7 @@ lock as web Profile. Success is 200 with the updated account fields above
 plus `next_steps`, a three-item list instructing the agent to report the active
 plan, monthly fee, remaining balance, renewal date and cancellation URL, to set
 up a scheduled task matching the plan's cadence without asking first unless one
-already runs, and to mention email delivery if scheduled tasks are unavailable. Top-up is on
+already runs, and to mention email delivery if scheduled tasks are unavailable and briefing emails are on. Top-up is on
 `top_up_url`, not an Agent endpoint. Subscribe only on the user's instruction.
 A request to subscribe that names no plan is such an instruction; choose the
 plan as described in [llms.txt](https://portfonia.com/llms.txt).

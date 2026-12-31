@@ -20,7 +20,7 @@
 | Current holdings, validation and change history | Yes | Yes | Yes | Yes |
 | Current-holdings writes | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | Signed-in web devices (list / sign out) | Any token / Holdings-write token | Any token / Holdings-write token | Any token / Holdings-write token | Any token / Holdings-write token |
-| Change report settings (News Flash and briefing schedule need Jade) | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
+| Change report settings (turning on News Flash and changing the briefing schedule need Jade) | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | File import (web) | No | Yes | Yes | Yes |
 | Technical position and series | No | No | Yes | Yes |
 | Five Jade risk tools | No | No | No | Yes |
@@ -65,7 +65,7 @@ Example request: "Subscribe me to a plan and follow the news on these stocks." C
 
    Briefings: call `GET /agent/v1/reports?start=<start>&end=<today>&sections=macro,holdings&format=json`. `<start>` is the `report_date` of the last briefing you reported; on the first run it is seven days ago, and you use only the newest item. Report every item whose `id` you have not reported yet, so that weekends and holidays leave no gap. If `truncated` is true after a long pause, call again with `end` set to the oldest returned `report_date`, and repeat until a call returns no new `id`. Then store the newest `report_date` and the `id` of every briefing you reported for that date; if there was no briefing, keep the stored values. Headlines: send `since`, which is the stored `next_since`, or 00:00 ET yesterday on the first run. If the stored value is before 00:00 ET six days ago, which happens with a weekly task, send that time instead. Repeat with `since` set to the returned `next_since` while `has_more` is true, then store the last `next_since`. A weekly task therefore sees headline titles from about the last six days.
 
-   Write the four parts, these requests and where the stored values are kept into the task's own instructions, because a later run may not remember this page. The briefing is the main source: on Daily, headlines are titles only, and the text about the user's holdings is in the briefing. New material arrives after the collections at 07:30, 13:00, 16:15 and 21:00 ET and after each briefing, so one run a day is enough. Add the second time only if the user asks for it; pulling more often mostly returns nothing new. If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address, and pull the latest one whenever they ask.
+   Write the four parts, these requests and where the stored values are kept into the task's own instructions, because a later run may not remember this page. The briefing is the main source: on Daily, headlines are titles only, and the text about the user's holdings is in the briefing. New material arrives after the collections at 07:30, 13:00, 16:15 and 21:00 ET and after each briefing, so one run a day is enough. Add the second time only if the user asks for it; pulling more often mostly returns nothing new. If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address, unless `email_delivery.paused` is true or `report_settings.email_sections` is empty, and pull the latest one whenever they ask.
 5. **Report back.** Tell the user the plan, its monthly fee, that it renews from their credits, the instruments you added, and when the daily summary arrives.
 
 ## Account, subscription and calendar
@@ -94,9 +94,9 @@ These three endpoints send no data or modification notice. Consult agent.md for 
 - `GET /agent/v1/account` includes `report_settings` (`report_language`, `report_currency`, `email_sections`, `news_flash_enabled`, `next_steps`). The briefing schedule is in `subscription.cadence`.
 - `PATCH /agent/v1/settings` (holdings-write token, no subscription required; turning on News Flash and changing `cadence` require an active Jade subscription): changes `report_language`, `report_currency`, `email_sections`, `news_flash_enabled`, or `cadence`. Change a setting only when the user asks, and follow any `next_steps` in the response.
 
-## What only the user can do
+## What to leave to the user
 
-Send the user to the page below and do not attempt these actions through the API:
+Do not do these for the user, even where a request could have the same effect. Send the user to the page:
 
 - cancel or resume a subscription, change the password or delete the account: `https://portfonia.com/profile`
 - create or revoke tokens: `https://portfonia.com/agent`

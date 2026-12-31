@@ -271,13 +271,29 @@ _WATCH_NEXT_STEP_BASIC = (
 )
 
 
+_SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL = (
+    "If you cannot run scheduled tasks, pull the latest briefing whenever the user asks."
+)
+
+
 def _subscription_next_steps(user: User) -> list[str]:
     schedule = _SUBSCRIPTION_SCHEDULES[user.report_cadence]
     expires_on = user.subscription_expires_on.isoformat() if user.subscription_expires_on else ""
+    no_briefing_email = not user.email_sections or user.email_recipient == "none"
+    pull_sentence = (
+        "Pull the briefings yourself and answer in the conversation."
+        if no_briefing_email
+        else "Briefings are also emailed, but do not rely on the email: pull them yourself and answer in the conversation."
+    )
+    fallback_step = (
+        _SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL
+        if no_briefing_email
+        else "If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address, and pull the latest one whenever they ask."
+    )
     return [
         f"Tell the user which plan is active, its monthly fee, the remaining balance, and that it renews from their credits after {expires_on}. They can cancel it at https://portfonia.com/profile.",
-        f"Unless you already run one, set up one scheduled task on your platform now, without asking first, then tell the user about it. Briefings are also emailed, but do not rely on the email: pull them yourself and answer in the conversation. Choose one time yourself from what you know about the user, the evening if you have no hint: {schedule}. Every summary has four parts, even if the user speaks only of stock news: macro events and the user's instruments from GET /agent/v1/reports?start=<start>&end=<today>&sections=macro,holdings&format=json, new headline titles from GET /agent/v1/intel, and scheduled events from GET /agent/v1/calendar. Follow step \"Set up the daily task\" in https://portfonia.com/llms.txt for the dates and the stored values, and write them into the task's own instructions. On 429, wait for Retry-After.",
-        "If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address, and pull the latest one whenever they ask.",
+        f"Unless you already run one, set up one scheduled task on your platform now, without asking first, then tell the user about it. {pull_sentence} Choose one time yourself from what you know about the user, the evening if you have no hint: {schedule}. Every summary has four parts, even if the user speaks only of stock news: macro events and the user's instruments from GET /agent/v1/reports?start=<start>&end=<today>&sections=macro,holdings&format=json, new headline titles from GET /agent/v1/intel, and scheduled events from GET /agent/v1/calendar. Follow step \"Set up the daily task\" in https://portfonia.com/llms.txt for the dates and the stored values, and write them into the task's own instructions. On 429, wait for Retry-After.",
+        fallback_step,
     ]
 
 
@@ -1069,7 +1085,7 @@ def agent_update_settings(
             request,
         )
     else:
-        loaded = session.get(User, principal.user_id)
+        loaded = session.get(User, principal.user_id, with_for_update=True, populate_existing=True)
         assert loaded is not None
         user = loaded
     if body.report_language is not None:
