@@ -1440,7 +1440,7 @@
           "heading": "6. Acceptable Use",
           "body": [
             "You agree not to misuse the Service — including attempting to access another user's data, interfering with the Service's operation, or using the Service to build a competing product from its outputs.",
-            "API tokens let software you choose read your data. A token you create on the AI Agent page is read-only unless you choose holdings write. An agent that creates an account for you receives a holdings-write token. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance, change which verified address receives emails, and add or remove the backup email. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service.",
+            "API tokens let software you choose read your data. A token you create on the AI Agent page is read-only unless you choose holdings write. An agent that creates an account for you receives a holdings-write token. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance, change which verified address receives emails, add or remove the backup email, and change report settings such as language, currency, email sections and the briefing schedule. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service.",
             "You may not create accounts repeatedly, yourself or through an agent, to obtain complimentary credits or other benefits."
           ]
         },
@@ -1732,7 +1732,7 @@
     "settingsTitle": "Token settings",
     "tokenRule": "You can have up to 5 active tokens. Tokens unused for 60 days expire automatically.",
     "permissionLabel": "Permission",
-    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require no subscription; changes require holdings write. A holdings-write token also allows subscribing or changing plan using the account’s credit balance. It can also sign out web devices without affecting your AI agent tokens. It can also change which verified address receives emails, and add or remove the backup email.",
+    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require no subscription; changes require holdings write. A holdings-write token also allows subscribing or changing plan using the account’s credit balance. It can also sign out web devices without affecting your AI agent tokens. It can also change which verified address receives emails, and add or remove the backup email. It can also change report settings: language, currency, email sections, News Flash and the Jade briefing schedule.",
     "permissions": {
       "read_only": "Read-only",
       "holdings_write": "Holdings write"
@@ -1829,7 +1829,7 @@
       "accountHeading": "Read account and plans",
       "accountPath": "GET /agent/v1/account",
       "accountAccess": "Available with or without an active subscription; read-only and holdings-write tokens",
-      "accountAction": "Read your current subscription, credit balance, plan fees and capabilities, and web top-up URL.",
+      "accountAction": "Read your current subscription, credit balance, plan fees and capabilities, report settings, and web top-up URL.",
       "accountNote": "Normal read limits apply. No data notice is sent.",
       "subscriptionHeading": "Subscribe or change plan",
       "subscriptionPath": "POST /agent/v1/subscription",
@@ -1895,7 +1895,12 @@
       "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
       "backupEmailRemoveAccess": "Holdings-write token; no subscription required.",
       "backupEmailRemoveAction": "Removes the backup email and switches back to the account email if the backup was receiving emails.",
-      "backupEmailRemoveNote": "Requires confirm=true only when the backup is verified and the account email is not. Remove only when the user asks."
+      "backupEmailRemoveNote": "Requires confirm=true only when the backup is verified and the account email is not. Remove only when the user asks.",
+      "settingsUpdateHeading": "Change report settings",
+      "settingsUpdatePath": "PATCH https://api.portfonia.com/agent/v1/settings",
+      "settingsUpdateAccess": "Holdings-write token; no subscription required. Turning on News Flash and changing the briefing schedule require an active Jade subscription.",
+      "settingsUpdateAction": "Changes the report language, report currency, sections in the briefing email, News Flash emails or the Jade briefing schedule.",
+      "settingsUpdateNote": "Change a setting only when the user asks. GET /agent/v1/account returns the current settings. No notice is sent."
     },
     "guideLink": "See what your agent can do and how."
   },

@@ -1440,7 +1440,7 @@
           "heading": "6. 可接受使用",
           "body": [
             "您同意不濫用本服務——包括但不限於嘗試存取其他使用者的資料、干擾本服務的正常運作，或利用本服務的輸出內容建構競爭性產品。",
-            "API token 讓您選擇的軟體讀取您的資料。您在 AI 智能體頁面建立的 token 預設為唯讀，除非您選擇持倉寫入。為您建立帳戶的智能體會取得持倉寫入 token。無論是否有有效訂閱，持倉寫入 token 皆可修改目前持倉，也可使用帳戶的 credits 餘額訂閱或變更方案，並可變更接收郵件的已驗證信箱，以及新增或移除備用信箱。撤銷 token 可阻止後續存取，不會還原已儲存的修改。請對 token 保密；您應對取得您 token 的智能體負責。Portfonia 會實施 AI 智能體頁面所述的存取頻率限制，並可能撤銷 token，以保護您的帳戶或本服務。",
+            "API token 讓您選擇的軟體讀取您的資料。您在 AI 智能體頁面建立的 token 預設為唯讀，除非您選擇持倉寫入。為您建立帳戶的智能體會取得持倉寫入 token。無論是否有有效訂閱，持倉寫入 token 皆可修改目前持倉，也可使用帳戶的 credits 餘額訂閱或變更方案，並可變更接收郵件的已驗證信箱、新增或移除備用信箱，以及變更語言、貨幣、郵件區塊和報告週期等報告設定。撤銷 token 可阻止後續存取，不會還原已儲存的修改。請對 token 保密；您應對取得您 token 的智能體負責。Portfonia 會實施 AI 智能體頁面所述的存取頻率限制，並可能撤銷 token，以保護您的帳戶或本服務。",
             "您不得自行或透過智能體反覆建立帳戶，以取得贈送的 credits 或其他利益。"
           ]
         },
@@ -1732,7 +1732,7 @@
     "settingsTitle": "Token 設定",
     "tokenRule": "最多可有 5 把有效 token。連續 60 天未使用的 token 會自動失效。",
     "permissionLabel": "權限",
-    "permissionNote": "權限在建立時確定，不能修改。更換權限須新建 token 並撤銷舊的。讀取目前持倉、驗證和讀取變更記錄無需訂閱；修改須持倉寫入權限。持倉寫入 token 亦可使用帳戶的 credits 餘額訂閱或變更方案。同時亦可登出網頁端登入裝置，不會影響您的 AI Agent token。並可變更接收郵件的已驗證信箱，以及新增或移除備用信箱。",
+    "permissionNote": "權限在建立時確定，不能修改。更換權限須新建 token 並撤銷舊的。讀取目前持倉、驗證和讀取變更記錄無需訂閱；修改須持倉寫入權限。持倉寫入 token 亦可使用帳戶的 credits 餘額訂閱或變更方案。同時亦可登出網頁端登入裝置，不會影響您的 AI Agent token。並可變更接收郵件的已驗證信箱，以及新增或移除備用信箱。亦可變更報告設定：語言、貨幣、郵件區塊、新聞快訊，以及潤玉方案的報告週期。",
     "permissions": {
       "read_only": "唯讀",
       "holdings_write": "持倉寫入"
@@ -1829,7 +1829,7 @@
       "accountHeading": "讀取帳戶與方案",
       "accountPath": "GET /agent/v1/account",
       "accountAccess": "無論是否有有效訂閱均可使用；唯讀和持倉寫入 token 均可",
-      "accountAction": "讀取目前訂閱、點數餘額、方案費用與功能，以及網頁儲值連結。",
+      "accountAction": "讀取目前訂閱、點數餘額、方案費用與功能、報告設定，以及網頁儲值連結。",
       "accountNote": "適用一般讀取額度，不寄送資料通知。",
       "subscriptionHeading": "訂閱或變更方案",
       "subscriptionPath": "POST /agent/v1/subscription",
@@ -1895,7 +1895,12 @@
       "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
       "backupEmailRemoveAccess": "需要持倉寫入權限的 token；無需訂閱。",
       "backupEmailRemoveAction": "移除備用信箱；若目前由備用信箱收信，則切換回帳戶電子郵件。",
-      "backupEmailRemoveNote": "僅當備用信箱已驗證且帳戶電子郵件尚未驗證時須傳入 confirm=true。僅在使用者要求時移除。"
+      "backupEmailRemoveNote": "僅當備用信箱已驗證且帳戶電子郵件尚未驗證時須傳入 confirm=true。僅在使用者要求時移除。",
+      "settingsUpdateHeading": "變更報告設定",
+      "settingsUpdatePath": "PATCH https://api.portfonia.com/agent/v1/settings",
+      "settingsUpdateAccess": "需要持倉寫入權限的 token；無需訂閱。開啟新聞快訊和變更報告週期需要有效的潤玉訂閱。",
+      "settingsUpdateAction": "變更報告語言、報告貨幣、簡報郵件包含的區塊、新聞快訊郵件或潤玉方案的報告週期。",
+      "settingsUpdateNote": "僅在使用者要求時變更。目前設定可從 GET /agent/v1/account 讀取。變更後不傳送通知。"
     },
     "guideLink": "了解您的智能體能做什麼以及如何操作。"
   },

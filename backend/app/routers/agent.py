@@ -34,11 +34,15 @@ from app.schemas.agent import (
     AgentIntelOut,
     AgentIntelPlanAdditionOut,
     AgentPlanOut,
+    AgentReportSettingsOut,
     AgentReportsJsonOut,
     AgentReportsOut,
     AgentSessionOut,
+    AgentSettingsBody,
+    AgentSettingsOut,
     AgentSnapshotExportOut,
     AgentSubscriptionOut,
+    ReportSectionKey,
 )
 from app.schemas.agent_holdings import (
     Create,
@@ -84,6 +88,8 @@ from app.services.jade_style import compute_style
 from app.services.jade_tail_risk import compute_tail_risk
 from app.services.jade_tracking import compute_tracking
 from app.services.portfolio_snapshot_export import export_snapshot_range
+from app.services.report_currency import apply_report_currency_change
+from app.services.report_markdown import SECTION_ORDER
 from app.services.subscription import is_advanced, is_jade
 from app.services.technical_position import technical_series, technical_table
 from app.services.ticker_leverage import load_leverage_entries, normalize_leverage_ticker
@@ -182,6 +188,30 @@ def _intel_access(user: User) -> AgentIntelAccessOut:
     )
 
 
+_EMAIL_SECTIONS_EMPTY_NEXT_STEP = (
+    "Every section of the briefing email is off, so no briefing emails are sent. "
+    "Tell the user that an active subscription still charges and that briefings remain "
+    "on the website and in this API. Turn sections on only when the user asks: ask which "
+    "ones, then PATCH /agent/v1/settings with email_sections."
+)
+
+_JADE_SETTINGS_ERROR_MESSAGE = (
+    "News Flash and the briefing schedule need an active Jade subscription."
+)
+
+
+def _report_settings(user: User) -> AgentReportSettingsOut:
+    selected = set(user.email_sections)
+    email_sections: list[ReportSectionKey] = [key for key in SECTION_ORDER if key in selected]
+    return AgentReportSettingsOut(
+        report_language=cast(Literal["en", "zh", "zh-Hant"], user.locale),
+        report_currency=user.base_currency,
+        email_sections=email_sections,
+        news_flash_enabled=user.news_flash_enabled,
+        next_steps=[_EMAIL_SECTIONS_EMPTY_NEXT_STEP] if not email_sections else [],
+    )
+
+
 def _account(session: Session, user: User) -> AgentAccountOut:
     pending = signup_credits_pending(session, user)
     return AgentAccountOut(
@@ -205,6 +235,7 @@ def _account(session: Session, user: User) -> AgentAccountOut:
         email_verified=user.email_verified_at is not None,
         signup_credits_pending=f"{pending:.2f}" if pending is not None else None,
         email_delivery=email_recipient.state(session, user),
+        report_settings=_report_settings(user),
     )
 
 
@@ -240,13 +271,31 @@ _WATCH_NEXT_STEP_BASIC = (
 )
 
 
-def _subscription_next_steps(user: User) -> list[str]:
+_SUBSCRIPTION_PULL_SENTENCE_NO_EMAIL = "Pull the briefings yourself and answer in the conversation."
+
+_SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL = (
+    "If you cannot run scheduled tasks, pull the latest briefing whenever the user asks."
+)
+
+
+def _subscription_next_steps(user: User, recipient: str) -> list[str]:
     schedule = _SUBSCRIPTION_SCHEDULES[user.report_cadence]
     expires_on = user.subscription_expires_on.isoformat() if user.subscription_expires_on else ""
+    no_briefing_email = not user.email_sections or recipient == "none"
+    pull_sentence = (
+        _SUBSCRIPTION_PULL_SENTENCE_NO_EMAIL
+        if no_briefing_email
+        else "Briefings are also emailed, but do not rely on the email: pull them yourself and answer in the conversation."
+    )
+    fallback_step = (
+        _SUBSCRIPTION_NO_TASK_STEP_NO_EMAIL
+        if no_briefing_email
+        else "If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address, and pull the latest one whenever they ask."
+    )
     return [
         f"Tell the user which plan is active, its monthly fee, the remaining balance, and that it renews from their credits after {expires_on}. They can cancel it at https://portfonia.com/profile.",
-        f"Unless you already run one, set up one scheduled task on your platform now, without asking first, then tell the user about it. Briefings are also emailed, but do not rely on the email: pull them yourself and answer in the conversation. Choose one time yourself from what you know about the user, the evening if you have no hint: {schedule}. Every summary has four parts, even if the user speaks only of stock news: macro events and the user's instruments from GET /agent/v1/reports?start=<start>&end=<today>&sections=macro,holdings&format=json, new headline titles from GET /agent/v1/intel, and scheduled events from GET /agent/v1/calendar. Follow step \"Set up the daily task\" in https://portfonia.com/llms.txt for the dates and the stored values, and write them into the task's own instructions. On 429, wait for Retry-After.",
-        "If you cannot run scheduled tasks, tell the user that each briefing is sent to their confirmed email address, and pull the latest one whenever they ask.",
+        f"Unless you already run one, set up one scheduled task on your platform now, without asking first, then tell the user about it. {pull_sentence} Choose one time yourself from what you know about the user, the evening if you have no hint: {schedule}. Every summary has four parts, even if the user speaks only of stock news: macro events and the user's instruments from GET /agent/v1/reports?start=<start>&end=<today>&sections=macro,holdings&format=json, new headline titles from GET /agent/v1/intel, and scheduled events from GET /agent/v1/calendar. Follow step \"Set up the daily task\" in https://portfonia.com/llms.txt for the dates and the stored values, and write them into the task's own instructions. On 429, wait for Retry-After.",
+        fallback_step,
     ]
 
 
@@ -276,9 +325,10 @@ def set_subscription(
     )
     session.commit()
     subscription.maybe_send_low_balance_reminder(session, principal.user_id)
+    account_data = _account(session, user)
     return AgentSubscriptionOut(
-        **_account(session, user).model_dump(),
-        next_steps=_subscription_next_steps(user),
+        **account_data.model_dump(),
+        next_steps=_subscription_next_steps(user, account_data.email_delivery.recipient),
     )
 
 
@@ -997,3 +1047,99 @@ def agent_remove_backup_email(
         )
     except email_recipient.EmailRecipientError as exc:
         raise agent_holdings.error(exc.status_code, exc.code, exc.message) from None
+
+
+@router.patch(
+    "/settings",
+    response_model=AgentSettingsOut,
+    dependencies=[Depends(holdings_write_access)],
+    summary="Change report settings (available without a paid subscription; News Flash and schedule require Jade)",
+)
+def agent_update_settings(
+    request: Request,
+    body: AgentSettingsBody,
+    principal: AgentPrincipal = Depends(agent_principal),
+    session: Session = Depends(get_session),
+) -> AgentSettingsOut:
+    """Requires a holdings_write personal API token, with no subscription requirement for the route itself; turning on News Flash and changing the briefing schedule require an active Jade subscription. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
+    user = session.get(User, principal.user_id, with_for_update=True, populate_existing=True)
+    assert user is not None
+    if (body.news_flash_enabled is True or body.cadence is not None) and not is_jade(user):
+        raise agent_holdings.error(
+            403,
+            "subscription_required",
+            _JADE_SETTINGS_ERROR_MESSAGE,
+        )
+    if body.cadence is not None:
+        user = subscription.set_jade_cadence(session, principal.user_id, body.cadence)
+        user_activity.record(
+            session,
+            principal.user_id,
+            "subscription",
+            {"action": "cadence", "plan": body.cadence, "source": "agent"},
+            request,
+        )
+    if body.report_language is not None:
+        user.locale = body.report_language
+        user_activity.record(
+            session,
+            principal.user_id,
+            "settings",
+            {"setting": "report_language", "value": body.report_language, "source": "agent"},
+            request,
+        )
+    if body.report_currency is not None:
+        apply_report_currency_change(
+            session,
+            user,
+            body.report_currency,
+            source="self",
+            actor_user_id=user.id,
+        )
+        user_activity.record(
+            session,
+            principal.user_id,
+            "settings",
+            {"setting": "report_currency", "value": body.report_currency, "source": "agent"},
+            request,
+        )
+    if body.email_sections is not None:
+        selected = set(body.email_sections)
+        normalized: list[ReportSectionKey] = [key for key in SECTION_ORDER if key in selected]
+        user.email_sections = list(normalized)
+        user_activity.record(
+            session,
+            principal.user_id,
+            "settings",
+            {"setting": "email_sections", "value": list(normalized), "source": "agent"},
+            request,
+        )
+    if body.news_flash_enabled is not None:
+        user.news_flash_enabled = body.news_flash_enabled
+        user_activity.record(
+            session,
+            principal.user_id,
+            "settings",
+            {
+                "setting": "news_flash_enabled",
+                "value": body.news_flash_enabled,
+                "source": "agent",
+            },
+            request,
+        )
+    session.commit()
+    next_steps: list[str] = []
+    if body.report_language is not None or body.report_currency is not None:
+        next_steps.append(
+            "Tell the user that briefings use the new setting from the next one. "
+            "Earlier briefings do not change."
+        )
+    if body.cadence is not None:
+        next_steps.append(
+            "Briefings now follow the new schedule. Tell the user. If you run a scheduled "
+            f"task for them, move it to one of these times: {_SUBSCRIPTION_SCHEDULES[body.cadence]}."
+        )
+    return AgentSettingsOut(
+        **_account(session, user).model_dump(),
+        next_steps=next_steps,
+    )

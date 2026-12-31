@@ -5,8 +5,9 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
+from app.schemas.holdings import VALID_CURRENCIES
 from app.schemas.me import EmailDeliveryOut, SubscriptionOut
 from app.schemas.portfolio import SnapshotExportOut
 
@@ -249,6 +250,14 @@ class AgentPlanOut(BaseModel):
     agent: list[str]
 
 
+class AgentReportSettingsOut(BaseModel):
+    report_language: Literal["en", "zh", "zh-Hant"]
+    report_currency: str
+    email_sections: list[ReportSectionKey]
+    news_flash_enabled: bool
+    next_steps: list[str]
+
+
 class AgentAccountOut(BaseModel):
     subscription: SubscriptionOut
     balance: AgentBalanceOut
@@ -258,6 +267,39 @@ class AgentAccountOut(BaseModel):
     email_verified: bool
     signup_credits_pending: str | None
     email_delivery: EmailDeliveryOut
+    report_settings: AgentReportSettingsOut
+
+
+class AgentSettingsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    report_language: Literal["en", "zh", "zh-Hant"] | None = None
+    report_currency: str | None = None
+    email_sections: list[ReportSectionKey] | None = None
+    news_flash_enabled: bool | None = None
+    cadence: Literal["weekly", "mwf", "daily"] | None = None
+
+    @field_validator("report_currency")
+    @classmethod
+    def _validate_report_currency(cls, v: str | None) -> str | None:
+        if v is not None and v not in VALID_CURRENCIES:
+            raise ValueError(f"unrecognized currency {v!r} — not in VALID_CURRENCIES")
+        return v
+
+    @model_validator(mode="after")
+    def _at_least_one_field(self) -> "AgentSettingsBody":
+        if (
+            self.report_language is None
+            and self.report_currency is None
+            and self.email_sections is None
+            and self.news_flash_enabled is None
+            and self.cadence is None
+        ):
+            raise ValueError("at least one setting must be provided")
+        return self
+
+
+class AgentSettingsOut(AgentAccountOut):
+    next_steps: list[str]
 
 
 class AgentSubscriptionOut(AgentAccountOut):

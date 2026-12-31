@@ -37,7 +37,7 @@ export function AgentBody() {
       <CardHeader><CardTitle role="heading" aria-level={2}>{t("docs.endpointsTitle")}</CardTitle></CardHeader>
       <CardContent className="flex flex-col gap-6">
         <p>{t("docs.endpointsLead")}</p>
-        {(["token", "account", "subscription", "calendar", "reports", "snapshots", "intel", "technical", "technicalSeries", "jade", "holdingsRead", "changes", "holdingsValidate", "holdingsAdd", "holdingsReplace", "holdingsPatch", "holdingsDelete", "holdingsReplaceAll", "sessionsList", "sessionsSignOutOne", "sessionsSignOutAll", "emailRecipientSelect", "backupEmailAdd", "backupEmailRemove"] as const).map(endpoint => (
+        {(["token", "account", "subscription", "calendar", "reports", "snapshots", "intel", "technical", "technicalSeries", "jade", "holdingsRead", "changes", "holdingsValidate", "holdingsAdd", "holdingsReplace", "holdingsPatch", "holdingsDelete", "holdingsReplaceAll", "sessionsList", "sessionsSignOutOne", "sessionsSignOutAll", "emailRecipientSelect", "backupEmailAdd", "backupEmailRemove", "settingsUpdate"] as const).map(endpoint => (
           <section key={endpoint} className="flex flex-col gap-1">
             <h3 className="font-medium">{t(`docs.${endpoint}Heading`)}</h3>
             <code className="break-all">{t.raw(`docs.${endpoint}Path`)}</code>
