@@ -86,7 +86,7 @@ These three endpoints send no data or modification notice. Consult agent.md for 
 
 - `GET /agent/v1/account` includes `email_delivery` with the account email, optional backup email and status, active receiving address, `paused` flag, and `next_steps`.
 - `PUT /agent/v1/email-recipient`, `POST /agent/v1/backup-email`, and `DELETE /agent/v1/backup-email`: holdings-write token, no subscription required. Change the receiving address or backup email only when the user asks for it. Only the user can open the verification link sent to a backup address.
-- When `email_delivery.paused` is true, tell the user that content emails are off after an unsubscribe, that their subscription still charges, and that briefings remain available on the website and through this API. Turn emails back on only when the user asks, after confirming which verified address to use.
+- When `email_delivery.paused` is true, tell the user that content emails are off because they unsubscribed or reported an email as spam, that their subscription still charges, and that briefings remain available on the website and through this API. Turn emails back on only when the user asks, after confirming which verified address to use.
 
 ## Technical position
 

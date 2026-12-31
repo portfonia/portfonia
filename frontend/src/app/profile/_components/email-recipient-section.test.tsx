@@ -54,9 +54,42 @@ describe("EmailRecipientSection (Acceptance 13)", () => {
     const input = screen.getByRole("textbox");
     await user.type(input, "not-an-email");
     await user.click(screen.getByRole("button", { name: en.profile.sendVerificationButton }));
-
     expect(screen.getByRole("alert")).toHaveTextContent(en.profile.invalidEmailError);
     expect(addMock).not.toHaveBeenCalled();
+
+    await user.clear(input);
+    await user.type(input, "a@b..com");
+    await user.click(screen.getByRole("button", { name: en.profile.sendVerificationButton }));
+    expect(screen.getByRole("alert")).toHaveTextContent(en.profile.invalidEmailError);
+    expect(addMock).not.toHaveBeenCalled();
+  });
+
+  it("resends backup verification when clicking Resend on an unverified backup", async () => {
+    const user = userEvent.setup();
+    addMock.mockResolvedValue({
+      account_email: "acct@example.com",
+      account_email_verified: true,
+      backup_email: "bak@example.com",
+      backup_email_status: "pending",
+      recipient: "account",
+      paused: false,
+      next_steps: [],
+    });
+    renderSection({
+      account_email: "acct@example.com",
+      account_email_verified: true,
+      backup_email: "bak@example.com",
+      backup_email_status: "pending",
+      recipient: "account",
+      paused: false,
+      next_steps: [],
+    });
+
+    await user.click(screen.getByRole("button", { name: en.profile.resendBackupButton }));
+    await waitFor(() => {
+      expect(addMock).toHaveBeenCalledWith("bak@example.com");
+      expect(refreshMock).toHaveBeenCalled();
+    });
   });
 
   it("calls selectEmailRecipient when choosing a verified address", async () => {

@@ -1350,7 +1350,7 @@
     "deliveryUnverified": "在 {deliveryEmail} 完成驗證之前，報告不會發送。",
     "errorLoadFailed": "無法載入你的帳戶資訊。",
     "subscriptionPlans": "Portfonia 向訂閱使用者寄送定期簡報。有四種方案：每週簡報（每月 0.99 credits）、隔日簡報（每月 1.99 credits，週一、週三、週五寄送）、進階每日簡報（每月 2.49 credits，工作日寄送，增加智能體持倉相關標題和技術位置）和潤玉（每月 9.99 credits，投資組合風險工具、進階所有功能與自選簡報排程）。已儲存的持倉（含現金與觀察中的持倉）上限為 30 筆、進階有效期間 50 筆、潤玉有效期間 100 筆。請至潤玉頁面訂閱潤玉。未訂閱時，您的 AI 智能體也可讀取逐日快照和總體經濟標題，並透過持倉寫入 token 管理目前持倉。",
-    "subscriptionRequirements": "訂閱前不會寄送定期簡報，部分功能也可能無法使用。定期簡報也需要已驗證的電子郵件地址。",
+    "subscriptionRequirements": "訂閱前不會寄送定期簡報，部分功能也可能無法使用。接收郵件也需要已驗證的電子郵件地址。",
     "choosePlan": "選擇方案"
   },
   "emailVerification": {
@@ -1440,7 +1440,7 @@
           "heading": "6. 可接受使用",
           "body": [
             "您同意不濫用本服務——包括但不限於嘗試存取其他使用者的資料、干擾本服務的正常運作，或利用本服務的輸出內容建構競爭性產品。",
-            "API token 讓您選擇的軟體讀取您的資料。您在 AI 智能體頁面建立的 token 預設為唯讀，除非您選擇持倉寫入。為您建立帳戶的智能體會取得持倉寫入 token。無論是否有有效訂閱，持倉寫入 token 皆可修改目前持倉，也可使用帳戶的 credits 餘額訂閱或變更方案。撤銷 token 可阻止後續存取，不會還原已儲存的修改。請對 token 保密；您應對取得您 token 的智能體負責。Portfonia 會實施 AI 智能體頁面所述的存取頻率限制，並可能撤銷 token，以保護您的帳戶或本服務。",
+            "API token 讓您選擇的軟體讀取您的資料。您在 AI 智能體頁面建立的 token 預設為唯讀，除非您選擇持倉寫入。為您建立帳戶的智能體會取得持倉寫入 token。無論是否有有效訂閱，持倉寫入 token 皆可修改目前持倉，也可使用帳戶的 credits 餘額訂閱或變更方案，並可變更接收郵件的已驗證信箱，以及新增或移除備用信箱。撤銷 token 可阻止後續存取，不會還原已儲存的修改。請對 token 保密；您應對取得您 token 的智能體負責。Portfonia 會實施 AI 智能體頁面所述的存取頻率限制，並可能撤銷 token，以保護您的帳戶或本服務。",
             "您不得自行或透過智能體反覆建立帳戶，以取得贈送的 credits 或其他利益。"
           ]
         },
@@ -1732,7 +1732,7 @@
     "settingsTitle": "Token 設定",
     "tokenRule": "最多可有 5 把有效 token。連續 60 天未使用的 token 會自動失效。",
     "permissionLabel": "權限",
-    "permissionNote": "權限在建立時確定，不能修改。更換權限須新建 token 並撤銷舊的。讀取目前持倉、驗證和讀取變更記錄無需訂閱；修改須持倉寫入權限。持倉寫入 token 亦可使用帳戶的 credits 餘額訂閱或變更方案。同時亦可登出網頁端登入裝置，不會影響您的 AI Agent token。",
+    "permissionNote": "權限在建立時確定，不能修改。更換權限須新建 token 並撤銷舊的。讀取目前持倉、驗證和讀取變更記錄無需訂閱；修改須持倉寫入權限。持倉寫入 token 亦可使用帳戶的 credits 餘額訂閱或變更方案。同時亦可登出網頁端登入裝置，不會影響您的 AI Agent token。並可變更接收郵件的已驗證信箱，以及新增或移除備用信箱。",
     "permissions": {
       "read_only": "唯讀",
       "holdings_write": "持倉寫入"
@@ -1894,8 +1894,8 @@
       "backupEmailRemoveHeading": "移除備用信箱",
       "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
       "backupEmailRemoveAccess": "需要持倉寫入權限的 token；無需訂閱。",
-      "backupEmailRemoveAction": "移除備用信箱並切換回帳戶電子郵件。",
-      "backupEmailRemoveNote": "若帳戶電子郵件尚未驗證，須傳入 confirm=true。僅在使用者要求時移除。"
+      "backupEmailRemoveAction": "移除備用信箱；若目前由備用信箱收信，則切換回帳戶電子郵件。",
+      "backupEmailRemoveNote": "僅當備用信箱已驗證且帳戶電子郵件尚未驗證時須傳入 confirm=true。僅在使用者要求時移除。"
     },
     "guideLink": "了解您的智能體能做什麼以及如何操作。"
   },

@@ -151,6 +151,7 @@ def resend_verification(
     if (
         record is None
         or record.user_id != principal.user_id
+        or record.purpose != "account_email"
         or record.status not in ("pending", "undeliverable")
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="verification not found")
@@ -182,13 +183,10 @@ def resend_verification(
 
 
 class CreateVerificationRequest(BaseModel):
-    """Which of the caller's OWN known email fields to verify (issue #289,
-    Ring 1-Profile Page.md §10.2). There is deliberately no `email` field —
-    the server always resolves the address from the principal's `users`
-    row, never from client input (a stray field is ignored by pydantic,
-    never used)."""
+    """Self-service verification for the caller's own account email (issue
+    #289, updated #979). Backup email uses POST /me/backup-email."""
 
-    purpose: Literal["account_email", "delivery_email"]
+    purpose: Literal["account_email"]
 
 
 @router.post("", response_model=ResendResponse)
@@ -197,38 +195,13 @@ def create_verification_for_self(
     session: Session = Depends(get_session),
     principal: Principal = Depends(current_principal),
 ) -> ResendResponse:
-    """Start a fresh verification for one of the caller's own known email
-    fields — the self-service recovery path when the only verified address
-    was revoked and no pending/undeliverable record remains to resend
-    (issue #289; resend only acts on an existing actionable row, Profile
-    Page.md §8.3).
-
-    purpose=account_email resolves users.email; purpose=delivery_email
-    resolves users.delivery_email (422 when unset — nothing to verify).
-    Calling this for an already-verified target is allowed: create_verification
-    supersedes only live pending records, so the verified state is untouched
-    — same "resend doesn't unverify" behavior as the Ops API (Profile
-    Page.md §9.8 decision #1). No new service-layer logic: this is the
-    shared create_verification used by resend, the signup hook, and Ops.
-
-    Rate limiting reuses the resend endpoint's exact Redis buckets
-    (per-user 3/h + global per-address 3/h, sha256-bucketed) rather than a
-    separate allowance — issue #289 design comment: do not invent a new
-    limit for this endpoint."""
+    """Start a fresh verification for the caller's own account email
+    (`users.email`). Backup email verification is handled by
+    `POST /me/backup-email` (#979)."""
     user = session.get(User, principal.user_id)
     if user is None:
-        # current_principal already proved the row exists; this is a
-        # defensive backstop (same session, so effectively unreachable).
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="user not found")
-    if req.purpose == "delivery_email":
-        if user.delivery_email is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="no delivery email set to verify",
-            )
-        email = user.delivery_email
-    else:
-        email = user.email
+    email = user.email
 
     rate_limit_enforce_resend_verification(user_id=str(principal.user_id), email=email)
 

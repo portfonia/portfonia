@@ -21,7 +21,10 @@ from app.models.report import Report
 from app.models.user import User
 from app.services.api_tokens import new_token
 from app.services.email_sender import send_report_email
-from app.services.email_verification import confirm_verification, create_verification
+from app.services.email_verification import (
+    VerificationRejected,
+    confirm_verification,
+)
 from app.services.unsubscribe import confirm_unsubscribe
 from app.services.unsubscribe_token import create_token as create_unsubscribe_token
 from app.services.user_directory import recipient_email_with_purpose
@@ -230,6 +233,11 @@ def test_05_add_backup_validation_conflict_and_replace_pending(
     """Acceptance 5: equal to account -> 422; different while set -> 409; pending can be replaced."""
     user = _seed_verified_user(db_session, email="acct@example.com", account_verified=True)
 
+    # Malformed double-dot domain -> 422
+    r_bad = app_client.post("/me/backup-email", json={"email": "a@b..com"})
+    assert r_bad.status_code == 422
+    assert r_bad.json()["detail"] == "invalid_email"
+
     # Same as account -> 422
     r_same = app_client.post("/me/backup-email", json={"email": "ACCT@example.com"})
     assert r_same.status_code == 422
@@ -276,9 +284,21 @@ def test_06_remove_receiving_backup_switches_to_account_and_supersedes_pending(
         delivery_verified=True,
         email_recipient="backup",
     )
-    pending = create_verification(
-        db_session, email="bak@example.com", purpose="delivery_email", user_id=user.id
+    raw_token = "pending-superseded-tok-979"
+    now = datetime.now(UTC)
+    pending = EmailVerification(
+        user_id=user.id,
+        purpose="delivery_email",
+        email="bak@example.com",
+        token_hash=hashlib.sha256(raw_token.encode()).hexdigest(),
+        status="pending",
+        expires_at=now + timedelta(hours=24),
+        last_sent_at=now,
+        resend_count=0,
     )
+    db_session.add(pending)
+    db_session.commit()
+
     resp = app_client.delete("/me/backup-email")
     assert resp.status_code == 200
     body = resp.json()
@@ -286,8 +306,20 @@ def test_06_remove_receiving_backup_switches_to_account_and_supersedes_pending(
     assert body["backup_email"] is None
     assert body["backup_email_status"] == "none"
 
+    db_session.refresh(user)
+    assert user.email_recipient == "account"
     db_session.refresh(pending)
     assert pending.status == "superseded"
+
+    with patch(
+        "app.services.email_verification.verify_email_verification_solution",
+        return_value=True,
+    ):
+        try:
+            confirm_verification(db_session, token=raw_token, altcha_payload="ok")
+            raise AssertionError("expected VerificationRejected")
+        except VerificationRejected:
+            pass
 
 
 def test_07_remove_backup_unverified_account_requires_confirm(
@@ -457,11 +489,15 @@ def test_10_paused_subscriber_in_fanout_and_send_report_skips_silently(
     db_session.add(report)
     db_session.flush()
 
-    with patch("app.services.email_sender.send_ops_alert") as mock_alert:
+    with (
+        patch("app.services.email_sender.send_ops_alert") as mock_alert,
+        patch("app.services.email_sender.httpx.Client") as mock_http,
+    ):
         ok = send_report_email(report, db_session)
     assert ok is True
     assert report.email_sent_at is None
     mock_alert.assert_not_called()
+    mock_http.assert_not_called()
 
 
 def test_11_send_overview_409_when_paused_and_no_cooldown_claimed(
@@ -517,3 +553,122 @@ def test_12_agent_permissions_and_paused_guidance(
     assert r_ok.status_code == 200
     assert r_ok.json()["recipient"] == "account"
     assert r_ok.json()["paused"] is False
+
+
+def test_13_change_notice_names_its_own_address_even_if_paused_before_task_runs(
+    db_session: Session,
+) -> None:
+    """Review item 3/12: notice task uses the passed new_recipient even if emails turned off."""
+    from app.tasks.notification_tasks import send_email_recipient_notice_task
+
+    user = _seed_verified_user(
+        db_session,
+        email="acct@example.com",
+        account_verified=True,
+        delivery_email="bak@example.com",
+        delivery_verified=True,
+        email_recipient="none",
+    )
+    with patch(
+        "app.services.email_sender.send_email_recipient_notice", return_value=True
+    ) as mock_send:
+        send_email_recipient_notice_task.run(str(user.id), "bak@example.com", "2026-12-31 01:00 ET")
+    mock_send.assert_called_once()
+    assert mock_send.call_args.args[0] == "acct@example.com"
+    assert mock_send.call_args.kwargs["new_recipient"] == "bak@example.com"
+
+
+def test_14_ops_send_and_rerun_409_when_paused_and_keep_metadata(
+    app_client: TestClient, db_session: Session
+) -> None:
+    """Review item 4/12: Ops send and rerun(resend=true) return 409 and preserve metadata."""
+    from app.tests.test_admin_router import _headers
+
+    user = _seed_verified_user(
+        db_session,
+        email="acct@example.com",
+        account_verified=True,
+        email_recipient="none",
+    )
+    now = datetime.now(UTC)
+    unsent = Report(
+        user_id=user.id,
+        report_date=date.today(),
+        report_type="weekly",
+        session_node="manual",
+        period_start=now - timedelta(hours=1),
+        period_end=now,
+        status="success",
+        report_md="# Body",
+    )
+    sent = Report(
+        user_id=user.id,
+        report_date=date.today() - timedelta(days=1),
+        report_type="weekly",
+        session_node="manual",
+        period_start=now - timedelta(hours=25),
+        period_end=now - timedelta(hours=24),
+        status="success",
+        report_md="# Old",
+        email_sent_at=now - timedelta(hours=24),
+        provider_message_id="prov-keep-1",
+    )
+    db_session.add_all([unsent, sent])
+    db_session.commit()
+
+    r_send = app_client.post(f"/admin/users/{user.id}/reports/{unsent.id}/send", headers=_headers())
+    assert r_send.status_code == 409
+    assert r_send.json()["detail"] == "User has turned off emails"
+
+    r_rerun = app_client.post(
+        f"/admin/users/{user.id}/reports/{sent.id}/rerun",
+        json={"mode": "render", "resend": True},
+        headers=_headers(),
+    )
+    assert r_rerun.status_code == 409
+    assert r_rerun.json()["detail"] == "User has turned off emails"
+
+    db_session.refresh(sent)
+    assert sent.email_sent_at is not None
+    assert sent.provider_message_id == "prov-keep-1"
+
+
+def test_15_expired_pending_backup_gives_unverified_and_paused_unverified_steps(
+    db_session: Session,
+) -> None:
+    """Review item 7/8/12: expired pending row -> unverified; paused + unverified includes both steps."""
+    from app.services import email_recipient
+
+    user = _seed_verified_user(
+        db_session,
+        email="acct@example.com",
+        account_verified=False,
+        delivery_email="bak@example.com",
+        delivery_verified=False,
+        email_recipient="none",
+    )
+    now = datetime.now(UTC)
+    db_session.add(
+        EmailVerification(
+            user_id=user.id,
+            purpose="delivery_email",
+            email="bak@example.com",
+            token_hash=hashlib.sha256(b"expired-pending-979").hexdigest(),
+            status="pending",
+            expires_at=now - timedelta(hours=1),
+            last_sent_at=now - timedelta(hours=49),
+            resend_count=0,
+        )
+    )
+    db_session.commit()
+
+    delivery = email_recipient.state(db_session, user)
+    assert delivery.backup_email_status == "unverified"
+    assert delivery.paused is True
+    assert delivery.next_steps[0].startswith(
+        "Emails are off because the user unsubscribed or reported an email as spam."
+    )
+    assert any(step.startswith("No address is verified") for step in delivery.next_steps[1:])
+    assert any(
+        step.startswith("The backup address is not verified.") for step in delivery.next_steps
+    )

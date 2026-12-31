@@ -362,17 +362,13 @@ deliverability simplification, not a hidden gap. A true one-click POST
 path is still out of scope (design doc §七).
 
 **Confirm**: `GET /unsubscribe/status` decodes the token only (no DB,
-no writes). `POST /unsubscribe/confirm` (token only, no Altcha) clears
-`users.*_verified_at` on every column whose *current* value equals the
-token's email (so the same mailbox on both account and delivery fields
-is fully revoked), and **appends** a single `status=revoked`
-`email_verifications` row for the token's purpose — the historical
-`verified` row is left untouched. Frontend `/unsubscribe` mirrors
-`/verify-email` (Server Component GET + Server Action POST) and is in
-`PUBLIC_PATH_PREFIXES`. Confirm-page copy talks about revoking
-verification, not about delivery already having stopped: `send_report_email`
-still sends to `recipient_email_with_purpose()` with no `*_verified_at`
-check until issue #276.
+no writes). `POST /unsubscribe/confirm` (token only, no Altcha) locks the user
+row and, when the token's email matches the current content recipient, sets
+`users.email_recipient='none'` without clearing `*_verified_at` timestamps or
+touching the subscription (#979), and **appends** a single `status=revoked`
+`email_verifications` row for the token's purpose — historical `verified` rows
+stay untouched. Frontend `/unsubscribe` mirrors `/verify-email` (Server
+Component GET + Server Action POST) and is in `PUBLIC_PATH_PREFIXES`.
 
 **Idempotency**: the unsubscribe token's `now` is the end of the current
 24h UTC bucket (Resend Idempotency-Key TTL), so a retry one second later

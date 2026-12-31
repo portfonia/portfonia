@@ -1350,7 +1350,7 @@
     "deliveryUnverified": "Los informes no se enviarán hasta verificar {deliveryEmail}.",
     "errorLoadFailed": "No se pudo cargar su cuenta.",
     "subscriptionPlans": "Portfonia envía resúmenes programados a suscriptores. Hay cuatro planes: semanal (0.99 créditos al mes), Lun/Mié/Vie (1.99), diario Advanced (2.49, días laborables con titulares de posiciones y situación técnica para agentes) y Jade (9.99, herramientas de riesgo de cartera, todo lo incluido en Advanced y un calendario de resúmenes que usted elige). Las posiciones guardadas, incluido el efectivo y las posiciones en observación, se limitan a 30, 50 mientras Advanced está activo y 100 mientras Jade está activo. Suscríbase a Jade en la página Jade. Sin suscripción, su agente de IA también puede leer instantáneas diarias y titulares macroeconómicos, y gestionar posiciones actuales con un token de escritura.",
-    "subscriptionRequirements": "Hasta suscribirse, no se envían resúmenes programados y algunas funciones pueden no estar disponibles. Los resúmenes programados también requieren una dirección de correo verificada.",
+    "subscriptionRequirements": "Hasta suscribirse, no se envían resúmenes programados y algunas funciones pueden no estar disponibles. Los correos también requieren una dirección de correo verificada.",
     "choosePlan": "Elegir un plan"
   },
   "emailVerification": {
@@ -1440,7 +1440,7 @@
           "heading": "6. Uso aceptable",
           "body": [
             "Acepta no hacer uso indebido del Servicio, incluyendo intentar acceder a datos de otro usuario, interferir con su funcionamiento o construir un producto competidor a partir de sus resultados.",
-            "Los tokens de API permiten que el software que elija lea sus datos. Un token que cree en la página Agente de IA es de solo lectura salvo que elija escritura de posiciones. Un agente que cree una cuenta para usted recibe un token de escritura de posiciones. Un token de escritura de posiciones permite modificar las posiciones actuales con o sin suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio.",
+            "Los tokens de API permiten que el software que elija lea sus datos. Un token que cree en la página Agente de IA es de solo lectura salvo que elija escritura de posiciones. Un agente que cree una cuenta para usted recibe un token de escritura de posiciones. Un token de escritura de posiciones permite modificar las posiciones actuales con o sin suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta, cambiar qué dirección verificada recibe correos y añadir o eliminar el correo de respaldo. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio.",
             "No puede crear cuentas repetidamente, ni por sí mismo ni mediante un agente, para obtener créditos de cortesía u otros beneficios."
           ]
         },
@@ -1732,7 +1732,7 @@
     "settingsTitle": "Configuración de tokens",
     "tokenRule": "Puede tener hasta 5 tokens activos. Los no utilizados durante 60 días vencen automáticamente.",
     "permissionLabel": "Permiso",
-    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios no requieren suscripción; los cambios requieren permiso de escritura de posiciones. Un token de escritura de posiciones también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta. También puede cerrar sesión en dispositivos web sin afectar los tokens de AI Agent.",
+    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios no requieren suscripción; los cambios requieren permiso de escritura de posiciones. Un token de escritura de posiciones también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta. También puede cerrar sesión en dispositivos web sin afectar los tokens de AI Agent. También puede cambiar qué dirección verificada recibe correos y añadir o eliminar el correo de respaldo.",
     "permissions": {
       "read_only": "Solo lectura",
       "holdings_write": "Escritura de posiciones"
@@ -1894,8 +1894,8 @@
       "backupEmailRemoveHeading": "Eliminar correo de respaldo",
       "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
       "backupEmailRemoveAccess": "Token con permiso de escritura de posiciones; no requiere suscripción.",
-      "backupEmailRemoveAction": "Elimina el correo de respaldo y vuelve al correo de la cuenta.",
-      "backupEmailRemoveNote": "Requiere confirm=true si el correo de la cuenta no está verificado. Elimínelo solo cuando el usuario lo solicite."
+      "backupEmailRemoveAction": "Elimina el correo de respaldo y vuelve al correo de la cuenta si el respaldo estaba recibiendo los correos.",
+      "backupEmailRemoveNote": "Requiere confirm=true solo cuando el respaldo está verificado y el correo de la cuenta no. Elimínelo solo cuando el usuario lo solicite."
     },
     "guideLink": "Vea qué puede hacer su agente y cómo."
   },

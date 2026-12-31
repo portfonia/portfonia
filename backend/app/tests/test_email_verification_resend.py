@@ -115,6 +115,18 @@ def test_resend_own_undeliverable_record_succeeds(
     assert resp.status_code == 200
 
 
+def test_resend_delivery_email_record_is_404(
+    app_client: TestClient, db_session: Session, _resend_users: None
+) -> None:
+    row = _verification(user_id=TEST_USER_ID, purpose="delivery_email", status="pending")
+    db_session.add(row)
+    db_session.flush()
+
+    resp = app_client.post(f"/email-verifications/{row.id}/resend")
+
+    assert resp.status_code == 404
+
+
 def test_resend_other_users_record_is_404(
     app_client: TestClient, db_session: Session, _resend_users: None
 ) -> None:

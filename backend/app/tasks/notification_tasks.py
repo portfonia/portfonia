@@ -99,13 +99,14 @@ def send_api_modification_notice_task(self: Any, user_id: str) -> None:
 @celery_app.task(  # type: ignore[untyped-decorator]
     name="app.tasks.notification_tasks.send_email_recipient_notice_task", bind=True, max_retries=1
 )
-def send_email_recipient_notice_task(self: Any, user_id: str, changed_at_et: str) -> None:
+def send_email_recipient_notice_task(
+    self: Any, user_id: str, new_recipient: str, changed_at_et: str
+) -> None:
     """Send receiving-address change notice to the verified account address (#979)."""
     from app.core.database import SessionLocal
     from app.models.user import User
     from app.services.api_token_revoke_link import create_link
     from app.services.email_sender import send_email_recipient_notice
-    from app.services.user_directory import recipient_email_with_purpose
 
     with SessionLocal() as session:
         uid = UUID(user_id)
@@ -113,14 +114,10 @@ def send_email_recipient_notice_task(self: Any, user_id: str, changed_at_et: str
         if user is None or user.status != "active" or user.email_verified_at is None:
             logger.info("Email recipient notice skipped: account not verified user_id=%s", uid)
             return
-        resolved = recipient_email_with_purpose(session, uid)
-        if resolved is None:
-            logger.info("Email recipient notice skipped: no active recipient user_id=%s", uid)
-            return
         revoke_url = f"https://portfonia.com/agent/revoke?t={create_link(uid)}"
         if not send_email_recipient_notice(
             user.email,
-            new_recipient=resolved[0],
+            new_recipient=new_recipient,
             changed_at_et=changed_at_et,
             revoke_url=revoke_url,
             locale=user.locale,

@@ -1350,7 +1350,7 @@
     "deliveryUnverified": "Reports will not be sent until {deliveryEmail} is verified.",
     "errorLoadFailed": "Could not load your account.",
     "subscriptionPlans": "Portfonia sends scheduled briefings to subscribers. There are four plans: Weekly (0.99 credits per month), Mon/Wed/Fri (1.99 credits per month), the Advanced Daily plan (2.49 credits per month, weekdays, with Agent holding-related headlines and technical position), and Jade (9.99 credits per month, portfolio risk tools, everything in Advanced, and a briefing schedule you choose). Saved holding rows, including cash and watched rows, are limited to 30, 50 while Advanced is active, and 100 while Jade is active. Subscribe to Jade on the Jade page. Without a subscription, your AI agent can read daily snapshots, macro headline titles, and manage current holdings with a holdings-write token.",
-    "subscriptionRequirements": "Until you subscribe, scheduled briefings are not sent and some features may be unavailable. Scheduled briefings also require a verified email address.",
+    "subscriptionRequirements": "Until you subscribe, scheduled briefings are not sent and some features may be unavailable. Emails also require a verified email address.",
     "choosePlan": "Choose a plan"
   },
   "emailVerification": {
@@ -1440,7 +1440,7 @@
           "heading": "6. Acceptable Use",
           "body": [
             "You agree not to misuse the Service — including attempting to access another user's data, interfering with the Service's operation, or using the Service to build a competing product from its outputs.",
-            "API tokens let software you choose read your data. A token you create on the AI Agent page is read-only unless you choose holdings write. An agent that creates an account for you receives a holdings-write token. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service.",
+            "API tokens let software you choose read your data. A token you create on the AI Agent page is read-only unless you choose holdings write. An agent that creates an account for you receives a holdings-write token. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance, change which verified address receives emails, and add or remove the backup email. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service.",
             "You may not create accounts repeatedly, yourself or through an agent, to obtain complimentary credits or other benefits."
           ]
         },
@@ -1732,7 +1732,7 @@
     "settingsTitle": "Token settings",
     "tokenRule": "You can have up to 5 active tokens. Tokens unused for 60 days expire automatically.",
     "permissionLabel": "Permission",
-    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require no subscription; changes require holdings write. A holdings-write token also allows subscribing or changing plan using the account’s credit balance. It can also sign out web devices without affecting your AI agent tokens.",
+    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require no subscription; changes require holdings write. A holdings-write token also allows subscribing or changing plan using the account’s credit balance. It can also sign out web devices without affecting your AI agent tokens. It can also change which verified address receives emails, and add or remove the backup email.",
     "permissions": {
       "read_only": "Read-only",
       "holdings_write": "Holdings write"
@@ -1894,8 +1894,8 @@
       "backupEmailRemoveHeading": "Remove backup email",
       "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
       "backupEmailRemoveAccess": "Holdings-write token; no subscription required.",
-      "backupEmailRemoveAction": "Removes the backup email and switches back to the account email.",
-      "backupEmailRemoveNote": "Requires confirm=true if the account email is not verified. Remove only when the user asks."
+      "backupEmailRemoveAction": "Removes the backup email and switches back to the account email if the backup was receiving emails.",
+      "backupEmailRemoveNote": "Requires confirm=true only when the backup is verified and the account email is not. Remove only when the user asks."
     },
     "guideLink": "See what your agent can do and how."
   },

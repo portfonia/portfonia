@@ -1350,7 +1350,7 @@
     "deliveryUnverified": "在 {deliveryEmail} 完成验证之前，报告不会发送。",
     "errorLoadFailed": "无法加载你的账户信息。",
     "subscriptionPlans": "Portfonia 向订阅用户发送定期简报。有四种套餐：每周简报（每月 0.99 credits）、隔日简报（每月 1.99 credits，周一、周三、周五发送）、进阶每日简报（每月 2.49 credits，工作日发送，增加智能体持仓相关标题和技术位置）和润玉（每月 9.99 credits，投资组合风险工具、进阶全部功能和自选简报频率）。已保存的持仓（含现金和观察中的持仓）上限为 30 条、进阶有效期间 50 条、润玉有效期间 100 条。润玉可在润玉页面订阅。未订阅时，您的 AI 智能体也可读取逐日快照和宏观标题，并通过持仓写入 token 管理当前持仓。",
-    "subscriptionRequirements": "订阅前不会发送定期简报，部分功能也可能无法使用。定期简报还需要已验证的邮箱地址。",
+    "subscriptionRequirements": "订阅前不会发送定期简报，部分功能也可能无法使用。接收邮件还需要已验证的邮箱地址。",
     "choosePlan": "选择套餐"
   },
   "emailVerification": {
@@ -1440,7 +1440,7 @@
           "heading": "6. 可接受使用",
           "body": [
             "您同意不滥用本服务——包括但不限于尝试访问其他用户的数据、干扰本服务的正常运行，或利用本服务的输出内容构建竞争性产品。",
-            "API token 让您选择的软件读取您的数据。您在 AI智能体页面创建的 token 默认为只读，除非您选择持仓写入。为您创建账户的智能体会获得持仓写入 token。无论是否有有效订阅，持仓写入 token 均可修改当前持仓，也可使用账户的 credits 余额订阅或更改套餐。吊销 token 可阻止后续访问，不会撤销已保存的修改。请对 token 保密；您应对获得您 token 的智能体负责。Portfonia 会实施 AI智能体页面所述的访问频率限制，并可能吊销 token，以保护您的账户或本服务。",
+            "API token 让您选择的软件读取您的数据。您在 AI智能体页面创建的 token 默认为只读，除非您选择持仓写入。为您创建账户的智能体会获得持仓写入 token。无论是否有有效订阅，持仓写入 token 均可修改当前持仓，也可使用账户的 credits 余额订阅或更改套餐，还可更改接收邮件的已验证邮箱，以及添加或移除备用邮箱。吊销 token 可阻止后续访问，不会撤销已保存的修改。请对 token 保密；您应对获得您 token 的智能体负责。Portfonia 会实施 AI智能体页面所述的访问频率限制，并可能吊销 token，以保护您的账户或本服务。",
             "您不得自行或通过智能体反复创建账户，以获取赠送的 credits 或其他利益。"
           ]
         },
@@ -1732,7 +1732,7 @@
     "settingsTitle": "Token 设置",
     "tokenRule": "最多可有 5 把有效 token。连续 60 天未使用的 token 会自动失效。",
     "permissionLabel": "权限",
-    "permissionNote": "权限在创建时确定，不能修改。更换权限须新建 token 并吊销旧的。读取当前持仓、校验和读取变更记录无需订阅；修改须持仓写入权限。持仓写入 token 还可使用账户的 credits 余额订阅或更改套餐。同时也可退出网页端登录设备，不会影响您的 AI Agent token。",
+    "permissionNote": "权限在创建时确定，不能修改。更换权限须新建 token 并吊销旧的。读取当前持仓、校验和读取变更记录无需订阅；修改须持仓写入权限。持仓写入 token 还可使用账户的 credits 余额订阅或更改套餐。同时也可退出网页端登录设备，不会影响您的 AI Agent token。还可更改接收邮件的已验证邮箱，以及添加或移除备用邮箱。",
     "permissions": {
       "read_only": "只读",
       "holdings_write": "持仓写入"
@@ -1894,8 +1894,8 @@
       "backupEmailRemoveHeading": "移除备用邮箱",
       "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
       "backupEmailRemoveAccess": "需要持仓写入权限的 token；无需订阅。",
-      "backupEmailRemoveAction": "移除备用邮箱并切换回账户邮箱。",
-      "backupEmailRemoveNote": "若账户邮箱尚未验证，需传入 confirm=true。仅在用户要求时移除。"
+      "backupEmailRemoveAction": "移除备用邮箱；如当前由备用邮箱收信，则切换回账户邮箱。",
+      "backupEmailRemoveNote": "仅当备用邮箱已验证且账户邮箱尚未验证时需传入 confirm=true。仅在用户要求时移除。"
     },
     "guideLink": "了解您的智能体能做什么以及如何操作。"
   },

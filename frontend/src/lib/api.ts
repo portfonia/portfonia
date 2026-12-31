@@ -606,9 +606,7 @@ export async function resendEmailVerification(id: string): Promise<void> {
 // this requires no existing pending/undeliverable record: it is the
 // self-service recovery path after the only verified address was revoked.
 // The caller re-fetches GET /me via router.refresh() on success.
-export async function createEmailVerification(
-  purpose: "account_email" | "delivery_email",
-): Promise<void> {
+export async function createEmailVerification(purpose: "account_email"): Promise<void> {
   const res = await fetch("/api/email-verifications", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

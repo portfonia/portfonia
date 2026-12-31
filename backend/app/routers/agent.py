@@ -990,7 +990,7 @@ def agent_remove_backup_email(
     principal: AgentPrincipal = Depends(agent_principal),
     session: Session = Depends(get_session),
 ) -> EmailDeliveryOut:
-    """Requires a holdings_write personal API token, with no subscription requirement. Removes the backup email and switches back to the account address. Pass confirm=true if the account email is not verified. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
+    """Requires a holdings_write personal API token, with no subscription requirement. Removes the backup email and switches back to the account address if the backup was receiving emails. Pass confirm=true only when the backup is verified and the account email is not. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
     try:
         return email_recipient.remove_backup(
             session, principal.user, confirm=confirm, request=request, source="agent"

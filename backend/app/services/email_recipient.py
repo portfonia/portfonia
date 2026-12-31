@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -27,13 +27,13 @@ from app.services.user_directory import recipient_email_with_purpose
 
 logger = logging.getLogger(__name__)
 
-_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$")
 
 _STEP_PAUSED = (
-    "Emails are off because the user unsubscribed. Tell the user that the "
-    "subscription still charges and that briefings remain on the website and "
-    "in this API. Turn emails on only when the user asks: ask which verified "
-    "address to use, then PUT /agent/v1/email-recipient."
+    "Emails are off because the user unsubscribed or reported an email as spam. "
+    "Tell the user that the subscription still charges and that briefings remain "
+    "on the website and in this API. Turn emails on only when the user asks: ask "
+    "which verified address to use, then PUT /agent/v1/email-recipient."
 )
 _STEP_NONE_UNVERIFIED = (
     "No address is verified, so no emails are sent, while an active "
@@ -50,7 +50,7 @@ _STEP_BACKUP_UNDELIVERABLE = (
     "then POST /agent/v1/backup-email with the correct one."
 )
 _STEP_BACKUP_UNVERIFIED = (
-    "The backup stopped accepting mail. Post the same address again to send a "
+    "The backup address is not verified. Post the same address again to send a "
     "new link, or remove it."
 )
 
@@ -75,14 +75,19 @@ def _lock_user(session: Session, user_id: UUID) -> User:
     return user
 
 
-def _latest_backup_verification(session: Session, user_id: UUID) -> EmailVerification | None:
+def _latest_backup_verification(
+    session: Session, user_id: UUID, *, email: str | None = None
+) -> EmailVerification | None:
+    conditions = [
+        EmailVerification.user_id == user_id,
+        EmailVerification.purpose == "delivery_email",
+        EmailVerification.status.in_(["pending", "undeliverable"]),
+    ]
+    if email is not None:
+        conditions.append(EmailVerification.email == email)
     return session.execute(
         select(EmailVerification)
-        .where(
-            EmailVerification.user_id == user_id,
-            EmailVerification.purpose == "delivery_email",
-            EmailVerification.status.in_(["pending", "undeliverable"]),
-        )
+        .where(*conditions)
         .order_by(EmailVerification.last_sent_at.desc(), EmailVerification.id.desc())
         .limit(1)
     ).scalar_one_or_none()
@@ -103,17 +108,23 @@ def _record_setting(
 
 
 def state(session: Session, user: User) -> EmailDeliveryOut:
-    latest = _latest_backup_verification(session, user.id)
+    latest = _latest_backup_verification(session, user.id, email=user.delivery_email)
     backup_email = (
         user.delivery_email
         if user.delivery_email is not None
         else (latest.email if latest is not None else None)
     )
+    now = datetime.now(UTC)
     backup_status: Literal["none", "pending", "undeliverable", "unverified", "verified"]
     if user.delivery_email is not None and user.delivery_email_verified_at is not None:
         backup_status = "verified"
     elif latest is not None:
-        backup_status = "pending" if latest.status == "pending" else "undeliverable"
+        if latest.status == "undeliverable":
+            backup_status = "undeliverable"
+        elif latest.expires_at < now:
+            backup_status = "unverified"
+        else:
+            backup_status = "pending"
     elif user.delivery_email is not None:
         backup_status = "unverified"
     else:
@@ -128,11 +139,12 @@ def state(session: Session, user: User) -> EmailDeliveryOut:
     else:
         recipient = "account"
 
+    account_verified = user.email_verified_at is not None
     paused = user.email_recipient == "none"
     next_steps: list[str] = []
     if paused:
         next_steps.append(_STEP_PAUSED)
-    elif recipient == "none":
+    if not account_verified and backup_status != "verified":
         next_steps.append(_STEP_NONE_UNVERIFIED)
     if backup_status == "pending":
         next_steps.append(_STEP_BACKUP_PENDING)
@@ -143,7 +155,7 @@ def state(session: Session, user: User) -> EmailDeliveryOut:
 
     return EmailDeliveryOut(
         account_email=user.email,
-        account_email_verified=user.email_verified_at is not None,
+        account_email_verified=account_verified,
         backup_email=backup_email,
         backup_email_status=backup_status,
         recipient=recipient,
@@ -152,12 +164,12 @@ def state(session: Session, user: User) -> EmailDeliveryOut:
     )
 
 
-def enqueue_recipient_notice(user_id: UUID) -> None:
+def enqueue_recipient_notice(user_id: UUID, new_recipient: str) -> None:
     from app.tasks.notification_tasks import send_email_recipient_notice_task
 
     changed_at_et = datetime.now(tz=ET).strftime("%Y-%m-%d %H:%M ET")
     try:
-        send_email_recipient_notice_task.delay(str(user_id), changed_at_et)
+        send_email_recipient_notice_task.delay(str(user_id), new_recipient, changed_at_et)
     except Exception:
         logger.error("Email recipient change notice enqueue failed user_id=%s", user_id)
 
@@ -248,11 +260,15 @@ def select_recipient(
     locked.email_recipient = recipient
     session.flush()
     after = recipient_email_with_purpose(session, locked.id)
-    should_notify = before != after and locked.email_verified_at is not None
+    notify_new_recipient = (
+        after[0]
+        if before != after and after is not None and locked.email_verified_at is not None
+        else None
+    )
     _record_setting(session, locked.id, "email_recipient", recipient, request, source)
     session.commit()
-    if should_notify:
-        enqueue_recipient_notice(locked.id)
+    if notify_new_recipient is not None:
+        enqueue_recipient_notice(locked.id, notify_new_recipient)
     return state(session, locked)
 
 
@@ -294,9 +310,13 @@ def remove_backup(
     )
     session.flush()
     after = recipient_email_with_purpose(session, locked.id)
-    should_notify = before != after and locked.email_verified_at is not None
+    notify_new_recipient = (
+        after[0]
+        if before != after and after is not None and locked.email_verified_at is not None
+        else None
+    )
     _record_setting(session, locked.id, "backup_email", "removed", request, source)
     session.commit()
-    if should_notify:
-        enqueue_recipient_notice(locked.id)
+    if notify_new_recipient is not None:
+        enqueue_recipient_notice(locked.id, notify_new_recipient)
     return state(session, locked)

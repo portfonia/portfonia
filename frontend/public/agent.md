@@ -999,14 +999,15 @@ endpoints return `email_delivery` (`account_email`, `account_email_verified`,
 - `DELETE /agent/v1/backup-email` (`holdings_write` token, optional query
   `confirm=true|false`, default `false`): removes the backup email, supersedes
   any pending backup verification link, and switches back to the account
-  address. If the backup is verified and the account email is not, returns
-  `409` `confirmation_required`; repeat with `confirm=true` only after telling
-  the user that no emails will be sent until the account email is verified
-  while the subscription still charges.
+  address if the backup was receiving emails. Pass `confirm=true` only when the
+  backup is verified and the account email is not; without it, returns `409`
+  `confirmation_required` so you can tell the user that no emails will be sent
+  until the account email is verified while the subscription still charges.
 
-While `email_delivery.paused` is true, content emails are off after an
-unsubscribe, the subscription still charges, and briefings remain available on
-the website and through this API. Turn emails back on only when the user asks.
+While `email_delivery.paused` is true, content emails are off because the user
+unsubscribed or reported an email as spam, the subscription still charges, and
+briefings remain available on the website and through this API. Turn emails
+back on only when the user asks.
 
 ## Limits, errors and token security
 
@@ -1034,7 +1035,7 @@ attempt to bypass account limits by switching tokens.
 | 403 | Required subscription missing (`subscription_required`): Advanced or Jade for technical position; Jade for Jade results. A subscription, holdings write, session sign-out, or receiving-email change with a read-only token returns structured `holdings_write_required`. |
 | 409 | Agent signup address may already exist (`email_unavailable`); subscription errors (`jade_managed`, etc.); holdings conflicts (`version_conflict`, `idempotency_conflict`, `holding_limit`, `last_holding_requires_ui`); or receiving-email conflicts (`email_not_verified`, `backup_email_exists`, `confirmation_required`). |
 | 422 | Missing or invalid parameters, including dates, ranges, Jade scenario, or backup email (`invalid_email`, `same_as_account`). |
-| 429 | Request limit or burst lock (`too many attempts, try again later`), backup resend cooldown (`resend_too_soon`), or scheduled quiet window (`paused for a scheduled system job, not because of your requests; retry after the number of seconds in Retry-After`); includes positive `Retry-After` seconds. |
+| 429 | Request limit or burst lock (`too many attempts, try again later`), or scheduled quiet window (`paused for a scheduled system job, not because of your requests; retry after the number of seconds in Retry-After`), both with positive `Retry-After` seconds; backup resend cooldown (`resend_too_soon`, no `Retry-After` header — wait 60 seconds). |
 | 502 | External verification email send failed (`verification_send_failed`); nothing local was changed, retry. |
 | 503 | Rate-limit protection is unavailable; access fails closed (`temporarily unavailable`). |
 

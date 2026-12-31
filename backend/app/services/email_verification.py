@@ -365,10 +365,26 @@ def confirm_verification(
     if not verify_email_verification_solution(altcha_payload):
         raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
 
+    # Lock order: user first, then verification row (avoids deadlock with
+    # email_recipient writers that lock User before touching verifications).
+    row_ref = session.execute(
+        select(EmailVerification.id, EmailVerification.user_id).where(
+            EmailVerification.token_hash == _hash_token(token)
+        )
+    ).one_or_none()
+    if row_ref is None:
+        raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
+
+    user = (
+        session.get(User, row_ref.user_id, with_for_update=True, populate_existing=True)
+        if row_ref.user_id is not None
+        else None
+    )
     record = session.execute(
         select(EmailVerification)
-        .where(EmailVerification.token_hash == _hash_token(token))
+        .where(EmailVerification.id == row_ref.id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     ).scalar_one_or_none()
     if record is None or record.status != "pending":
         session.rollback()
@@ -391,12 +407,6 @@ def confirm_verification(
     # Business-rule check on the as-read state — no DB write yet, so a
     # rejection here never touches this record's status at all.
     field = _target_field(record.purpose)
-    # Lock the user too: two links of one account must not both set a first password.
-    user = (
-        session.get(User, record.user_id, with_for_update=True, populate_existing=True)
-        if record.user_id is not None
-        else None
-    )
     if field == "email" and (user is None or user.email != record.email):
         # account_email confirms reachability of the address already on
         # file — never assign users.email (see _target_field's docstring).
@@ -438,7 +448,7 @@ def confirm_verification(
         session.rollback()
         raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
 
-    should_notify_recipient = False
+    notify_new_recipient: str | None = None
     if field == "email":
         user.email_verified_at = now  # type: ignore[union-attr]  # non-None, checked above
         if needs_password:
@@ -452,13 +462,16 @@ def confirm_verification(
         user.email_recipient = "backup"
         session.flush()
         after_recipient = recipient_email_with_purpose(session, user.id)
-        should_notify_recipient = (
-            before_recipient != after_recipient and user.email_verified_at is not None
-        )
+        if (
+            before_recipient != after_recipient
+            and after_recipient is not None
+            and user.email_verified_at is not None
+        ):
+            notify_new_recipient = after_recipient[0]
 
     session.commit()
-    if should_notify_recipient and user is not None:
+    if notify_new_recipient is not None and user is not None:
         from app.services.email_recipient import enqueue_recipient_notice
 
-        enqueue_recipient_notice(user.id)
+        enqueue_recipient_notice(user.id, notify_new_recipient)
     return record

@@ -120,6 +120,9 @@ def poll_report_delivery(self: Any, report_id: str) -> str:
             return f"ok_{last_event}"
 
         address_col, verified_col = _RECIPIENT_FIELD_MAP[report.recipient_purpose]
+        # Lock and refresh the user row before resolving the current recipient
+        # so complaint handling observes committed state under the row lock.
+        session.get(User, report.user_id, with_for_update=True, populate_existing=True)
         # Conditional UPDATE, not a read-then-write on a loaded `user` object
         # (same discipline as poll_email_verification_delivery's own
         # conditional UPDATE): the WHERE clause both (a) guards against
