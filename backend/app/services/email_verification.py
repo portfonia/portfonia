@@ -225,6 +225,9 @@ def create_verification(
         raise VerificationSendFailed
 
     # Only now — send confirmed successful — touch the DB.
+    if user_id is not None:
+        # Same lock order as confirm_verification; the insert's foreign key needs the user row.
+        session.get(User, user_id, with_for_update=True, populate_existing=True)
     if prior is not None:
         # Conditional UPDATE + implicit no-op on rowcount==0, not a plain
         # `prior.status = "superseded"` attribute assignment (round-4 review

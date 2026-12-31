@@ -27,7 +27,7 @@ from app.services.user_directory import recipient_email_with_purpose
 
 logger = logging.getLogger(__name__)
 
-_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$")
+_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@.,;<>():\"']+(\.[^\s@.,;<>():\"']+)+$")
 
 _STEP_PAUSED = (
     "Emails are off because the user unsubscribed or reported an email as spam. "

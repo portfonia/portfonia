@@ -29,7 +29,7 @@ import {
 import { useVerificationResend } from "./use-verification-resend";
 import { useVerificationSend } from "./use-verification-send";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@.,;<>():"']+(\.[^\s@.,;<>():"']+)+$/;
 
 function backupStatusKey(status: BackupEmailStatus): string {
   switch (status) {

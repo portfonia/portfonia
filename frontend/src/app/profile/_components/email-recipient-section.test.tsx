@@ -52,16 +52,13 @@ describe("EmailRecipientSection (Acceptance 13)", () => {
     });
 
     const input = screen.getByRole("textbox");
-    await user.type(input, "not-an-email");
-    await user.click(screen.getByRole("button", { name: en.profile.sendVerificationButton }));
-    expect(screen.getByRole("alert")).toHaveTextContent(en.profile.invalidEmailError);
-    expect(addMock).not.toHaveBeenCalled();
-
-    await user.clear(input);
-    await user.type(input, "a@b..com");
-    await user.click(screen.getByRole("button", { name: en.profile.sendVerificationButton }));
-    expect(screen.getByRole("alert")).toHaveTextContent(en.profile.invalidEmailError);
-    expect(addMock).not.toHaveBeenCalled();
+    for (const bad of ["not-an-email", "a@b..com", "name@example.com,"]) {
+      await user.clear(input);
+      await user.type(input, bad);
+      await user.click(screen.getByRole("button", { name: en.profile.sendVerificationButton }));
+      expect(screen.getByRole("alert")).toHaveTextContent(en.profile.invalidEmailError);
+      expect(addMock).not.toHaveBeenCalled();
+    }
   });
 
   it("resends backup verification when clicking Resend on an unverified backup", async () => {

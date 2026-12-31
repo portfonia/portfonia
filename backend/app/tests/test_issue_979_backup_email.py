@@ -234,10 +234,11 @@ def test_05_add_backup_validation_conflict_and_replace_pending(
     """Acceptance 5: equal to account -> 422; different while set -> 409; pending can be replaced."""
     user = _seed_verified_user(db_session, email="acct@example.com", account_verified=True)
 
-    # Malformed double-dot domain -> 422
-    r_bad = app_client.post("/me/backup-email", json={"email": "a@b..com"})
-    assert r_bad.status_code == 422
-    assert r_bad.json()["detail"] == "invalid_email"
+    # Malformed domains -> 422
+    for bad in ("a@b..com", "name@example.com,"):
+        r_bad = app_client.post("/me/backup-email", json={"email": bad})
+        assert r_bad.status_code == 422
+        assert r_bad.json()["detail"] == "invalid_email"
 
     # Same as account -> 422
     r_same = app_client.post("/me/backup-email", json={"email": "ACCT@example.com"})
