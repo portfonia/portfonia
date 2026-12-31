@@ -15,11 +15,19 @@ RecipientPurpose = Literal["account_email", "delivery_email"]
 def recipient_email_with_purpose(
     session: Session, user_id: UUID
 ) -> tuple[str, RecipientPurpose] | None:
-    """Return the content-email address for *user_id* plus its purpose (#979).
+    """Return the address a content email for *user_id* should be sent to, plus
+    which `users` field it came from (issue #257, updated #979).
 
     Returns `None` for a missing/inactive user or when `email_recipient == 'none'`.
-    Otherwise returns the chosen address if verified, else the other address if
-    verified, else `None`.
+    Otherwise prefers the chosen address if verified, else the other address if
+    verified, else `None`. The purpose is the matching
+    `email_verifications.purpose` value so bounce/complaint handling and
+    unsubscribe tokens know which field was used without a second lookup.
+
+    An address only counts when its OWN `*_verified_at` timestamp is set
+    (issue #276 Layer 2): the two fields never cover for each other, so an
+    unverified `delivery_email` cannot ride on the account email's
+    verification or vice versa — both-unverified means `None` (fail closed).
     """
     user = session.get(User, user_id)
     if user is None or user.status != "active" or user.email_recipient == "none":
@@ -59,6 +67,13 @@ def notice_recipient_with_purpose(
 
 
 def recipient_email(session: Session, user_id: UUID) -> str | None:
-    """Return the content email address for *user_id*, or `None`."""
+    """Return the content email address for *user_id* (see
+    `recipient_email_with_purpose`).
+
+    Returns `None` for a missing/non-active row, when content emails are paused,
+    or when neither address is verified — callers must treat that as "do not
+    send", never fall back to a default address. See `send_report_email`'s
+    fail-closed handling in `email_sender.py`.
+    """
     resolved = recipient_email_with_purpose(session, user_id)
     return None if resolved is None else resolved[0]

@@ -249,7 +249,22 @@ def send_portfolio_overview(
     session: Session = Depends(get_session),
     principal: Principal = Depends(current_principal),
 ) -> SendOverviewResponse:
-    """Explicit, user-clicked "Send holdings overview" (issue #202)."""
+    """Explicit, user-clicked "Send holdings overview" (issue #202) — NOT a
+    formal report: no `reports` row, no LLM call. `base_currency` mirrors
+    whatever the /portfolio page has selected when the button is clicked, so
+    the emailed total matches what's on screen. Returns 409 `no_email_recipient`
+    before claiming the cooldown when the user has no active content recipient
+    (#979).
+
+    The 15-minute cooldown is claimed synchronously here (so the response is
+    immediate either way) before the actual send is dispatched fire-and-
+    forget — a broker blip after the claim must not turn a successful click
+    into a 500, so `.delay()` failures are logged, not raised, same pattern
+    as `_enqueue_confirm_capture` in routers/holdings.py. If the enqueue
+    itself fails, the claim is released (review 5100733033 leftover): the
+    send never happened, so the user must not be locked out of retrying for
+    the full 15 minutes over a message that was never even queued.
+    """
     if recipient_email_with_purpose(session, principal.user_id) is None:
         raise HTTPException(status_code=409, detail="no_email_recipient")
     user_id = str(principal.user_id)

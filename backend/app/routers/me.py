@@ -58,7 +58,6 @@ from app.services.auth_provider import (
     verify_user_password,
 )
 from app.services.email_sender import send_ops_alert
-from app.services.email_verification import ResendTooSoon, VerificationSendFailed
 from app.services.invites import signup_email_taken
 from app.services.report_currency import apply_report_currency_change
 from app.services.report_markdown import SECTION_ORDER
@@ -315,21 +314,9 @@ def update_email_recipient(
     user = session.get(User, principal.user_id)
     assert user is not None
     try:
-        delivery, should_notify = email_recipient.select_recipient(session, user, body.recipient)
+        return email_recipient.select_recipient(session, user, body.recipient, request=request)
     except email_recipient.EmailRecipientError as exc:
-        session.rollback()
         raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
-    user_activity.record(
-        session,
-        principal.user_id,
-        "settings",
-        {"setting": "email_recipient", "value": body.recipient},
-        request,
-    )
-    session.commit()
-    if should_notify:
-        email_recipient.enqueue_recipient_notice(principal.user_id)
-    return delivery
 
 
 @router.post("/backup-email", response_model=EmailDeliveryOut)
@@ -343,31 +330,9 @@ def add_backup_email(
     user = session.get(User, principal.user_id)
     assert user is not None
     try:
-        delivery = email_recipient.request_backup(session, user, body.email)
+        return email_recipient.request_backup(session, user, body.email, request=request)
     except email_recipient.EmailRecipientError as exc:
-        session.rollback()
         raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
-    except ResendTooSoon:
-        session.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="a verification for this user and purpose was already sent less than 60s ago",
-        ) from None
-    except VerificationSendFailed:
-        session.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="failed to send the verification email; no local data was touched, retry",
-        ) from None
-    user_activity.record(
-        session,
-        principal.user_id,
-        "settings",
-        {"setting": "backup_email", "value": "requested"},
-        request,
-    )
-    session.commit()
-    return delivery
 
 
 @router.delete("/backup-email", response_model=EmailDeliveryOut)
@@ -381,21 +346,9 @@ def remove_backup_email(
     user = session.get(User, principal.user_id)
     assert user is not None
     try:
-        delivery, should_notify = email_recipient.remove_backup(session, user, confirm=confirm)
+        return email_recipient.remove_backup(session, user, confirm=confirm, request=request)
     except email_recipient.EmailRecipientError as exc:
-        session.rollback()
         raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
-    user_activity.record(
-        session,
-        principal.user_id,
-        "settings",
-        {"setting": "backup_email", "value": "removed"},
-        request,
-    )
-    session.commit()
-    if should_notify:
-        email_recipient.enqueue_recipient_notice(principal.user_id)
-    return delivery
 
 
 @router.get("/change-password/altcha-challenge")

@@ -159,6 +159,21 @@ describe("WelcomeBody", () => {
     expect(screen.queryByText(/will not be sent/)).not.toBeInTheDocument();
   });
 
+  it("shows the paused notice rather than unverified copy when emails are paused", () => {
+    renderBody({
+      ..._ME,
+      email_verified_at: "2026-08-27T00:00:00Z",
+      email_delivery: {
+        ..._ME.email_delivery,
+        account_email_verified: true,
+        recipient: "none",
+        paused: true,
+      },
+    });
+    expect(screen.getByText(catalogs.en.profile.emailPausedNotice)).toBeInTheDocument();
+    expect(screen.queryByText(/is verified/)).not.toBeInTheDocument();
+  });
+
   it("links to Portfolio and Profile after a successful load", () => {
     renderBody(_ME);
     const links = screen.getAllByRole("link");

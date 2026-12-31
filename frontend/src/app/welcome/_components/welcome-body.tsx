@@ -18,6 +18,7 @@ const WELCOMED_KEY = "portfonia.welcomed";
 export function WelcomeBody({ me, hadLoadError }: { me: Me | null; hadLoadError: boolean }) {
   const t = useTranslations("welcome");
   const tMenu = useTranslations("menu");
+  const tProfile = useTranslations("profile");
   const router = useRouter();
   const [ready, setReady] = useState(false);
 
@@ -78,9 +79,11 @@ export function WelcomeBody({ me, hadLoadError }: { me: Me | null; hadLoadError:
         {me.has_holdings ? t("withHoldings") : t("withoutHoldings")}
       </p>
       <p className="text-sm text-foreground/80">
-        {noVerifiedRecipient
-          ? t("deliveryUnverified", { deliveryEmail })
-          : t("deliveryVerified", { deliveryEmail: deliveryAddress })}
+        {delivery.paused
+          ? tProfile("emailPausedNotice")
+          : noVerifiedRecipient
+            ? t("deliveryUnverified", { deliveryEmail })
+            : t("deliveryVerified", { deliveryEmail: deliveryAddress })}
       </p>
       <p className="text-sm text-foreground/80">{t("subscriptionPlans")}</p>
       <p className="text-sm text-foreground/80">{t("subscriptionRequirements")}</p>

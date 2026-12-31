@@ -76,11 +76,7 @@ from app.services import (
     user_sessions,
 )
 from app.services.agent_pull import pull_intel, pull_reports
-from app.services.email_verification import (
-    ResendTooSoon,
-    VerificationSendFailed,
-    signup_credits_pending,
-)
+from app.services.email_verification import signup_credits_pending
 from app.services.jade_replay import compute_replay
 from app.services.jade_replay_config import DEFAULT_REPLAY_RANGE, ReplayRange, ScenarioId
 from app.services.jade_stress import compute_stress
@@ -947,23 +943,11 @@ def agent_select_email_recipient(
 ) -> EmailDeliveryOut:
     """Requires a holdings_write personal API token, with no subscription requirement. Selects a verified account or backup address to receive content emails. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
     try:
-        delivery, should_notify = email_recipient.select_recipient(
-            session, principal.user, body.recipient
+        return email_recipient.select_recipient(
+            session, principal.user, body.recipient, request=request, source="agent"
         )
     except email_recipient.EmailRecipientError as exc:
-        session.rollback()
         raise agent_holdings.error(exc.status_code, exc.code, exc.message) from None
-    user_activity.record(
-        session,
-        principal.user_id,
-        "settings",
-        {"setting": "email_recipient", "value": body.recipient, "source": "agent"},
-        request,
-    )
-    session.commit()
-    if should_notify:
-        email_recipient.enqueue_recipient_notice(principal.user_id)
-    return delivery
 
 
 @router.post(
@@ -980,43 +964,18 @@ def agent_add_backup_email(
 ) -> EmailDeliveryOut:
     """Requires a holdings_write personal API token, with no subscription requirement. Sends a verification link to the backup address; only the user can open it. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
     try:
-        delivery = email_recipient.request_backup(session, principal.user, body.email)
+        return email_recipient.request_backup(
+            session, principal.user, body.email, request=request, source="agent"
+        )
     except email_recipient.EmailRecipientError as exc:
-        session.rollback()
         raise agent_holdings.error(exc.status_code, exc.code, exc.message) from None
-    except ResendTooSoon:
-        session.rollback()
-        raise agent_holdings.error(
-            429,
-            "resend_too_soon",
-            "A verification for this user and purpose was already sent less than 60s ago.",
-        ) from None
-    except VerificationSendFailed:
-        session.rollback()
-        raise agent_holdings.error(
-            502,
-            "verification_send_failed",
-            "Failed to send the verification email; no local data was touched, retry.",
-        ) from None
     except HTTPException as exc:
-        session.rollback()
         if isinstance(exc.detail, str):
             code = "rate_limited" if exc.status_code == 429 else "service_unavailable"
             raise HTTPException(
-                exc.status_code,
-                {"code": code, "message": exc.detail},
-                headers=exc.headers,
+                exc.status_code, {"code": code, "message": exc.detail}, headers=exc.headers
             ) from None
         raise
-    user_activity.record(
-        session,
-        principal.user_id,
-        "settings",
-        {"setting": "backup_email", "value": "requested", "source": "agent"},
-        request,
-    )
-    session.commit()
-    return delivery
 
 
 @router.delete(
@@ -1033,20 +992,8 @@ def agent_remove_backup_email(
 ) -> EmailDeliveryOut:
     """Requires a holdings_write personal API token, with no subscription requirement. Removes the backup email and switches back to the account address. Pass confirm=true if the account email is not verified. Normal Agent limits apply; rate-limit and quiet-window responses include Retry-After."""
     try:
-        delivery, should_notify = email_recipient.remove_backup(
-            session, principal.user, confirm=confirm
+        return email_recipient.remove_backup(
+            session, principal.user, confirm=confirm, request=request, source="agent"
         )
     except email_recipient.EmailRecipientError as exc:
-        session.rollback()
         raise agent_holdings.error(exc.status_code, exc.code, exc.message) from None
-    user_activity.record(
-        session,
-        principal.user_id,
-        "settings",
-        {"setting": "backup_email", "value": "removed", "source": "agent"},
-        request,
-    )
-    session.commit()
-    if should_notify:
-        email_recipient.enqueue_recipient_notice(principal.user_id)
-    return delivery

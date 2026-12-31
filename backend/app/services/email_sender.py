@@ -351,11 +351,19 @@ def send_report_email(report: Report, session: Session) -> bool:
                     "email_sent_at left null; can be resent manually once the "
                     "user's identity resolves."
                 ),
+                # PR #341 review (issue #61): a status=="success" row with
+                # email_sent_at left null is now resendable by a plain
+                # generate_report retry, which re-enters this function on
+                # every hit — a persistent root cause (e.g. no verified
+                # recipient) would otherwise re-alert on every retry.
+                # Resend's Idempotency-Key dedups repeats of the same key
+                # within 24h; a distinct alert past that window still fires,
+                # which is the intended behavior for a condition that has
+                # now persisted a full day.
                 idempotency_key=f"ops-report-recipient-missing-{report.id}",
                 severity="WARNING",
             )
-            return False
-        if user.email_recipient == "none":
+        elif user.email_recipient == "none":
             logger.info(
                 "report %s: user_id=%s has content emails paused — "
                 "email_skip_reason=recipient_paused, skipping",
@@ -363,29 +371,31 @@ def send_report_email(report: Report, session: Session) -> bool:
                 report.user_id,
             )
             return True
-        logger.warning(
-            "report %s: user_id=%s is active but has no verified address — "
-            "email_skip_reason=no_verified_recipient, refusing to send",
-            report.id,
-            report.user_id,
-        )
-        send_ops_alert(
-            subject="Portfonia ops: report has no verified recipient",
-            body=(
-                f"report_id={report.id} user_id={report.user_id} — user row is "
-                "active but neither email_verified_at nor delivery_email_verified_at "
-                "is set (issue #276 gate), so the generated report was NOT emailed "
-                "(email_sent_at left null; it can be sent from "
-                f"POST /admin/users/{report.user_id}/reports/{report.id}/send "
-                "once an address is verified). This branch only runs "
-                "after a Report row exists: expected for Ops async generate "
-                "of an unverified user, or a verified-at-fan-out / "
-                "unverified-at-send race — escalate only if the user's Profile "
-                "page shows a verified address."
-            ),
-            idempotency_key=f"ops-report-no-verified-recipient-{report.id}",
-            severity="WARNING",
-        )
+        else:
+            logger.warning(
+                "report %s: user_id=%s is active but has no verified address — "
+                "email_skip_reason=no_verified_recipient, refusing to send",
+                report.id,
+                report.user_id,
+            )
+            send_ops_alert(
+                subject="Portfonia ops: report has no verified recipient",
+                body=(
+                    f"report_id={report.id} user_id={report.user_id} — user row is "
+                    "active but neither email_verified_at nor delivery_email_verified_at "
+                    "is set (issue #276 gate), so the generated report was NOT emailed "
+                    "(email_sent_at left null; it can be sent from "
+                    f"POST /admin/users/{report.user_id}/reports/{report.id}/send "
+                    "once an address is verified). Active subscribers without a "
+                    "verified address reach this branch on every scheduled report "
+                    "(as well as Ops async generate) — escalate only if the user's "
+                    "Profile page shows a verified address."
+                ),
+                # See the sibling alert above (PR #341 review, issue #61) —
+                # same repeat-retry rationale.
+                idempotency_key=f"ops-report-no-verified-recipient-{report.id}",
+                severity="WARNING",
+            )
         return False
 
     recipient, purpose = resolved

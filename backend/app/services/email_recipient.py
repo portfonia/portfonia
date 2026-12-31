@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
+from fastapi import Request
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -16,7 +17,12 @@ from app.core.timezones import ET
 from app.models.email_verification import EmailVerification
 from app.models.user import User
 from app.schemas.me import EmailDeliveryOut
-from app.services.email_verification import create_verification
+from app.services import user_activity
+from app.services.email_verification import (
+    ResendTooSoon,
+    VerificationSendFailed,
+    create_verification,
+)
 from app.services.user_directory import recipient_email_with_purpose
 
 logger = logging.getLogger(__name__)
@@ -82,6 +88,20 @@ def _latest_backup_verification(session: Session, user_id: UUID) -> EmailVerific
     ).scalar_one_or_none()
 
 
+def _record_setting(
+    session: Session,
+    user_id: UUID,
+    setting: str,
+    value: str,
+    request: Request | None,
+    source: str | None,
+) -> None:
+    details: dict[str, object] = {"setting": setting, "value": value}
+    if source is not None:
+        details["source"] = source
+    user_activity.record(session, user_id, "settings", details, request)
+
+
 def state(session: Session, user: User) -> EmailDeliveryOut:
     latest = _latest_backup_verification(session, user.id)
     backup_email = (
@@ -142,7 +162,14 @@ def enqueue_recipient_notice(user_id: UUID) -> None:
         logger.error("Email recipient change notice enqueue failed user_id=%s", user_id)
 
 
-def request_backup(session: Session, user: User, email: str) -> EmailDeliveryOut:
+def request_backup(
+    session: Session,
+    user: User,
+    email: str,
+    *,
+    request: Request | None = None,
+    source: str | None = None,
+) -> EmailDeliveryOut:
     locked = _lock_user(session, user.id)
     normalized = email.strip().lower()
     if (
@@ -151,12 +178,15 @@ def request_backup(session: Session, user: User, email: str) -> EmailDeliveryOut
         or any(ch in normalized for ch in ("\r", "\n"))
         or _EMAIL_RE.fullmatch(normalized) is None
     ):
+        session.rollback()
         raise EmailRecipientError(422, "invalid_email", "Enter a valid email address.")
     if normalized == locked.email.strip().lower():
+        session.rollback()
         raise EmailRecipientError(
             422, "same_as_account", "Backup email must differ from the account email."
         )
     if locked.delivery_email is not None and locked.delivery_email.strip().lower() != normalized:
+        session.rollback()
         raise EmailRecipientError(
             409,
             "backup_email_exists",
@@ -167,23 +197,51 @@ def request_backup(session: Session, user: User, email: str) -> EmailDeliveryOut
         and locked.delivery_email.strip().lower() == normalized
         and locked.delivery_email_verified_at is not None
     ):
+        _record_setting(session, locked.id, "backup_email", "requested", request, source)
+        session.commit()
         return state(session, locked)
 
-    rate_limit_enforce_resend_verification(user_id=str(locked.id), email=normalized)
-    create_verification(session, email=normalized, purpose="delivery_email", user_id=locked.id)
+    try:
+        rate_limit_enforce_resend_verification(user_id=str(locked.id), email=normalized)
+        create_verification(session, email=normalized, purpose="delivery_email", user_id=locked.id)
+    except ResendTooSoon:
+        session.rollback()
+        raise EmailRecipientError(
+            429,
+            "resend_too_soon",
+            "A verification for this user and purpose was already sent less than 60s ago.",
+        ) from None
+    except VerificationSendFailed:
+        session.rollback()
+        raise EmailRecipientError(
+            502,
+            "verification_send_failed",
+            "Failed to send the verification email; no local data was touched, retry.",
+        ) from None
+    except Exception:
+        session.rollback()
+        raise
+    _record_setting(session, locked.id, "backup_email", "requested", request, source)
+    session.commit()
     return state(session, locked)
 
 
 def select_recipient(
-    session: Session, user: User, recipient: Literal["account", "backup"]
-) -> tuple[EmailDeliveryOut, bool]:
-    """Select the receiving address. Caller commits and queues notice if bool is True."""
+    session: Session,
+    user: User,
+    recipient: Literal["account", "backup"],
+    *,
+    request: Request | None = None,
+    source: str | None = None,
+) -> EmailDeliveryOut:
     locked = _lock_user(session, user.id)
     if recipient == "account":
         if locked.email_verified_at is None:
+            session.rollback()
             raise EmailRecipientError(409, "email_not_verified", "Account email is not verified.")
     else:
         if locked.delivery_email is None or locked.delivery_email_verified_at is None:
+            session.rollback()
             raise EmailRecipientError(409, "email_not_verified", "Backup email is not verified.")
 
     before = recipient_email_with_purpose(session, locked.id)
@@ -191,23 +249,34 @@ def select_recipient(
     session.flush()
     after = recipient_email_with_purpose(session, locked.id)
     should_notify = before != after and locked.email_verified_at is not None
-    return state(session, locked), should_notify
+    _record_setting(session, locked.id, "email_recipient", recipient, request, source)
+    session.commit()
+    if should_notify:
+        enqueue_recipient_notice(locked.id)
+    return state(session, locked)
 
 
 def remove_backup(
-    session: Session, user: User, *, confirm: bool = False
-) -> tuple[EmailDeliveryOut, bool]:
-    """Remove the backup address. Caller commits and queues notice if bool is True."""
+    session: Session,
+    user: User,
+    *,
+    confirm: bool = False,
+    request: Request | None = None,
+    source: str | None = None,
+) -> EmailDeliveryOut:
     locked = _lock_user(session, user.id)
     backup_verified = (
         locked.delivery_email is not None and locked.delivery_email_verified_at is not None
     )
     if backup_verified and locked.email_verified_at is None and not confirm:
+        session.rollback()
         raise EmailRecipientError(409, "confirmation_required", CONFIRMATION_REQUIRED_MESSAGE)
 
     latest = _latest_backup_verification(session, locked.id)
     if locked.delivery_email is None and latest is None:
-        return state(session, locked), False
+        _record_setting(session, locked.id, "backup_email", "removed", request, source)
+        session.commit()
+        return state(session, locked)
 
     before = recipient_email_with_purpose(session, locked.id)
     locked.delivery_email = None
@@ -226,4 +295,8 @@ def remove_backup(
     session.flush()
     after = recipient_email_with_purpose(session, locked.id)
     should_notify = before != after and locked.email_verified_at is not None
-    return state(session, locked), should_notify
+    _record_setting(session, locked.id, "backup_email", "removed", request, source)
+    session.commit()
+    if should_notify:
+        enqueue_recipient_notice(locked.id)
+    return state(session, locked)
