@@ -209,6 +209,14 @@ def _no_external_notifications(monkeypatch: pytest.MonkeyPatch) -> None:
         MagicMock(return_value=True),
     )
     monkeypatch.setattr(
+        "app.tasks.notification_tasks.send_email_recipient_notice_task.delay",
+        MagicMock(),
+    )
+    monkeypatch.setattr(
+        "app.services.email_sender.send_email_recipient_notice",
+        MagicMock(return_value=True),
+    )
+    monkeypatch.setattr(
         "app.services.subscription.send_subscription_notice",
         MagicMock(return_value="test-provider-id"),
     )

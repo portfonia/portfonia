@@ -51,10 +51,7 @@ export function PendingVerificationsList({
             </span>
             <span className="text-muted-foreground">
               {t("emailVerificationPurpose", {
-                purpose:
-                  item.purpose === "delivery_email"
-                    ? t("emailVerificationPurposeDelivery")
-                    : t("emailVerificationPurposeAccount"),
+                purpose: t("emailVerificationPurposeAccount"),
               })}
             </span>
           </div>

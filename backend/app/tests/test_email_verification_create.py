@@ -86,23 +86,9 @@ def test_create_account_email_succeeds(
     assert row.email == "me@example.com"
 
 
-def test_create_delivery_email_succeeds(
+def test_create_delivery_email_is_422(
     app_client: TestClient, db_session: Session, _self_user: None
 ) -> None:
-    resp = app_client.post("/email-verifications", json={"purpose": "delivery_email"})
-
-    assert resp.status_code == 200
-    row = db_session.query(EmailVerification).one()
-    assert row.purpose == "delivery_email"
-    assert row.email == "reports@example.com"
-
-
-def test_create_delivery_email_without_delivery_email_is_422(
-    app_client: TestClient, db_session: Session
-) -> None:
-    db_session.add(_user(TEST_USER_ID, "me@example.com"))
-    db_session.flush()
-
     resp = app_client.post("/email-verifications", json={"purpose": "delivery_email"})
 
     assert resp.status_code == 422

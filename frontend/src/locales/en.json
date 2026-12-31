@@ -443,9 +443,6 @@
       "everyOtherDay": "Mon/Wed/Fri",
       "daily": "Daily (Advanced)"
     },
-    "deliveryEmailHeading": "Report delivery email",
-    "deliveryEmailFallbackNote": "No separate delivery address set — using your account email.",
-    "deliveryEmailUnverifiedNote": "This address is not verified.",
     "reportLanguageLabel": "Report language",
     "reportLanguageError": "Could not update your report language. Try again.",
     "reportCurrencyLabel": "Report currency",
@@ -475,7 +472,6 @@
     "emailVerificationStatusPending": "Waiting for your confirmation",
     "emailVerificationStatusUndeliverable": "Delivery failed. Check the address, then resend.",
     "emailVerificationPurposeAccount": "Account email",
-    "emailVerificationPurposeDelivery": "Report delivery email",
     "emailVerificationPurpose": "Used for: {purpose}",
     "emailVerificationResendButton": "Resend",
     "emailVerificationResending": "Sending...",
@@ -594,7 +590,27 @@
     "passkeyLoadError": "Could not load passkeys.",
     "passkeyDeleteError": "Could not delete passkey.",
     "deleteAccountUsePasskey": "Use a passkey instead",
-    "deleteAccountPasskeyInvalid": "The passkey could not be verified. Try again or use your password."
+    "deleteAccountPasskeyInvalid": "The passkey could not be verified. Try again or use your password.",
+    "receivingEmailHeading": "Receiving email",
+    "receivingEmailDescription": "Future emails go to the selected address.",
+    "accountEmailGroup": "Account email",
+    "backupEmailGroup": "Backup email",
+    "emailStatusVerified": "Verified",
+    "emailStatusUnverified": "Not verified",
+    "emailStatusPending": "Pending verification",
+    "emailStatusUndeliverable": "Delivery failed",
+    "sendVerificationButton": "Send verification email",
+    "resendBackupButton": "Resend",
+    "removeBackupButton": "Remove",
+    "invalidEmailError": "Enter a valid email address.",
+    "backupEmailSameAsAccount": "Backup email must be different from your account email.",
+    "backupEmailExists": "Remove the current backup email before adding a different one.",
+    "emailRecipientError": "Could not update your receiving email. Please try again.",
+    "emailPausedNotice": "Emails are off. Your subscription and its charges continue, your reports stay available on the website, and your agent can still read them. Choose a receiving email to turn them back on.",
+    "removeBackupConfirmTitle": "Remove backup email?",
+    "removeBackupConfirmBody": "Your account email is not verified. If you remove your backup email, no emails will be sent until you verify your account email, while your subscription and its charges continue. Remove it?",
+    "removeBackupConfirmCancel": "Cancel",
+    "removeBackupConfirmAction": "Remove"
   },
   "portfolio": {
     "riskPanel": {
@@ -850,7 +866,8 @@
       "noSnapshot": "No holdings snapshot on or before this date.",
       "noHoldings": "No holdings with tickers.",
       "noPoints": "No captured closes in this date range."
-    }
+    },
+    "sendOverviewNoRecipient": "No receiving email is available. Set one on your Profile page."
   },
   "home": {
     "hero": {
@@ -1333,7 +1350,7 @@
     "deliveryUnverified": "Reports will not be sent until {deliveryEmail} is verified.",
     "errorLoadFailed": "Could not load your account.",
     "subscriptionPlans": "Portfonia sends scheduled briefings to subscribers. There are four plans: Weekly (0.99 credits per month), Mon/Wed/Fri (1.99 credits per month), the Advanced Daily plan (2.49 credits per month, weekdays, with Agent holding-related headlines and technical position), and Jade (9.99 credits per month, portfolio risk tools, everything in Advanced, and a briefing schedule you choose). Saved holding rows, including cash and watched rows, are limited to 30, 50 while Advanced is active, and 100 while Jade is active. Subscribe to Jade on the Jade page. Without a subscription, your AI agent can read daily snapshots, macro headline titles, and manage current holdings with a holdings-write token.",
-    "subscriptionRequirements": "Until you subscribe, scheduled briefings are not sent and some features may be unavailable. Scheduled briefings also require a verified email address.",
+    "subscriptionRequirements": "Until you subscribe, scheduled briefings are not sent and some features may be unavailable. Emails also require a verified email address.",
     "choosePlan": "Choose a plan"
   },
   "emailVerification": {
@@ -1353,10 +1370,10 @@
   },
   "unsubscribe": {
     "heading": "Unsubscribe",
-    "subtitle": "Unsubscribe {email}? This address will stop receiving reports until it is verified again. If no verified address remains on the account, your subscription stays active until the end of the period already paid, nothing is returned, and it is then cancelled. Verifying an address again does not resume it; you resume it on your Profile page.",
+    "subtitle": "Unsubscribe {email}? Briefings and other content emails will stop until you choose a receiving address on your Profile page. Your subscription and its charges continue, and your reports stay available on the website. Account and security notices still go to your verified account email.",
     "confirmButton": "Confirm unsubscribe",
     "confirming": "Unsubscribing...",
-    "successBody": "You have unsubscribed {email}. Other verified addresses on this account are unaffected.",
+    "successBody": "You have unsubscribed {email}. Your subscription continues; you can cancel it on your Profile page.",
     "setAddressLink": "To set another recipient address, click here.",
     "invalidOrExpired": "This unsubscribe link is invalid or has expired.",
     "genericError": "Something went wrong. Try again."
@@ -1373,7 +1390,7 @@
     "resellerNotice": "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.",
     "terms": {
       "title": "Terms of Service",
-      "lastUpdated": "Last updated: 2026-12-24",
+      "lastUpdated": "Last updated: 2026-12-31",
       "intro": "These Terms of Service govern your use of Portfonia. Please read them together with our Privacy Policy and Refund Policy.",
       "sections": [
         {
@@ -1405,7 +1422,7 @@
             "Your plan fee is deducted from your credit balance at the start of each monthly billing period, complimentary credits first. If you change your plan, the unused part of the current month's fee is returned to your credit balance pro rata and the new plan starts that day. The one exception is the one-time free Jade upgrade period described on the Pricing page: that upgrade does not return the unused part of the previous plan's fee. If you cancel, your plan stays active until the end of the period already paid and nothing is returned.",
             "You can adjust your subscription (subscribe, change plan, cancel, or resume) once per day, Eastern Time.",
             "Changing the briefing schedule of a Jade subscription on the Jade page is not a subscription adjustment and is not limited. A Jade subscription is subscribed to, cancelled and resumed on the Jade page; to move to another plan, cancel Jade and subscribe to the new plan after the Jade period ends.",
-            "If you unsubscribe an address from report email and no verified address remains on your account, your subscription is treated as cancelled: it stays active until the end of the period already paid, nothing is returned, and it does not resume when you verify an address again.",
+            "If you unsubscribe from report email, your subscription continues and your plan fee is still charged. Your reports remain available on the website, and emails resume when you choose a receiving address on your Profile page. To stop the charges, cancel your subscription.",
             "Balance reminders and expiry notices are sent only to a verified address.",
             "Credits do not expire. They are usable only for Portfonia subscriptions, are non-transferable, and have no cash value except as provided in the Refund Policy.",
             "Referrals. When someone you refer joins Portfonia and later subscribes or buys credits, you may receive credits as a referral reward. Portfonia sets and may change the amount of these rewards at any time. A reward tied to a purchase is reversed if that purchase is refunded, even if this leaves your balance below zero. Portfonia may withhold or reverse rewards obtained through misuse of the referral program.",
@@ -1423,7 +1440,7 @@
           "heading": "6. Acceptable Use",
           "body": [
             "You agree not to misuse the Service — including attempting to access another user's data, interfering with the Service's operation, or using the Service to build a competing product from its outputs.",
-            "API tokens let software you choose read your data. A token you create on the AI Agent page is read-only unless you choose holdings write. An agent that creates an account for you receives a holdings-write token. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service.",
+            "API tokens let software you choose read your data. A token you create on the AI Agent page is read-only unless you choose holdings write. An agent that creates an account for you receives a holdings-write token. A holdings-write token allows current-holdings changes with or without an active subscription and can also subscribe or change plan using the account’s credit balance, change which verified address receives emails, and add or remove the backup email. Revoking tokens stops future access and does not undo saved changes. Keep tokens secret; you are responsible for any agent you give a token to. Portfonia applies the rate limits described on the AI Agent page and may revoke tokens to protect your account or the service.",
             "You may not create accounts repeatedly, yourself or through an agent, to obtain complimentary credits or other benefits."
           ]
         },
@@ -1715,7 +1732,7 @@
     "settingsTitle": "Token settings",
     "tokenRule": "You can have up to 5 active tokens. Tokens unused for 60 days expire automatically.",
     "permissionLabel": "Permission",
-    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require no subscription; changes require holdings write. A holdings-write token also allows subscribing or changing plan using the account’s credit balance. It can also sign out web devices without affecting your AI agent tokens.",
+    "permissionNote": "Permission is fixed at creation. To change it, create a new token and revoke the old one. Current-holdings reads, validation and change history require no subscription; changes require holdings write. A holdings-write token also allows subscribing or changing plan using the account’s credit balance. It can also sign out web devices without affecting your AI agent tokens. It can also change which verified address receives emails, and add or remove the backup email.",
     "permissions": {
       "read_only": "Read-only",
       "holdings_write": "Holdings write"
@@ -1863,7 +1880,22 @@
       "sessionsSignOutAllPath": "DELETE https://api.portfonia.com/agent/v1/sessions",
       "sessionsSignOutAllAccess": "Holdings-write token; no subscription required.",
       "sessionsSignOutAllAction": "Signs out every active web device for this account.",
-      "sessionsSignOutAllNote": "Does not revoke AI agent tokens. An agent should sign devices out only when the user asks for it."
+      "sessionsSignOutAllNote": "Does not revoke AI agent tokens. An agent should sign devices out only when the user asks for it.",
+      "emailRecipientSelectHeading": "Choose receiving email",
+      "emailRecipientSelectPath": "PUT https://api.portfonia.com/agent/v1/email-recipient",
+      "emailRecipientSelectAccess": "Holdings-write token; no subscription required.",
+      "emailRecipientSelectAction": "Selects the verified account or backup email address to receive content emails.",
+      "emailRecipientSelectNote": "Change the receiving address only when the user asks. Sends a notice to the verified account email when the address changes.",
+      "backupEmailAddHeading": "Add or resend backup email",
+      "backupEmailAddPath": "POST https://api.portfonia.com/agent/v1/backup-email",
+      "backupEmailAddAccess": "Holdings-write token; no subscription required.",
+      "backupEmailAddAction": "Sends a verification link to a backup email address, or resends it.",
+      "backupEmailAddNote": "Only the user can open the verification link. Emails switch to the backup address automatically once verified.",
+      "backupEmailRemoveHeading": "Remove backup email",
+      "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
+      "backupEmailRemoveAccess": "Holdings-write token; no subscription required.",
+      "backupEmailRemoveAction": "Removes the backup email and switches back to the account email if the backup was receiving emails.",
+      "backupEmailRemoveNote": "Requires confirm=true only when the backup is verified and the account email is not. Remove only when the user asks."
     },
     "guideLink": "See what your agent can do and how."
   },

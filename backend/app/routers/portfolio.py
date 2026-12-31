@@ -55,6 +55,7 @@ from app.services.portfolio_performance import compute_portfolio_performance
 from app.services.portfolio_risk import compute_portfolio_risk
 from app.services.portfolio_snapshot_export import export_snapshot_range
 from app.services.technical_position import technical_series, technical_table
+from app.services.user_directory import recipient_email_with_purpose
 from app.services.user_scope import report_currency_for
 from app.tasks.notification_tasks import send_portfolio_overview_email_task
 
@@ -245,12 +246,15 @@ def get_portfolio_summary(
 @router.post("/send-overview", response_model=SendOverviewResponse)
 def send_portfolio_overview(
     base_currency: Annotated[BaseCurrency, Query()] = "USD",
+    session: Session = Depends(get_session),
     principal: Principal = Depends(current_principal),
 ) -> SendOverviewResponse:
     """Explicit, user-clicked "Send holdings overview" (issue #202) — NOT a
     formal report: no `reports` row, no LLM call. `base_currency` mirrors
     whatever the /portfolio page has selected when the button is clicked, so
-    the emailed total matches what's on screen.
+    the emailed total matches what's on screen. Returns 409 `no_email_recipient`
+    before claiming the cooldown when the user has no active content recipient
+    (#979).
 
     The 15-minute cooldown is claimed synchronously here (so the response is
     immediate either way) before the actual send is dispatched fire-and-
@@ -261,6 +265,8 @@ def send_portfolio_overview(
     send never happened, so the user must not be locked out of retrying for
     the full 15 minutes over a message that was never even queued.
     """
+    if recipient_email_with_purpose(session, principal.user_id) is None:
+        raise HTTPException(status_code=409, detail="no_email_recipient")
     user_id = str(principal.user_id)
     remaining = check_portfolio_overview_cooldown(user_id)
     if remaining is not None:

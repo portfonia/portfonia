@@ -130,7 +130,8 @@ The per-issue index text that stood here until 2026-10-21 is archived in
   `config/zh_hant_terms.yml`; the copy dicts in
   `backend/app/services/email_sender.py` (`_VERIFICATION_EMAIL_COPY`,
   `_INVITATION_LETTER_COPY`, `_HOLDINGS_CHANGE_ALERT_COPY`,
-  `_API_ACCESS_NOTICE_COPY`, `_NEWS_FLASH_COPY`); the unsubscribe page copy in
+  `_API_ACCESS_NOTICE_COPY`, `_EMAIL_RECIPIENT_NOTICE_COPY`,
+  `_NEWS_FLASH_COPY`); the unsubscribe page copy in
   `backend/app/routers/invitation_letters.py`; and the `_RULES_ZH*` /
   `_EXAMPLES_ZH*` tables in `backend/app/services/holdings_export.py`.
 - Holdings and portfolio exports take an optional `locale` query param (the UI

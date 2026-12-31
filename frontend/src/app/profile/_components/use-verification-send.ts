@@ -20,7 +20,7 @@ export function useVerificationSend() {
   const [pendingPurpose, setPendingPurpose] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSend(purpose: "account_email" | "delivery_email") {
+  async function handleSend(purpose: "account_email") {
     setPendingPurpose(purpose);
     setError(null);
     try {

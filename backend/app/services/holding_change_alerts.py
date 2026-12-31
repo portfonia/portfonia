@@ -23,7 +23,7 @@ from app.services.portfolio_calculator import (
     _latest_captured_closes,
     _load_fx_rates,
 )
-from app.services.user_directory import recipient_email_with_purpose
+from app.services.user_directory import notice_recipient_with_purpose
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +129,7 @@ def evaluate_change_alert(
         except Exception:
             logger.error("Holdings change alert marker failed user_id=%s", uid)
             return True
-    recipient = recipient_email_with_purpose(session, uid)
+    recipient = notice_recipient_with_purpose(session, uid)
     if recipient is None:
         logger.info("Holdings change alert skipped: no verified recipient user_id=%s", uid)
         return True

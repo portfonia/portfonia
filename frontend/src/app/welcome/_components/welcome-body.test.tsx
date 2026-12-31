@@ -25,6 +25,7 @@ const _ME: Me = {
   report_currency: "USD",
   email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"],
   news_flash_enabled: false,
+  email_delivery: { account_email: "a@b.com", account_email_verified: false, backup_email: null, backup_email_status: "none", recipient: "none", paused: false, next_steps: [] },
 };
 
 function installLocaleStorage(initial?: string) {
@@ -95,7 +96,16 @@ describe("WelcomeBody", () => {
   });
 
   it("claims no delivery when the delivery email is set but unverified and the account email is unverified", () => {
-    renderBody({ ..._ME, delivery_email: "reports@b.com" });
+    renderBody({
+      ..._ME,
+      delivery_email: "reports@b.com",
+      email_delivery: {
+        ..._ME.email_delivery,
+        backup_email: "reports@b.com",
+        backup_email_status: "unverified",
+        recipient: "none",
+      },
+    });
     expect(
       screen.getByText("Reports will not be sent until reports@b.com is verified."),
     ).toBeInTheDocument();
@@ -103,22 +113,33 @@ describe("WelcomeBody", () => {
   });
 
   it("does not claim a send-stop when the delivery email is unverified but the account email is verified (PR #294 review)", () => {
-    // Layer 2 (recipient_email_with_purpose) prefers a verified delivery
-    // address, else a verified account email; an unverified delivery_email
-    // is skipped, so this mixed state still sends to the account address.
     renderBody({
       ..._ME,
       delivery_email: "reports@b.com",
       email_verified_at: "2026-08-27T00:00:00Z",
+      email_delivery: {
+        ..._ME.email_delivery,
+        account_email_verified: true,
+        backup_email: "reports@b.com",
+        backup_email_status: "unverified",
+        recipient: "account",
+      },
     });
     expect(screen.getByText("Reports will be sent to a@b.com.")).toBeInTheDocument();
     expect(screen.queryByText(/will not be sent/)).not.toBeInTheDocument();
   });
 
   it("says reports will be sent once the fallback account email is verified", () => {
-    renderBody({ ..._ME, email_verified_at: "2026-08-27T00:00:00Z" });
+    renderBody({
+      ..._ME,
+      email_verified_at: "2026-08-27T00:00:00Z",
+      email_delivery: {
+        ..._ME.email_delivery,
+        account_email_verified: true,
+        recipient: "account",
+      },
+    });
     expect(screen.getByText("Reports will be sent to a@b.com.")).toBeInTheDocument();
-    // The verified path must not claim send is blocked.
     expect(screen.queryByText(/will not be sent/)).not.toBeInTheDocument();
   });
 
@@ -127,9 +148,30 @@ describe("WelcomeBody", () => {
       ..._ME,
       delivery_email: "reports@b.com",
       delivery_email_verified_at: "2026-08-27T00:00:00Z",
+      email_delivery: {
+        ..._ME.email_delivery,
+        backup_email: "reports@b.com",
+        backup_email_status: "verified",
+        recipient: "backup",
+      },
     });
     expect(screen.getByText("Reports will be sent to reports@b.com.")).toBeInTheDocument();
     expect(screen.queryByText(/will not be sent/)).not.toBeInTheDocument();
+  });
+
+  it("shows the paused notice rather than unverified copy when emails are paused", () => {
+    renderBody({
+      ..._ME,
+      email_verified_at: "2026-08-27T00:00:00Z",
+      email_delivery: {
+        ..._ME.email_delivery,
+        account_email_verified: true,
+        recipient: "none",
+        paused: true,
+      },
+    });
+    expect(screen.getByText(catalogs.en.profile.emailPausedNotice)).toBeInTheDocument();
+    expect(screen.queryByText(/is verified/)).not.toBeInTheDocument();
   });
 
   it("links to Portfolio and Profile after a successful load", () => {

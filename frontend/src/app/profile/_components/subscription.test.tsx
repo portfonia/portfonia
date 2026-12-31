@@ -18,7 +18,7 @@ vi.mock("./credit-purchase", () => ({ CreditPurchase: () => null }));
 import type { Me, Subscription } from "@/lib/api";
 import { ProfilePageBody } from "./profile-page-body";
 const subscription: Subscription = { status: "inactive", type: null, cadence: "none", expires_on: null, cancel_pending: false, next_adjustment_at: null };
-const me: Me = { email: "a@example.com", credit_balance: "4.01", delivery_email: null, email_verified_at: "2026-09-30T12:00:00Z", delivery_email_verified_at: null, tos_accepted_at: null, has_questionnaire: true, has_holdings: false, missing: [], pending_email_verifications: [], report_language: "en", report_currency: "USD", email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"], news_flash_enabled: false, subscription };
+const me: Me = { email: "a@example.com", credit_balance: "4.01", delivery_email: null, email_verified_at: "2026-09-30T12:00:00Z", delivery_email_verified_at: null, tos_accepted_at: null, has_questionnaire: true, has_holdings: false, missing: [], pending_email_verifications: [], report_language: "en", report_currency: "USD", email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"], news_flash_enabled: false, email_delivery: { account_email: "a@example.com", account_email_verified: true, backup_email: null, backup_email_status: "none", recipient: "account", paused: false, next_steps: [] }, subscription };
 function show(s: Partial<Subscription> = {}, verified = true) {
   render(<ProfilePageBody me={{ ...me, email_verified_at: verified ? me.email_verified_at : null, subscription: { ...subscription, ...s } }} hadLoadError={false} />);
   return screen.getByRole("combobox", { name: "reportScheduleHeading" });

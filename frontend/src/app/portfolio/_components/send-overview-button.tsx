@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
@@ -14,7 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { sendPortfolioOverview } from "@/lib/api";
+import { ApiError, sendPortfolioOverview } from "@/lib/api";
 
 // issue #202: explicit, user-clicked "Send holdings overview" — NOT a
 // formal report. The 15-minute cooldown is enforced server-side
@@ -37,7 +38,11 @@ export function SendOverviewButton({
   // issue #679: a click only opens the confirmation; Confirm sends.
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [status, setStatus] = useState<
-    { kind: "idle" } | { kind: "sent" } | { kind: "cooldown"; minutes: number } | { kind: "error" }
+    | { kind: "idle" }
+    | { kind: "sent" }
+    | { kind: "cooldown"; minutes: number }
+    | { kind: "no_recipient" }
+    | { kind: "error" }
   >({ kind: "idle" });
 
   const send = () => {
@@ -55,8 +60,12 @@ export function SendOverviewButton({
           // cooldown, an actual failure, so it gets the error message.
           setStatus({ kind: "error" });
         }
-      } catch {
-        setStatus({ kind: "error" });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409 && err.message === "no_email_recipient") {
+          setStatus({ kind: "no_recipient" });
+        } else {
+          setStatus({ kind: "error" });
+        }
       }
     });
   };
@@ -72,6 +81,13 @@ export function SendOverviewButton({
       {status.kind === "cooldown" && (
         <p className="text-xs text-muted-foreground">
           {t("sendOverviewCooldown", { minutes: status.minutes })}
+        </p>
+      )}
+      {status.kind === "no_recipient" && (
+        <p role="alert" className="text-xs text-destructive">
+          <Link href="/profile" className="underline underline-offset-2">
+            {t("sendOverviewNoRecipient")}
+          </Link>
         </p>
       )}
       {status.kind === "error" && (

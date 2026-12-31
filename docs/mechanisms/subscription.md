@@ -86,12 +86,13 @@ the flag without charging. Selecting the original plan before expiry also
 resumes. Error codes are `no_subscription`, `no_change`
 and the common `daily_limit`.
 
-Report-email unsubscribe still clears the matching verification timestamp
-and immediately stops delivery to that address. If no verified address
-remains, `cancel_for_no_verified_email` marks an active subscription pending
-cancellation. This system action ignores and does not consume the daily
-adjustment lock. Another verified address prevents cancellation. Re-verifying
-an email does not automatically resume a cancelled subscription. The scheduled check transitions to cancelled after expiry.
+Report-email unsubscribe (#979) sets `users.email_recipient='none'` when the
+token matches the current content recipient, stopping briefings and other
+content emails without clearing verified timestamps or cancelling or altering
+the subscription. Active subscriptions continue charging and generating
+scheduled reports for web and Agent access; emails resume when the user chooses
+a verified receiving address on Profile or via the Agent API. Subscription
+notices still go to the verified account address.
 
 Issue #876: subscribing, resuming, quotes and scheduled renewal/recovery no longer require a verified email; scheduled report delivery still does. Turning off all briefing email sections in Profile (#967) stops report emails without changing the subscription or its charges.
 
@@ -410,3 +411,4 @@ are not repriced.
 - #877 (2026-11-12): Agent snapshots, macro headlines and holdings admit every active plan; Agent subscription reuses Profile charges and daily lock.
 - #920 (2026-12-23): Agent current-holdings routes no longer require an active subscription; unsubscribed users keep the 30-row cap.
 - #970 PR 2 (2026-12-30): Added `users.news_flash_enabled` (boolean, not null, default `false`, migration `k97000000002`), exposed on `GET /me` and updated via `PATCH /me/news-flash` (`{"enabled": bool}` -> `{"news_flash_enabled": bool}`, recording a `settings` activity). Enabling requires active Jade (`403 subscription_required` otherwise); disabling is always allowed. The saved flag survives plan changes, while delivery requires active Jade.
+- #979 (2026-12-31): Removed `cancel_for_no_verified_email` and the verified-email condition in `_active_user_conditions`. Unsubscribing from content emails sets `users.email_recipient='none'` without cancelling or altering the subscription; active subscriptions continue charging and generating scheduled reports for web and Agent access. Subscription notices (`_send_notice`) now use `notice_recipient_with_purpose` so they still reach a verified account email while content emails are paused. Updated Terms section 4 and unsubscribe copy across all four locales.

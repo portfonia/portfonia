@@ -140,12 +140,8 @@ def test_active_user_ids_mwf_still_excludes_no_holdings_users(db_session: Sessio
 def test_active_user_ids_excludes_unverified_users_on_every_cadence(
     db_session: Session,
 ) -> None:
-    """Issue #276 Layer 1: a user with neither `email_verified_at` nor
-    `delivery_email_verified_at` set has nowhere a report can be delivered,
-    so the fan-out must skip them on EVERY cadence — unlike the mwf-only
-    holdings gate, this condition is not scoped to `_HOLDINGS_GATED_CADENCES`.
-    (Their holding rows stay — see the mwf case — the user is the unit that
-    is excluded.)"""
+    """#979: active subscribers always enter report fan-out regardless of
+    email verification state (reports remain readable on the web and via agent)."""
     db_session.add_all(
         [
             _user(_U1, "u1@example.com", cadence="mwf"),
@@ -154,8 +150,8 @@ def test_active_user_ids_excludes_unverified_users_on_every_cadence(
         ]
     )
     db_session.flush()
-    assert active_user_ids(db_session, "mwf") == []
-    assert active_user_ids(db_session, "weekly") == []
+    assert active_user_ids(db_session, "mwf") == [_U1]
+    assert active_user_ids(db_session, "weekly") == [_U2]
 
 
 def test_active_user_ids_includes_user_verified_via_either_field(

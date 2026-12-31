@@ -105,9 +105,11 @@ Request: `GET /agent/v1/account`, with no body and no subscription requirement.
 Returns `subscription` unchanged from Profile, including `next_adjustment_at`,
 `balance` with cash, gift and total as two-place decimal strings, `plans` in
 Weekly, Mon/Wed/Fri, Daily, Jade order, `top_up_url`, `web_pages`,
-`email_verified` (`bool`), and `signup_credits_pending` (two-place decimal
+`email_verified` (`bool`), `signup_credits_pending` (two-place decimal
 string when the account email is unverified and no signup grant row exists,
-otherwise `null`).
+otherwise `null`), and `email_delivery` (`account_email`,
+`account_email_verified`, `backup_email`, `backup_email_status`, `recipient`,
+`paused`, `next_steps`).
 
 ```json
 {
@@ -122,7 +124,16 @@ otherwise `null`).
   "top_up_url":"https://portfonia.com/profile",
   "web_pages":{"portfolio":"https://portfonia.com/portfolio","performance":"https://portfonia.com/portfolio/performance","account":"https://portfonia.com/profile"},
   "email_verified":true,
-  "signup_credits_pending":null
+  "signup_credits_pending":null,
+  "email_delivery":{
+    "account_email":"you@example.com",
+    "account_email_verified":true,
+    "backup_email":null,
+    "backup_email_status":"none",
+    "recipient":"account",
+    "paused":false,
+    "next_steps":[]
+  }
 }
 ```
 
@@ -963,6 +974,41 @@ agent must sign devices out only when the user asks for it.
 - `DELETE /agent/v1/sessions` (`holdings_write` token): signs out every active
   web device for this account. Returns `204`.
 
+## Receiving email and backup address
+
+No subscription is required. Normal Agent request limits and scheduled quiet
+windows apply. Change the receiving address or backup email only when the user
+asks for it. Only the user can open a verification link. All three write
+endpoints return `email_delivery` (`account_email`, `account_email_verified`,
+`backup_email`, `backup_email_status`, `recipient`, `paused`, `next_steps`).
+
+- `PUT /agent/v1/email-recipient` (`holdings_write` token) with
+  `{"recipient":"account"}` or `{"recipient":"backup"}`: chooses which verified
+  address receives briefings and other content emails, and resumes emails if
+  paused. Returns `409` `email_not_verified` if that address is not verified.
+  When the receiving address changes, a notice is sent to the verified account
+  email.
+- `POST /agent/v1/backup-email` (`holdings_write` token) with
+  `{"email":"backup@example.com"}`: sends a verification link to the backup
+  address, replaces a pending backup address, or resends to the same address.
+  Once the user opens the link, content emails switch to the backup address
+  automatically. Check `GET /agent/v1/account` afterwards. Returns `422`
+  `invalid_email` or `same_as_account`, `409` `backup_email_exists` when a
+  different backup is already set, `429` `resend_too_soon`, or `502`
+  `verification_send_failed`.
+- `DELETE /agent/v1/backup-email` (`holdings_write` token, optional query
+  `confirm=true|false`, default `false`): removes the backup email, supersedes
+  any pending backup verification link, and switches back to the account
+  address if the backup was receiving emails. Pass `confirm=true` only when the
+  backup is verified and the account email is not; without it, returns `409`
+  `confirmation_required` so you can tell the user that no emails will be sent
+  until the account email is verified while the subscription still charges.
+
+While `email_delivery.paused` is true, content emails are off because the user
+unsubscribed or reported an email as spam, the subscription still charges, and
+briefings remain available on the website and through this API. Turn emails
+back on only when the user asks.
+
 ## Limits, errors and token security
 
 Limits apply per account across all of its tokens, only to agent endpoints that use a token:
@@ -986,10 +1032,11 @@ attempt to bypass account limits by switching tokens.
 | HTTP status | Meaning |
 | --- | --- |
 | 401 | Missing, unknown, expired or revoked token; inactive user; or session JWT used instead of an API token (`unauthorized`). |
-| 403 | Required subscription missing (`subscription_required`): Advanced or Jade for technical position; Jade for Jade results. A subscription, holdings write, or session sign-out with a read-only token returns structured `holdings_write_required`. |
-| 409 | Agent signup address may already exist (`email_unavailable`); subscription errors (`jade_managed`, etc.); or holdings conflicts (`version_conflict`, `idempotency_conflict`, `holding_limit`, `last_holding_requires_ui`). |
-| 422 | Missing or invalid parameters, including dates, ranges or Jade scenario. |
-| 429 | Request limit or burst lock (`too many attempts, try again later`), or scheduled quiet window (`paused for a scheduled system job, not because of your requests; retry after the number of seconds in Retry-After`); includes positive `Retry-After` seconds. |
+| 403 | Required subscription missing (`subscription_required`): Advanced or Jade for technical position; Jade for Jade results. A subscription, holdings write, session sign-out, or receiving-email change with a read-only token returns structured `holdings_write_required`. |
+| 409 | Agent signup address may already exist (`email_unavailable`); subscription errors (`jade_managed`, etc.); holdings conflicts (`version_conflict`, `idempotency_conflict`, `holding_limit`, `last_holding_requires_ui`); or receiving-email conflicts (`email_not_verified`, `backup_email_exists`, `confirmation_required`). |
+| 422 | Missing or invalid parameters, including dates, ranges, Jade scenario, or backup email (`invalid_email`, `same_as_account`). |
+| 429 | Request limit or burst lock (`too many attempts, try again later`), or scheduled quiet window (`paused for a scheduled system job, not because of your requests; retry after the number of seconds in Retry-After`), both with positive `Retry-After` seconds; backup resend cooldown (`resend_too_soon`, no `Retry-After` header — wait 60 seconds). |
+| 502 | External verification email send failed (`verification_send_failed`); nothing local was changed, retry. |
 | 503 | Rate-limit protection is unavailable; access fails closed (`temporarily unavailable`). |
 
 At most five active tokens are allowed. A token unused for 60 days expires

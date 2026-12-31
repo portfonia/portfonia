@@ -100,7 +100,9 @@ def test_status_expired_token_reports_not_found(app_client: TestClient) -> None:
 
 
 def test_confirm_revokes_delivery_email_only(app_client: TestClient, db_session: Session) -> None:
-    db_session.add(_user())
+    user_row = _user()
+    user_row.email_recipient = "backup"
+    db_session.add(user_row)
     db_session.add(_verified_row(purpose="delivery_email", email="delivery@example.com"))
     db_session.add(_verified_row(purpose="account_email", email="acct@example.com"))
     db_session.commit()
@@ -113,7 +115,8 @@ def test_confirm_revokes_delivery_email_only(app_client: TestClient, db_session:
     db_session.expire_all()
     user = db_session.get(User, _UID)
     assert user is not None
-    assert user.delivery_email_verified_at is None
+    assert user.email_recipient == "none"
+    assert user.delivery_email_verified_at is not None
     assert user.email_verified_at is not None
 
     rows = db_session.execute(select(EmailVerification)).scalars().all()
@@ -135,7 +138,8 @@ def test_confirm_revokes_account_email_only(app_client: TestClient, db_session: 
     db_session.expire_all()
     user = db_session.get(User, _UID)
     assert user is not None
-    assert user.email_verified_at is None
+    assert user.email_recipient == "none"
+    assert user.email_verified_at is not None
     assert user.delivery_email_verified_at is not None
 
 
@@ -170,9 +174,8 @@ def test_confirm_bad_token_returns_generic_400(app_client: TestClient) -> None:
 def test_confirm_same_mailbox_on_both_fields_clears_both_timestamps(
     app_client: TestClient, db_session: Session
 ) -> None:
-    """Design §3.7 is per-address, not per-purpose: if account email and
-    delivery email are the same mailbox, a delivery-purpose click must not
-    leave email_verified_at set (PR #279 review)."""
+    """#979: unsubscribing the current content recipient sets email_recipient='none'
+    and keeps verified timestamps intact."""
     db_session.add(_user(email="same@example.com", delivery_email="same@example.com"))
     db_session.commit()
     token = create_token(user_id=_UID, purpose="delivery_email", email="same@example.com")
@@ -183,8 +186,9 @@ def test_confirm_same_mailbox_on_both_fields_clears_both_timestamps(
     db_session.expire_all()
     user = db_session.get(User, _UID)
     assert user is not None
-    assert user.email_verified_at is None
-    assert user.delivery_email_verified_at is None
+    assert user.email_recipient == "none"
+    assert user.email_verified_at is not None
+    assert user.delivery_email_verified_at is not None
     revoked = db_session.execute(
         select(EmailVerification).where(EmailVerification.status == "revoked")
     ).scalar_one()

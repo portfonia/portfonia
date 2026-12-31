@@ -169,7 +169,7 @@ def test_unverified_rules_3_5(db_session: Session, state: str, expected: str) ->
         assert u.credit_gift_balance == Decimal("4.01")
         assert len(charges(db_session, u)) == 1
         notice.assert_not_called()
-    assert active_users(db_session, "weekly") == []
+    assert active_users(db_session, "weekly") == [u]
 
 
 def test_population_without_holdings_and_disabled_account(db_session: Session) -> None:
@@ -248,6 +248,7 @@ def test_reminder_conditions_and_verified_delivery(db_session: Session) -> None:
     u = subscriber(db_session, "0.40")
     u.delivery_email = "delivery@example.com"
     u.delivery_email_verified_at = datetime(2026, 10, 17, tzinfo=ET)
+    u.email_recipient = "backup"
     db_session.commit()
     with patch.object(s, "send_subscription_notice") as notice:
         s.maybe_send_low_balance_reminder(db_session, u.id)

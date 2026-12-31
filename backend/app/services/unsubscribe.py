@@ -1,8 +1,9 @@
-"""Report-email unsubscribe (issue #257, design doc §3.7).
+"""Report-email unsubscribe (issue #257, updated #979).
 
 GET-inert status lookup (token decode only — no DB) plus the one
-state-changing confirm that clears the matching `users.*_verified_at`
-field and appends a `status=revoked` audit row.
+state-changing confirm that sets `users.email_recipient = 'none'` when the
+token's address is the current content recipient and appends a `status=revoked`
+audit row. Verified timestamps and subscriptions are left untouched.
 """
 
 from __future__ import annotations
@@ -16,8 +17,8 @@ from sqlalchemy.orm import Session
 
 from app.models.email_verification import EmailVerification
 from app.models.user import User
-from app.services.subscription import cancel_for_no_verified_email, has_verified_email
 from app.services.unsubscribe_token import UnsubscribeClaims, verify_token
+from app.services.user_directory import recipient_email_with_purpose
 
 UNSUBSCRIBE_REJECTED_MESSAGE = "invalid or expired unsubscribe link"
 
@@ -49,24 +50,13 @@ def confirm_unsubscribe(session: Session, *, token: str) -> UnsubscribeClaims:
     if claims is None:
         raise UnsubscribeRejected(UNSUBSCRIBE_REJECTED_MESSAGE)
 
-    user = session.get(User, claims.user_id)
+    user = session.get(User, claims.user_id, with_for_update=True, populate_existing=True)
     if user is None:
         raise UnsubscribeRejected(UNSUBSCRIBE_REJECTED_MESSAGE)
 
-    # Scope is the address in the token, not the purpose and not the
-    # account. If both `users.email` and `users.delivery_email` currently
-    # hold that mailbox, both timestamps clear — otherwise a
-    # delivery-purpose click would leave account-email verified and
-    # #276's future gate would keep mailing the same inbox (PR #279
-    # review). A replaced address (column no longer equals claims.email)
-    # is left untouched.
-    if user.email == claims.email:
-        user.email_verified_at = None
-    if user.delivery_email == claims.email:
-        user.delivery_email_verified_at = None
-
-    if not has_verified_email(user):
-        cancel_for_no_verified_email(user)
+    current = recipient_email_with_purpose(session, user.id)
+    if current is not None and current[0] == claims.email:
+        user.email_recipient = "none"
 
     now = datetime.now(UTC)
     session.add(

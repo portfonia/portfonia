@@ -55,7 +55,7 @@ def test_schema_operation_inventory_security_and_references(app_client: TestClie
         for method in route.methods
     }
     assert operations == inventory
-    assert len(operations) == 26
+    assert len(operations) == 29
     assert {
         ("POST", "/agent/v1/signup"),
         ("GET", "/agent/v1/account"),

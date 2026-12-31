@@ -443,9 +443,6 @@
       "everyOtherDay": "Lun/Mié/Vie",
       "daily": "Diario (Advanced)"
     },
-    "deliveryEmailHeading": "Correo de entrega de informes",
-    "deliveryEmailFallbackNote": "No hay dirección de entrega aparte; se usa el correo de su cuenta.",
-    "deliveryEmailUnverifiedNote": "Esta dirección no está verificada.",
     "reportLanguageLabel": "Idioma de los informes",
     "reportLanguageError": "No se pudo actualizar el idioma de sus informes. Inténtelo de nuevo.",
     "reportCurrencyLabel": "Moneda de los informes",
@@ -475,7 +472,6 @@
     "emailVerificationStatusPending": "Esperando su confirmación",
     "emailVerificationStatusUndeliverable": "No se pudo entregar. Revise la dirección y vuelva a enviar.",
     "emailVerificationPurposeAccount": "Correo de la cuenta",
-    "emailVerificationPurposeDelivery": "Correo de entrega de informes",
     "emailVerificationPurpose": "Uso: {purpose}",
     "emailVerificationResendButton": "Reenviar",
     "emailVerificationResending": "Enviando...",
@@ -594,7 +590,27 @@
     "passkeyLoadError": "No se pudieron cargar las llaves de acceso.",
     "passkeyDeleteError": "No se pudo eliminar la llave de acceso.",
     "deleteAccountUsePasskey": "Usar una llave de acceso en su lugar",
-    "deleteAccountPasskeyInvalid": "No se pudo verificar la llave de acceso. Inténtelo de nuevo o use su contraseña."
+    "deleteAccountPasskeyInvalid": "No se pudo verificar la llave de acceso. Inténtelo de nuevo o use su contraseña.",
+    "receivingEmailHeading": "Correo de recepción",
+    "receivingEmailDescription": "Los futuros correos se enviarán a la dirección seleccionada.",
+    "accountEmailGroup": "Correo de la cuenta",
+    "backupEmailGroup": "Correo de respaldo",
+    "emailStatusVerified": "Verificado",
+    "emailStatusUnverified": "No verificado",
+    "emailStatusPending": "Verificación pendiente",
+    "emailStatusUndeliverable": "Error de entrega",
+    "sendVerificationButton": "Enviar correo de verificación",
+    "resendBackupButton": "Reenviar",
+    "removeBackupButton": "Eliminar",
+    "invalidEmailError": "Introduzca una dirección de correo válida.",
+    "backupEmailSameAsAccount": "El correo de respaldo debe ser distinto al correo de su cuenta.",
+    "backupEmailExists": "Elimine el correo de respaldo actual antes de añadir otro.",
+    "emailRecipientError": "No se pudo actualizar su correo de recepción. Inténtelo de nuevo.",
+    "emailPausedNotice": "Los correos están desactivados. Su suscripción y sus cargos continúan, sus informes siguen disponibles en el sitio web y su agente puede seguir leyéndolos. Elija un correo de recepción para volver a activarlos.",
+    "removeBackupConfirmTitle": "¿Eliminar correo de respaldo?",
+    "removeBackupConfirmBody": "El correo de su cuenta no está verificado. Si elimina su correo de respaldo, no se enviará ningún correo hasta que verifique el de su cuenta, mientras su suscripción y sus cargos continúan. ¿Desea eliminarlo?",
+    "removeBackupConfirmCancel": "Cancelar",
+    "removeBackupConfirmAction": "Eliminar"
   },
   "portfolio": {
     "riskPanel": {
@@ -850,7 +866,8 @@
       "noSnapshot": "No hay instantáneas de posiciones en esta fecha o antes.",
       "noHoldings": "No hay posiciones con símbolo bursátil.",
       "noPoints": "No hay cierres capturados en estas fechas."
-    }
+    },
+    "sendOverviewNoRecipient": "No hay ningún correo de recepción disponible. Configure uno en su página de Perfil."
   },
   "home": {
     "hero": {
@@ -1333,7 +1350,7 @@
     "deliveryUnverified": "Los informes no se enviarán hasta verificar {deliveryEmail}.",
     "errorLoadFailed": "No se pudo cargar su cuenta.",
     "subscriptionPlans": "Portfonia envía resúmenes programados a suscriptores. Hay cuatro planes: semanal (0.99 créditos al mes), Lun/Mié/Vie (1.99), diario Advanced (2.49, días laborables con titulares de posiciones y situación técnica para agentes) y Jade (9.99, herramientas de riesgo de cartera, todo lo incluido en Advanced y un calendario de resúmenes que usted elige). Las posiciones guardadas, incluido el efectivo y las posiciones en observación, se limitan a 30, 50 mientras Advanced está activo y 100 mientras Jade está activo. Suscríbase a Jade en la página Jade. Sin suscripción, su agente de IA también puede leer instantáneas diarias y titulares macroeconómicos, y gestionar posiciones actuales con un token de escritura.",
-    "subscriptionRequirements": "Hasta suscribirse, no se envían resúmenes programados y algunas funciones pueden no estar disponibles. Los resúmenes programados también requieren una dirección de correo verificada.",
+    "subscriptionRequirements": "Hasta suscribirse, no se envían resúmenes programados y algunas funciones pueden no estar disponibles. Los correos también requieren una dirección de correo verificada.",
     "choosePlan": "Elegir un plan"
   },
   "emailVerification": {
@@ -1353,10 +1370,10 @@
   },
   "unsubscribe": {
     "heading": "Cancelar entrega por correo",
-    "subtitle": "¿Cancelar la entrega a {email}? Esta dirección dejará de recibir informes hasta que se verifique de nuevo. Si no queda ninguna dirección verificada, la suscripción continúa hasta el final del período pagado, no se devuelve nada y luego se cancela. Verificar de nuevo una dirección no la reanuda; debe reanudarla en su Perfil.",
+    "subtitle": "¿Cancelar la suscripción de correos para {email}? Los informes y otros correos de contenido se detendrán hasta que elija una dirección de recepción en su página de Perfil. Su suscripción y sus cargos continúan, y sus informes siguen disponibles en el sitio web. Los avisos de cuenta y seguridad siguen enviándose al correo verificado de su cuenta.",
     "confirmButton": "Confirmar cancelación",
     "confirming": "Cancelando...",
-    "successBody": "Se canceló la entrega a {email}. Las otras direcciones verificadas de esta cuenta no se ven afectadas.",
+    "successBody": "Ha cancelado los correos para {email}. Su suscripción continúa; puede cancelarla en su página de Perfil.",
     "setAddressLink": "Haga clic aquí para establecer otra dirección receptora.",
     "invalidOrExpired": "Este enlace de cancelación no es válido o ha vencido.",
     "genericError": "Ocurrió un problema. Inténtelo de nuevo."
@@ -1373,7 +1390,7 @@
     "resellerNotice": "Nuestro proceso de pedidos se realiza mediante nuestro revendedor en línea Paddle.com. Paddle.com es el comerciante registrado (Merchant of Record) para todos nuestros pedidos. Paddle atiende todas las consultas de servicio al cliente y gestiona las devoluciones.",
     "terms": {
       "title": "Términos de servicio",
-      "lastUpdated": "Última actualización: 2026-12-24",
+      "lastUpdated": "Última actualización: 2026-12-31",
       "intro": "Estos Términos de servicio rigen su uso de Portfonia. Léalos junto con nuestra Política de privacidad y Política de reembolsos.",
       "sections": [
         {
@@ -1405,7 +1422,7 @@
             "La tarifa de su plan se descuenta de su saldo al inicio de cada período mensual, primero de los créditos de cortesía. Si cambia de plan, la parte no utilizada de la tarifa del mes actual se devuelve proporcionalmente a su saldo y el nuevo plan comienza ese día. La única excepción es el período gratuito único de Jade descrito en la página de precios: esa mejora no devuelve la parte no utilizada de la tarifa del plan anterior. Si cancela, el plan permanece activo hasta el final del período ya pagado y no se devuelve nada.",
             "Puede ajustar su suscripción (suscribirse, cambiar de plan, cancelar o reanudar) una vez al día, hora del Este.",
             "Cambiar el calendario de resúmenes de Jade en la página de Jade no es un ajuste de suscripción y no tiene límite. La suscripción, cancelación y reanudación de Jade se realizan en la página de Jade; para pasar a otro plan, cancele Jade y suscríbase al nuevo después de finalizar el período de Jade.",
-            "Si cancela la entrega de informes a una dirección y no queda ninguna dirección verificada, su suscripción se considera cancelada: sigue activa hasta el final del período pagado, no se devuelve nada y no se reanuda al verificar otra vez una dirección.",
+            "Si cancela la recepción de correos de informes, su suscripción continúa y se sigue cobrando la cuota de su plan. Sus informes siguen disponibles en el sitio web y los correos se reanudan cuando elija una dirección de recepción en su página de Perfil. Para detener los cargos, cancele su suscripción.",
             "Los recordatorios de saldo y avisos de vencimiento se envían solo a una dirección verificada.",
             "Los créditos no vencen. Solo pueden utilizarse para suscripciones de Portfonia, no son transferibles y no tienen valor en efectivo salvo lo dispuesto en la Política de reembolsos.",
             "Referidos. Si una persona referida por usted se une a Portfonia y después se suscribe o compra créditos, puede recibir créditos como recompensa. Portfonia determina y puede cambiar su importe en cualquier momento. Una recompensa ligada a una compra se revierte si esa compra se reembolsa, incluso si su saldo queda negativo. Portfonia puede retener o revertir recompensas obtenidas mediante uso indebido del programa.",
@@ -1423,7 +1440,7 @@
           "heading": "6. Uso aceptable",
           "body": [
             "Acepta no hacer uso indebido del Servicio, incluyendo intentar acceder a datos de otro usuario, interferir con su funcionamiento o construir un producto competidor a partir de sus resultados.",
-            "Los tokens de API permiten que el software que elija lea sus datos. Un token que cree en la página Agente de IA es de solo lectura salvo que elija escritura de posiciones. Un agente que cree una cuenta para usted recibe un token de escritura de posiciones. Un token de escritura de posiciones permite modificar las posiciones actuales con o sin suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio.",
+            "Los tokens de API permiten que el software que elija lea sus datos. Un token que cree en la página Agente de IA es de solo lectura salvo que elija escritura de posiciones. Un agente que cree una cuenta para usted recibe un token de escritura de posiciones. Un token de escritura de posiciones permite modificar las posiciones actuales con o sin suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta, cambiar qué dirección verificada recibe correos y añadir o eliminar el correo de respaldo. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio.",
             "No puede crear cuentas repetidamente, ni por sí mismo ni mediante un agente, para obtener créditos de cortesía u otros beneficios."
           ]
         },
@@ -1715,7 +1732,7 @@
     "settingsTitle": "Configuración de tokens",
     "tokenRule": "Puede tener hasta 5 tokens activos. Los no utilizados durante 60 días vencen automáticamente.",
     "permissionLabel": "Permiso",
-    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios no requieren suscripción; los cambios requieren permiso de escritura de posiciones. Un token de escritura de posiciones también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta. También puede cerrar sesión en dispositivos web sin afectar los tokens de AI Agent.",
+    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios no requieren suscripción; los cambios requieren permiso de escritura de posiciones. Un token de escritura de posiciones también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta. También puede cerrar sesión en dispositivos web sin afectar los tokens de AI Agent. También puede cambiar qué dirección verificada recibe correos y añadir o eliminar el correo de respaldo.",
     "permissions": {
       "read_only": "Solo lectura",
       "holdings_write": "Escritura de posiciones"
@@ -1863,7 +1880,22 @@
       "sessionsSignOutAllPath": "DELETE https://api.portfonia.com/agent/v1/sessions",
       "sessionsSignOutAllAccess": "Token de escritura de posiciones; no requiere suscripción.",
       "sessionsSignOutAllAction": "Cierra sesión en todos los dispositivos web activos de esta cuenta.",
-      "sessionsSignOutAllNote": "No revoca los tokens de AI Agent. Un agente solo debe cerrar sesión en dispositivos cuando el usuario lo solicite."
+      "sessionsSignOutAllNote": "No revoca los tokens de AI Agent. Un agente solo debe cerrar sesión en dispositivos cuando el usuario lo solicite.",
+      "emailRecipientSelectHeading": "Elegir correo de recepción",
+      "emailRecipientSelectPath": "PUT https://api.portfonia.com/agent/v1/email-recipient",
+      "emailRecipientSelectAccess": "Token con permiso de escritura de posiciones; no requiere suscripción.",
+      "emailRecipientSelectAction": "Selecciona el correo verificado de la cuenta o el correo de respaldo para recibir correos de contenido.",
+      "emailRecipientSelectNote": "Cambie la dirección solo cuando el usuario lo solicite. Envía un aviso al correo verificado de la cuenta cuando cambia la dirección.",
+      "backupEmailAddHeading": "Añadir o reenviar correo de respaldo",
+      "backupEmailAddPath": "POST https://api.portfonia.com/agent/v1/backup-email",
+      "backupEmailAddAccess": "Token con permiso de escritura de posiciones; no requiere suscripción.",
+      "backupEmailAddAction": "Envía un enlace de verificación a un correo de respaldo o lo reenvía.",
+      "backupEmailAddNote": "Solo el usuario puede abrir el enlace de verificación. Los correos cambian automáticamente a la dirección de respaldo una vez verificada.",
+      "backupEmailRemoveHeading": "Eliminar correo de respaldo",
+      "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
+      "backupEmailRemoveAccess": "Token con permiso de escritura de posiciones; no requiere suscripción.",
+      "backupEmailRemoveAction": "Elimina el correo de respaldo y vuelve al correo de la cuenta si el respaldo estaba recibiendo los correos.",
+      "backupEmailRemoveNote": "Requiere confirm=true solo cuando el respaldo está verificado y el correo de la cuenta no. Elimínelo solo cuando el usuario lo solicite."
     },
     "guideLink": "Vea qué puede hacer su agente y cómo."
   },

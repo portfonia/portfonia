@@ -18,13 +18,13 @@ import { PasskeysCard } from "./passkeys-card";
 import { PendingVerificationsList } from "./pending-verifications-list";
 import { SessionsCard } from "./sessions-card";
 import { CreditPurchase } from "./credit-purchase";
+import { EmailRecipientSection } from "./email-recipient-section";
 import { EmailSectionsControl } from "./email-sections-control";
 import { NewsFlashControl } from "./news-flash-control";
 import { useReportCurrency } from "./use-report-currency";
 import { SubscriptionDialog } from "./subscription-dialog";
 import { useSubscription } from "./use-subscription";
 import { useReportLanguage } from "./use-report-language";
-import { useVerificationResend } from "./use-verification-resend";
 import { useVerificationSend } from "./use-verification-send";
 
 const planLabelKeys: Record<SubscriptionType, string> = {
@@ -75,12 +75,8 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
   // actually governed by them — had no in-app path to either document after
   // the moment they ticked the signup checkbox.
   const tLegalNav = useTranslations("legal.nav");
-  // Shared with PendingVerificationsList (issue #269 §6: the delivery-email
-  // section's inline resend runs the same flow).
-  const resend = useVerificationResend();
   // Issue #289 §10: the noVerifiedRecipient gap card's "Send verification"
-  // buttons — creates a fresh record for one of the account's own known
-  // fields, no existing pending/undeliverable record required.
+  // button — creates a fresh record for the account address.
   const send = useVerificationSend();
   // Issue #308: the new Report Language control's save-immediately flow.
   const reportLanguage = useReportLanguage();
@@ -97,12 +93,6 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
     );
   }
 
-  // Design decision (issue #220 PR): delivery_email unset falls back to the
-  // account email for display, with a note — mirrors the backend's own
-  // recipient_email() fail-open-to-account-email semantics, but made
-  // visible to the user instead of silent.
-  const deliveryEmailDisplay = me.delivery_email ?? me.email;
-
   // Gap card (issue #221 §2.6): guidance only, never forced — renders
   // nothing when `missing` is empty. Buttons never carry ?onboarding=1
   // (that query string has exactly one trigger, the post-signup redirect).
@@ -111,39 +101,14 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
     holdings: { href: "/holdings", label: t("missingSetupHoldings") },
   };
 
-  // Issue #269 §1/§3: the Email Verification section renders when there are
-  // actionable records (pending/undeliverable), OR when the account has no
-  // verified receiving address at all (both timestamps null — the "reports
-  // will not be sent" state). Nothing pending AND at least one verified
-  // address → hidden, same as before #269.
   const isJade = me.subscription.status === "active" && me.subscription.type === "jade";
   const noVerifiedRecipient = me.email_verified_at == null && me.delivery_email_verified_at == null;
-  const showEmailVerification = me.pending_email_verifications.length > 0 || noVerifiedRecipient;
-
-  // Issue #269 §6: unverified is derived per scope — a set delivery_email is
-  // checked against its own timestamp; the account-email fallback against
-  // the account timestamp.
-  const deliveryEmailUnverified =
-    (me.delivery_email != null && me.delivery_email_verified_at == null) ||
-    (me.delivery_email == null && me.email_verified_at == null);
-  // The inline Resend button needs an existing resendable record for the
-  // displayed address — resend only accepts the caller's own
-  // pending/undeliverable rows. No record → the note still shows, no button.
-  const deliveryResendTarget = me.pending_email_verifications.find(
-    (v) =>
-      v.email === deliveryEmailDisplay &&
-      v.purpose === (me.delivery_email != null ? "delivery_email" : "account_email"),
+  const accountPendingVerifications = me.pending_email_verifications.filter(
+    (v) => v.purpose === "account_email",
   );
+  const showEmailVerification = accountPendingVerifications.length > 0 || noVerifiedRecipient;
 
-  // Issue #289 (PR #292 review): a purpose that already has an actionable
-  // (pending/undeliverable) row must not also offer "Send verification" —
-  // POST /email-verifications would create_verification-supersede the live
-  // token already in the inbox, and the email the user just received would
-  // then fail confirm as "invalid or expired". The list below (Resend) is
-  // the only action for that purpose; the gap-card Send is the recovery
-  // path for purposes with NO actionable row (e.g. verified → revoked).
-  const hasActionableRow = (purpose: string, email: string) =>
-    me.pending_email_verifications.some((v) => v.purpose === purpose && v.email === email);
+  const hasActionableAccountRow = accountPendingVerifications.some((v) => v.email === me.email);
 
   return (
     <div className="flex flex-col gap-6">
@@ -194,7 +159,7 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
                     delivery_email == email renders two rows deliberately:
                     the two fields verify independently. */}
                 <div className="flex flex-col gap-2">
-                  {!hasActionableRow("account_email", me.email) && (
+                  {!hasActionableAccountRow && (
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex flex-col">
                         <span className="text-xs text-muted-foreground">
@@ -213,26 +178,6 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
                       </Button>
                     </div>
                   )}
-                  {me.delivery_email != null &&
-                    !hasActionableRow("delivery_email", me.delivery_email) && (
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex flex-col">
-                          <span className="text-xs text-muted-foreground">
-                            {t("emailVerificationPurposeDelivery")}
-                          </span>
-                          <span className="text-sm">{me.delivery_email}</span>
-                        </div>
-                        <Button
-                          variant="outline"
-                          disabled={send.pendingPurpose !== null}
-                          onClick={() => void send.handleSend("delivery_email")}
-                        >
-                          {send.pendingPurpose === "delivery_email"
-                            ? t("emailVerificationResending")
-                            : t("emailVerificationSendButton")}
-                        </Button>
-                      </div>
-                    )}
                 </div>
                 {send.error && (
                   <p className="text-sm text-destructive" role="alert">
@@ -241,7 +186,7 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
                 )}
               </div>
             )}
-            <PendingVerificationsList verifications={me.pending_email_verifications} />
+            <PendingVerificationsList verifications={accountPendingVerifications} />
           </CardContent>
         </Card>
       )}
@@ -383,46 +328,10 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
           </div>
           <EmailSectionsControl initialSections={me.email_sections} />
           {isJade && <NewsFlashControl initialEnabled={me.news_flash_enabled} />}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm text-foreground/80">{t("deliveryEmailHeading")}</span>
-            <div className="flex items-center justify-between gap-3">
-              <span
-                className={
-                  deliveryEmailUnverified
-                    ? "text-sm italic text-muted-foreground"
-                    : "text-sm"
-                }
-              >
-                {deliveryEmailDisplay}
-              </span>
-              {deliveryEmailUnverified && deliveryResendTarget && (
-                <Button
-                  variant="outline"
-                  disabled={resend.pendingId !== null}
-                  onClick={() => void resend.handleResend(deliveryResendTarget.id)}
-                >
-                  {resend.pendingId === deliveryResendTarget.id
-                    ? t("emailVerificationResending")
-                    : t("emailVerificationResendButton")}
-                </Button>
-              )}
-            </div>
-            {deliveryEmailUnverified && (
-              <span className="text-xs text-muted-foreground">
-                {t("deliveryEmailUnverifiedNote")}
-              </span>
-            )}
-            {!me.delivery_email && (
-              <span className="text-xs text-muted-foreground">
-                {t("deliveryEmailFallbackNote")}
-              </span>
-            )}
-            {resend.error && (
-              <p className="text-sm text-destructive" role="alert">
-                {resend.error}
-              </p>
-            )}
-          </div>
+          <EmailRecipientSection
+            emailDelivery={me.email_delivery}
+            pendingVerifications={me.pending_email_verifications}
+          />
         </CardContent>
       </Card>
 

@@ -959,6 +959,8 @@ def send_report_for_user(
     user = session.get(User, user_id)
     if user is not None and len(user.email_sections) == 0:
         raise HTTPException(status_code=409, detail="User has turned off all email sections")
+    if user is not None and user.email_recipient == "none":
+        raise HTTPException(status_code=409, detail="User has turned off emails")
     if not send_report_email(report, session):
         raise HTTPException(status_code=502, detail="Email delivery failed — check server logs")
     return {
@@ -1035,6 +1037,8 @@ def rerun_report_for_user(
 
     claimed_cooldown_email: str | None = None
     if req.resend:
+        if user.email_recipient == "none":
+            raise HTTPException(status_code=409, detail="User has turned off emails")
         # issue #104 requirement #6: 15-minute manual-resend cooldown, keyed
         # by recipient address — checked BEFORE clearing email_sent_at/
         # provider_message_id below, because that clearing (not just the
