@@ -43,6 +43,10 @@ and a constructed sample never claims to be a real report. **Why**: issue #741.
 **How to apply**: every issue Design ends with "Public surfaces affected:" (each
 surface and its change, or "none"); reviews check it against the diff.
 
+## User settings are agent-ready (MANDATORY, 2026-12-31)
+
+An issue that adds or changes a setting the user can change on the website states in its Design how an agent reads it, changes it and is guided to the next step, or why agents cannot change it. API responses carry the current state and `next_steps`; `llms.txt` holds entry points and principles, `agent.md` the parameters. **Why**: #979, #980.
+
 ## Where to find current state
 
 This file holds **conventions and mechanisms**, not a project status board.

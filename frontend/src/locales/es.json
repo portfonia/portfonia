@@ -1440,7 +1440,7 @@
           "heading": "6. Uso aceptable",
           "body": [
             "Acepta no hacer uso indebido del Servicio, incluyendo intentar acceder a datos de otro usuario, interferir con su funcionamiento o construir un producto competidor a partir de sus resultados.",
-            "Los tokens de API permiten que el software que elija lea sus datos. Un token que cree en la página Agente de IA es de solo lectura salvo que elija escritura de posiciones. Un agente que cree una cuenta para usted recibe un token de escritura de posiciones. Un token de escritura de posiciones permite modificar las posiciones actuales con o sin suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta, cambiar qué dirección verificada recibe correos y añadir o eliminar el correo de respaldo. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio.",
+            "Los tokens de API permiten que el software que elija lea sus datos. Un token que cree en la página Agente de IA es de solo lectura salvo que elija escritura de posiciones. Un agente que cree una cuenta para usted recibe un token de escritura de posiciones. Un token de escritura de posiciones permite modificar las posiciones actuales con o sin suscripción activa y también suscribirse o cambiar de plan con el saldo de créditos de la cuenta, cambiar qué dirección verificada recibe correos, añadir o eliminar el correo de respaldo y cambiar ajustes de informes como el idioma, la moneda, las secciones del correo y el calendario de informes. Revocar tokens detiene accesos futuros y no deshace cambios guardados. Manténgalos secretos; usted es responsable de los agentes a los que entregue un token. Portfonia aplica los límites descritos en Agente de IA y puede revocar tokens para proteger su cuenta o el servicio.",
             "No puede crear cuentas repetidamente, ni por sí mismo ni mediante un agente, para obtener créditos de cortesía u otros beneficios."
           ]
         },
@@ -1732,7 +1732,7 @@
     "settingsTitle": "Configuración de tokens",
     "tokenRule": "Puede tener hasta 5 tokens activos. Los no utilizados durante 60 días vencen automáticamente.",
     "permissionLabel": "Permiso",
-    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios no requieren suscripción; los cambios requieren permiso de escritura de posiciones. Un token de escritura de posiciones también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta. También puede cerrar sesión en dispositivos web sin afectar los tokens de AI Agent. También puede cambiar qué dirección verificada recibe correos y añadir o eliminar el correo de respaldo.",
+    "permissionNote": "El permiso se fija al crear el token. Para cambiarlo, cree otro token y revoque el anterior. La lectura de posiciones actuales, la validación y el historial de cambios no requieren suscripción; los cambios requieren permiso de escritura de posiciones. Un token de escritura de posiciones también permite suscribirse o cambiar de plan con el saldo de créditos de la cuenta. También puede cerrar sesión en dispositivos web sin afectar los tokens de AI Agent. También puede cambiar qué dirección verificada recibe correos y añadir o eliminar el correo de respaldo. También puede cambiar los ajustes de informes: idioma, moneda, secciones del correo, avisos de noticias y calendario de informes de Jade.",
     "permissions": {
       "read_only": "Solo lectura",
       "holdings_write": "Escritura de posiciones"
@@ -1829,7 +1829,7 @@
       "accountHeading": "Leer cuenta y planes",
       "accountPath": "GET /agent/v1/account",
       "accountAccess": "Disponible con o sin suscripción activa; tokens de solo lectura y escritura de posiciones",
-      "accountAction": "Lea la suscripción actual, el saldo de créditos, las tarifas y funciones de los planes y la URL web de recarga.",
+      "accountAction": "Lea la suscripción actual, el saldo de créditos, las tarifas y funciones de los planes, los ajustes de informes y la URL web de recarga.",
       "accountNote": "Se aplican los límites normales de lectura. No se envía aviso de datos.",
       "subscriptionHeading": "Suscribirse o cambiar de plan",
       "subscriptionPath": "POST /agent/v1/subscription",
@@ -1895,7 +1895,12 @@
       "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
       "backupEmailRemoveAccess": "Token con permiso de escritura de posiciones; no requiere suscripción.",
       "backupEmailRemoveAction": "Elimina el correo de respaldo y vuelve al correo de la cuenta si el respaldo estaba recibiendo los correos.",
-      "backupEmailRemoveNote": "Requiere confirm=true solo cuando el respaldo está verificado y el correo de la cuenta no. Elimínelo solo cuando el usuario lo solicite."
+      "backupEmailRemoveNote": "Requiere confirm=true solo cuando el respaldo está verificado y el correo de la cuenta no. Elimínelo solo cuando el usuario lo solicite.",
+      "settingsUpdateHeading": "Cambiar ajustes de informes",
+      "settingsUpdatePath": "PATCH https://api.portfonia.com/agent/v1/settings",
+      "settingsUpdateAccess": "Token con permiso de escritura de posiciones; no requiere suscripción. Activar los avisos de noticias y cambiar el calendario de informes requieren una suscripción Jade activa.",
+      "settingsUpdateAction": "Cambia el idioma y la moneda de los informes, las secciones del resumen por correo, los avisos de noticias por correo o el calendario de informes de Jade.",
+      "settingsUpdateNote": "Cambie un ajuste solo cuando el usuario lo solicite. GET /agent/v1/account devuelve los ajustes actuales. No se envía ningún aviso."
     },
     "guideLink": "Vea qué puede hacer su agente y cómo."
   },

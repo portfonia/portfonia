@@ -52,7 +52,8 @@ fields are rejected.
   Chinese), defaulting to `"en"`. Send the language you are using with the user, and
   `"en"` for any other language; other values return 422. It sets the language of the
   user's emails and briefings. The user can change it later under Report language at
-  `https://portfonia.com/profile`.
+  `https://portfonia.com/profile`, or you can change it with `PATCH /agent/v1/settings`
+  when the user asks.
 
 Response 201 (`Cache-Control: no-store`):
 
@@ -107,9 +108,10 @@ Returns `subscription` unchanged from Profile, including `next_adjustment_at`,
 Weekly, Mon/Wed/Fri, Daily, Jade order, `top_up_url`, `web_pages`,
 `email_verified` (`bool`), `signup_credits_pending` (two-place decimal
 string when the account email is unverified and no signup grant row exists,
-otherwise `null`), and `email_delivery` (`account_email`,
+otherwise `null`), `email_delivery` (`account_email`,
 `account_email_verified`, `backup_email`, `backup_email_status`, `recipient`,
-`paused`, `next_steps`).
+`paused`, `next_steps`), and `report_settings` (`report_language`,
+`report_currency`, `email_sections`, `news_flash_enabled`, `next_steps`).
 
 ```json
 {
@@ -132,6 +134,13 @@ otherwise `null`), and `email_delivery` (`account_email`,
     "backup_email_status":"none",
     "recipient":"account",
     "paused":false,
+    "next_steps":[]
+  },
+  "report_settings":{
+    "report_language":"en",
+    "report_currency":"USD",
+    "email_sections":["key_changes","portfolio","macro","calendar","holdings","exposure"],
+    "news_flash_enabled":false,
     "next_steps":[]
   }
 }
@@ -255,8 +264,9 @@ five. Reports under review, still generating or failed are excluded.
 With `format=markdown` and no `sections`, the stored `report_md` is returned
 untouched. With `format=markdown` and `sections`, `report_md` contains the
 preamble, the selected sections, and the footer with its disclaimer, each
-unchanged. The user chooses on their Profile page which sections are emailed,
-or none. This does not change what you can pull.
+unchanged. The user chooses on their Profile page, or through
+`PATCH /agent/v1/settings` when they ask, which sections are emailed, or none.
+This does not change what you can pull.
 
 Markdown response schema (date and timestamp fields serialize as ISO strings):
 
@@ -1009,6 +1019,44 @@ unsubscribed or reported an email as spam, the subscription still charges, and
 briefings remain available on the website and through this API. Turn emails
 back on only when the user asks.
 
+## Report settings
+
+No subscription is required for the route itself; turning on News Flash and
+changing the briefing schedule require an active Jade subscription. Normal
+Agent request limits and scheduled quiet windows apply. Change a setting only
+when the user asks. No notice email is sent.
+
+Request: `PATCH /agent/v1/settings` (`holdings_write` token). Every field is
+optional; `null` means not sent. At least one field must be set, and unknown
+fields are rejected (`422`). All sent fields are applied in one transaction,
+or none are applied.
+
+- `report_language`: `"en"`, `"zh"` (Simplified Chinese), or `"zh-Hant"`
+  (Traditional Chinese).
+- `report_currency`: `"USD"`, `"CNY"`, `"CNH"`, `"HKD"`, `"GBP"`, `"EUR"`,
+  `"JPY"`, `"SGD"`, `"AUD"`, `"CAD"`, `"CHF"`, `"KRW"`, `"TWD"`, `"MOP"`, or
+  `"NZD"`.
+- `email_sections`: list of `"key_changes"`, `"portfolio"`, `"macro"`,
+  `"calendar"`, `"holdings"`, `"exposure"` (stored in briefing order; an empty
+  list turns briefing emails off).
+- `news_flash_enabled`: boolean. Setting `true` requires an active Jade
+  subscription; `false` does not.
+- `cadence`: `"weekly"`, `"mwf"`, or `"daily"`. Requires an active Jade
+  subscription; changes the briefing schedule without changing plan charges or
+  renewal dates.
+
+Response `200`: the updated `GET /agent/v1/account` object plus top-level
+`next_steps` (explaining that language or currency changes take effect from
+the next briefing, and that a schedule change may require moving any scheduled
+task). When `report_settings.email_sections` is empty,
+`report_settings.next_steps` explains that no briefing emails are sent while an
+active subscription still charges.
+
+Errors: `403` `holdings_write_required` for a read-only token; `403`
+`subscription_required` when setting `news_flash_enabled: true` or `cadence`
+without an active Jade subscription (nothing in the request is applied); `422`
+for an empty body, unknown field, or invalid value.
+
 ## Limits, errors and token security
 
 Limits apply per account across all of its tokens, only to agent endpoints that use a token:
@@ -1032,7 +1080,7 @@ attempt to bypass account limits by switching tokens.
 | HTTP status | Meaning |
 | --- | --- |
 | 401 | Missing, unknown, expired or revoked token; inactive user; or session JWT used instead of an API token (`unauthorized`). |
-| 403 | Required subscription missing (`subscription_required`): Advanced or Jade for technical position; Jade for Jade results. A subscription, holdings write, session sign-out, or receiving-email change with a read-only token returns structured `holdings_write_required`. |
+| 403 | Required subscription missing (`subscription_required`): Advanced or Jade for technical position; Jade for Jade results, turning on News Flash, or changing the briefing schedule on `PATCH /agent/v1/settings`. A subscription, holdings write, session sign-out, receiving-email change, or `PATCH /agent/v1/settings` call with a read-only token returns structured `holdings_write_required`. |
 | 409 | Agent signup address may already exist (`email_unavailable`); subscription errors (`jade_managed`, etc.); holdings conflicts (`version_conflict`, `idempotency_conflict`, `holding_limit`, `last_holding_requires_ui`); or receiving-email conflicts (`email_not_verified`, `backup_email_exists`, `confirmation_required`). |
 | 422 | Missing or invalid parameters, including dates, ranges, Jade scenario, or backup email (`invalid_email`, `same_as_account`). |
 | 429 | Request limit or burst lock (`too many attempts, try again later`), or scheduled quiet window (`paused for a scheduled system job, not because of your requests; retry after the number of seconds in Retry-After`), both with positive `Retry-After` seconds; backup resend cooldown (`resend_too_soon`, no `Retry-After` header — wait 60 seconds). |

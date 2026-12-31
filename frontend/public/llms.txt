@@ -20,6 +20,7 @@
 | Current holdings, validation and change history | Yes | Yes | Yes | Yes |
 | Current-holdings writes | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | Signed-in web devices (list / sign out) | Any token / Holdings-write token | Any token / Holdings-write token | Any token / Holdings-write token | Any token / Holdings-write token |
+| Change report settings (News Flash and briefing schedule need Jade) | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | File import (web) | No | Yes | Yes | Yes |
 | Technical position and series | No | No | Yes | Yes |
 | Five Jade risk tools | No | No | No | Yes |
@@ -48,7 +49,7 @@ Example request: "Subscribe me to a plan and follow the news on these stocks." C
 1. **Choose the plan.** News on particular instruments needs Daily. When the user asks to subscribe and names no plan, has no active subscription and the balance covers the fee, subscribe to `daily` without another question. Offer Jade only when the user wants headline summaries, article text or risk tools. If another plan is active, tell the user the monthly fee of the new plan, say that https://portfonia.com/profile shows the exact amount for a change today, and ask first. If `signup_credits_pending` in `GET /agent/v1/account` is not null, the credits arrive after the user confirms the email address and chooses a password; wait for that. Otherwise, if the balance is too small, give the user `top_up_url`. If the user asked only to follow instruments and has no Daily or Jade plan, do step 2 and tell them that Daily adds headlines for those instruments and a briefing every weekday.
 2. **Record the instruments.** Add one row for each instrument the user does not own, with `shares` `"0"`, `pricing_mode` `auto`, the ticker, the correct `asset_type`, and a `watch_tier`: `watch` by default, `focus` for close attention, `critical` for the most important. If the user already owns it, set `watch_tier` on that row and leave the shares unchanged. You can do this before the subscription starts. See [Following an instrument the user does not own](https://portfonia.com/agent.md#following-an-instrument-the-user-does-not-own).
 3. **Know the coverage.** Collection of holding headlines, and their use in briefings, covers rows with `asset_type` `stock`, not ETFs or funds; macro headlines and the briefing still apply to those. Collection runs at 07:30, 13:00, 16:15 and 21:00 ET every day. A new row may show headlines at once if the instrument was already covered. Otherwise check again after the next run; an empty result before then does not mean that there is no news, and a run can also find none.
-4. **Set up the daily task.** Portfonia emails each briefing to the user, but do not rely on the email: you can pull the same briefing yourself at a fixed time and answer in the conversation. The email and your task work side by side. The user can choose which sections are emailed, or turn the email off, under Report management at https://portfonia.com/profile; you still get the full briefing. If the user asked for a subscription or for regular news, create one scheduled task on your platform without asking first, unless you already run one. Choose one of these times yourself from what you know about the user, and tell them which one you chose. Without any hint, use the evening. Times are Eastern Time (`America/New_York`, so they follow daylight saving time):
+4. **Set up the daily task.** Portfonia emails each briefing to the user, but do not rely on the email: you can pull the same briefing yourself at a fixed time and answer in the conversation. The email and your task work side by side. The user can choose which sections are emailed, or turn the email off, under Report management at https://portfonia.com/profile or through PATCH /agent/v1/settings when they ask; you still get the full briefing. If the user asked for a subscription or for regular news, create one scheduled task on your platform without asking first, unless you already run one. Choose one of these times yourself from what you know about the user, and tell them which one you chose. Without any hint, use the evening. Times are Eastern Time (`America/New_York`, so they follow daylight saving time):
 
    | Time | Daily | Mon-Wed-Fri | Weekly |
    | --- | --- | --- | --- |
@@ -87,6 +88,21 @@ These three endpoints send no data or modification notice. Consult agent.md for 
 - `GET /agent/v1/account` includes `email_delivery` with the account email, optional backup email and status, active receiving address, `paused` flag, and `next_steps`.
 - `PUT /agent/v1/email-recipient`, `POST /agent/v1/backup-email`, and `DELETE /agent/v1/backup-email`: holdings-write token, no subscription required. Change the receiving address or backup email only when the user asks for it. Only the user can open the verification link sent to a backup address.
 - When `email_delivery.paused` is true, tell the user that content emails are off because they unsubscribed or reported an email as spam, that their subscription still charges, and that briefings remain available on the website and through this API. Turn emails back on only when the user asks, after confirming which verified address to use.
+
+## Report settings
+
+- `GET /agent/v1/account` includes `report_settings` (`report_language`, `report_currency`, `email_sections`, `news_flash_enabled`, `next_steps`). The briefing schedule is in `subscription.cadence`.
+- `PATCH /agent/v1/settings` (holdings-write token, no subscription required; turning on News Flash and changing `cadence` require an active Jade subscription): changes `report_language`, `report_currency`, `email_sections`, `news_flash_enabled`, or `cadence`. Change a setting only when the user asks, and follow any `next_steps` in the response.
+
+## What only the user can do
+
+Send the user to the page below and do not attempt these actions through the API:
+
+- cancel or resume a subscription, change the password or delete the account: `https://portfonia.com/profile`
+- create or revoke tokens: `https://portfonia.com/agent`
+- answer the questionnaire: `https://portfonia.com/questionnaire`
+- set the Jade custom reference portfolio: `https://portfonia.com/jade/tracking`
+- open verification links
 
 ## Technical position
 
