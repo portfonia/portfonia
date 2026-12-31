@@ -443,9 +443,6 @@
       "everyOtherDay": "隔日",
       "daily": "每日（进阶）"
     },
-    "deliveryEmailHeading": "报告接收邮箱",
-    "deliveryEmailFallbackNote": "未设置独立接收邮箱，当前使用账户邮箱。",
-    "deliveryEmailUnverifiedNote": "该地址尚未验证。",
     "reportLanguageLabel": "报告语言",
     "reportLanguageError": "无法更新报告语言，请重试。",
     "reportCurrencyLabel": "报告货币",
@@ -475,7 +472,6 @@
     "emailVerificationStatusPending": "等待您确认",
     "emailVerificationStatusUndeliverable": "发送失败，请检查地址是否正确后重新发送。",
     "emailVerificationPurposeAccount": "账户邮箱",
-    "emailVerificationPurposeDelivery": "报告接收邮箱",
     "emailVerificationPurpose": "用途：{purpose}",
     "emailVerificationResendButton": "重新发送",
     "emailVerificationResending": "发送中...",
@@ -594,7 +590,27 @@
     "passkeyLoadError": "无法加载通行密钥。",
     "passkeyDeleteError": "无法删除通行密钥。",
     "deleteAccountUsePasskey": "改用通行密钥验证",
-    "deleteAccountPasskeyInvalid": "无法验证该通行密钥，请重试或使用密码。"
+    "deleteAccountPasskeyInvalid": "无法验证该通行密钥，请重试或使用密码。",
+    "receivingEmailHeading": "收信邮箱",
+    "receivingEmailDescription": "选中的地址接收后续邮件。",
+    "accountEmailGroup": "账户邮箱",
+    "backupEmailGroup": "备用邮箱",
+    "emailStatusVerified": "已验证",
+    "emailStatusUnverified": "未验证",
+    "emailStatusPending": "待验证",
+    "emailStatusUndeliverable": "发送失败",
+    "sendVerificationButton": "发送验证邮件",
+    "resendBackupButton": "重新发送",
+    "removeBackupButton": "移除",
+    "invalidEmailError": "请输入有效的邮箱地址。",
+    "backupEmailSameAsAccount": "备用邮箱不能与账户邮箱相同。",
+    "backupEmailExists": "请先移除当前备用邮箱，再添加新地址。",
+    "emailRecipientError": "无法更新收信邮箱，请重试。",
+    "emailPausedNotice": "邮件已停发。您的订阅和扣费照常继续，报告仍可在网站上查看，您的智能体也可照常读取。选择一个收信邮箱即可恢复。",
+    "removeBackupConfirmTitle": "确定移除备用邮箱吗？",
+    "removeBackupConfirmBody": "您的账户邮箱尚未验证。移除备用邮箱后，在您验证账户邮箱之前不会再发送任何邮件，订阅和扣费照常继续。确定移除吗？",
+    "removeBackupConfirmCancel": "取消",
+    "removeBackupConfirmAction": "移除"
   },
   "portfolio": {
     "riskPanel": {
@@ -850,7 +866,8 @@
       "noSnapshot": "该日期及之前没有持仓快照。",
       "noHoldings": "没有包含证券代码的持仓。",
       "noPoints": "此日期区间没有已采集的收盘价。"
-    }
+    },
+    "sendOverviewNoRecipient": "当前没有可用的收信邮箱，请先在个人中心设置。"
   },
   "home": {
     "hero": {
@@ -1353,10 +1370,10 @@
   },
   "unsubscribe": {
     "heading": "退订",
-    "subtitle": "确定要退订 {email} 吗？该地址将停止接收报告，直至重新验证。如果账户中不再有已验证的地址，您的订阅将持续有效至已付费周期结束，不返还任何费用，之后取消订阅。重新验证地址不会恢复订阅；您可在个人中心页面恢复订阅。",
+    "subtitle": "确定要退订 {email} 吗？简报等内容邮件将停止发送，直到您在个人中心重新选择收信邮箱。您的订阅和扣费照常继续，报告仍可在网站上查看。账户和安全通知仍会发送到您已验证的账户邮箱。",
     "confirmButton": "确认退订",
     "confirming": "退订中...",
-    "successBody": "已退订 {email}。本账户下其它已验证邮箱不受影响。",
+    "successBody": "已退订 {email}。您的订阅继续有效，如需取消，请前往个人中心。",
     "setAddressLink": "如果您需要设置其它接收邮箱，请点击此处设置。",
     "invalidOrExpired": "这个退订链接无效或已过期。",
     "genericError": "出了点问题，请重试。"
@@ -1373,7 +1390,7 @@
     "resellerNotice": "我们的订单流程由在线经销商 Paddle.com 执行。Paddle.com 是我们所有订单的记录商户（Merchant of Record），负责处理所有客户服务咨询及退货。",
     "terms": {
       "title": "服务条款",
-      "lastUpdated": "最后更新：2026-12-24",
+      "lastUpdated": "最后更新：2026-12-31",
       "intro": "本服务条款规范您对 Portfonia 的使用。请与我们的隐私政策及退款政策一并阅读。",
       "sections": [
         {
@@ -1405,7 +1422,7 @@
             "每个月度计费周期开始时，从您的 credits 余额中扣除套餐费用，优先扣除赠送的 credits。更换套餐时，当月费用中未使用的部分将按比例返还至您的 credits 余额，新套餐从当天开始。唯一的例外是定价页面所述的一次性润玉免费升级期：该次升级不返还原套餐当期费用中未使用的部分。取消套餐时，套餐将持续有效至已付费周期结束，不返还任何费用。",
             "您每天可调整一次订阅（订阅、更换套餐、取消或恢复），以美国东部时间为准。",
             "在润玉平台调整润玉订阅的简报频率不属于订阅调整，不受次数限制。润玉订阅的订阅、取消及恢复均在润玉平台操作；如需更换为其他套餐，请先取消润玉，待润玉付费周期结束后再订阅新套餐。",
-            "如果您退订某个地址的报告邮件，且账户中不再有已验证的地址，您的订阅将视为已取消：订阅持续有效至已付费周期结束，不返还任何费用，重新验证地址后也不会恢复。",
+            "如果您退订报告邮件，您的订阅将继续有效，并照常扣除套餐费用。报告仍可在网站上查看；您在个人中心重新选择收信邮箱后，邮件恢复发送。如需停止扣费，请取消订阅。",
             "余额提醒和到期通知仅发送至已验证的地址。",
             "Credits 不会过期，仅可用于 Portfonia 订阅，不可转让，除退款政策规定外无现金价值。",
             "推荐。您推荐的人加入 Portfonia 并在之后订阅或购买 credits 时，您可能获得 credits 作为推荐奖励。奖励数额由 Portfonia 确定，并可随时调整。与某笔购买相关的奖励，在该笔购买退款时会被撤回，即使这会使您的余额低于零。对于通过滥用推荐计划获得的奖励，Portfonia 可以不予发放或予以撤回。",
@@ -1863,7 +1880,22 @@
       "sessionsSignOutAllPath": "DELETE https://api.portfonia.com/agent/v1/sessions",
       "sessionsSignOutAllAccess": "持仓写入 token；无需订阅。",
       "sessionsSignOutAllAction": "退出该账户下的所有活跃网页设备。",
-      "sessionsSignOutAllNote": "不会吊销 AI Agent token。Agent 仅在用户明确要求时才应退出设备。"
+      "sessionsSignOutAllNote": "不会吊销 AI Agent token。Agent 仅在用户明确要求时才应退出设备。",
+      "emailRecipientSelectHeading": "选择收信邮箱",
+      "emailRecipientSelectPath": "PUT https://api.portfonia.com/agent/v1/email-recipient",
+      "emailRecipientSelectAccess": "需要持仓写入权限的 token；无需订阅。",
+      "emailRecipientSelectAction": "选择已验证的账户邮箱或备用邮箱接收内容邮件。",
+      "emailRecipientSelectNote": "仅在用户要求时更改收信邮箱。收信地址变更时会向已验证的账户邮箱发送通知。",
+      "backupEmailAddHeading": "添加或重发备用邮箱",
+      "backupEmailAddPath": "POST https://api.portfonia.com/agent/v1/backup-email",
+      "backupEmailAddAccess": "需要持仓写入权限的 token；无需订阅。",
+      "backupEmailAddAction": "向备用邮箱发送或重新发送验证链接。",
+      "backupEmailAddNote": "只有用户本人可以打开验证链接。验证完成后，邮件会自动切换到该备用邮箱。",
+      "backupEmailRemoveHeading": "移除备用邮箱",
+      "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
+      "backupEmailRemoveAccess": "需要持仓写入权限的 token；无需订阅。",
+      "backupEmailRemoveAction": "移除备用邮箱并切换回账户邮箱。",
+      "backupEmailRemoveNote": "若账户邮箱尚未验证，需传入 confirm=true。仅在用户要求时移除。"
     },
     "guideLink": "了解您的智能体能做什么以及如何操作。"
   },

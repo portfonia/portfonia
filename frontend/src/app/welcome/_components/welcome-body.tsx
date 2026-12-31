@@ -61,18 +61,13 @@ export function WelcomeBody({ me, hadLoadError }: { me: Me | null; hadLoadError:
     );
   }
 
-  const deliveryEmail = me.delivery_email ?? me.email;
-  // Issue #290 / PR #294 review: the delivery claim mirrors Layer 2's send
-  // decision (recipient_email_with_purpose) — send-stop only when BOTH
-  // timestamps are null (the same condition as Profile's noVerifiedRecipient
-  // gap card). An unverified delivery_email does not block a verified
-  // account email (mixed state still sends to the account address), so the
-  // positive claim names the address Layer 2 would actually use. The
-  // send-stop line keeps naming the shown delivery_email — verifying it is
-  // what unblocks delivery.
-  const noVerifiedRecipient =
-    me.delivery_email_verified_at == null && me.email_verified_at == null;
-  const deliveryAddress = me.delivery_email_verified_at != null ? deliveryEmail : me.email;
+  const { email_delivery: delivery } = me;
+  const noVerifiedRecipient = delivery.recipient === "none";
+  const deliveryEmail = delivery.backup_email ?? delivery.account_email;
+  const deliveryAddress =
+    delivery.recipient === "backup" && delivery.backup_email
+      ? delivery.backup_email
+      : delivery.account_email;
 
   return (
     <div className="flex flex-col gap-4">

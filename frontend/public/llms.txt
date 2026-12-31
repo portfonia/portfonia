@@ -82,6 +82,12 @@ These three endpoints send no data or modification notice. Consult agent.md for 
 - `DELETE /agent/v1/sessions/{session_id}` and `DELETE /agent/v1/sessions`: holdings-write token, no subscription required; sign out one web device or every web device without revoking personal API tokens. Sign devices out only when the user asks for it.
 - `GET /agent/v1/holdings/changes?start=&end=`: no subscription required, either permission, inclusive ET dates within the last 30 days, at most 100 groups newest first and a truncated flag. Field-level changes are stored encrypted for 30 days.
 
+## Receiving email and backup address
+
+- `GET /agent/v1/account` includes `email_delivery` with the account email, optional backup email and status, active receiving address, `paused` flag, and `next_steps`.
+- `PUT /agent/v1/email-recipient`, `POST /agent/v1/backup-email`, and `DELETE /agent/v1/backup-email`: holdings-write token, no subscription required. Change the receiving address or backup email only when the user asks for it. Only the user can open the verification link sent to a backup address.
+- When `email_delivery.paused` is true, tell the user that content emails are off after an unsubscribe, that their subscription still charges, and that briefings remain available on the website and through this API. Turn emails back on only when the user asks, after confirming which verified address to use.
+
 ## Technical position
 
 - `GET /agent/v1/technical`: active Advanced or Jade, either token permission; optional ET date for a current or historical holdings table.

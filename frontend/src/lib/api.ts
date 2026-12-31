@@ -522,6 +522,23 @@ export async function cancelSubscription(): Promise<Subscription> {
   return res.json() as Promise<Subscription>;
 }
 
+export type BackupEmailStatus =
+  | "none"
+  | "pending"
+  | "undeliverable"
+  | "unverified"
+  | "verified";
+
+export interface EmailDelivery {
+  account_email: string;
+  account_email_verified: boolean;
+  backup_email: string | null;
+  backup_email_status: BackupEmailStatus;
+  recipient: "account" | "backup" | "none";
+  paused: boolean;
+  next_steps: string[];
+}
+
 export interface Me {
   subscription: Subscription;
   email: string;
@@ -549,6 +566,7 @@ export interface Me {
   report_currency: string;
   email_sections: EmailSectionKey[];
   news_flash_enabled: boolean;
+  email_delivery: EmailDelivery;
 }
 
 export const EMAIL_SECTION_KEYS = [
@@ -655,6 +673,35 @@ export async function updateNewsFlash(
   });
   if (!res.ok) await throwOnHttpError(res);
   return (await res.json()) as { news_flash_enabled: boolean };
+}
+
+export async function selectEmailRecipient(
+  recipient: "account" | "backup",
+): Promise<EmailDelivery> {
+  const res = await fetch("/api/me/email-recipient", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ recipient }),
+  });
+  if (!res.ok) await throwOnHttpError(res);
+  return (await res.json()) as EmailDelivery;
+}
+
+export async function addBackupEmail(email: string): Promise<EmailDelivery> {
+  const res = await fetch("/api/me/backup-email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!res.ok) await throwOnHttpError(res);
+  return (await res.json()) as EmailDelivery;
+}
+
+export async function removeBackupEmail(confirm = false): Promise<EmailDelivery> {
+  const url = confirm ? "/api/me/backup-email?confirm=true" : "/api/me/backup-email";
+  const res = await fetch(url, { method: "DELETE" });
+  if (!res.ok) await throwOnHttpError(res);
+  return (await res.json()) as EmailDelivery;
 }
 
 // Mirrors backend/app/schemas/portfolio.py's Performance*Out models (issue

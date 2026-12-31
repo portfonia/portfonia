@@ -443,9 +443,6 @@
       "everyOtherDay": "隔日",
       "daily": "每日（進階）"
     },
-    "deliveryEmailHeading": "報告接收信箱",
-    "deliveryEmailFallbackNote": "尚未設定獨立接收信箱，目前使用帳戶電子郵件。",
-    "deliveryEmailUnverifiedNote": "該地址尚未驗證。",
     "reportLanguageLabel": "報告語言",
     "reportLanguageError": "無法更新報告語言，請重試。",
     "reportCurrencyLabel": "報告貨幣",
@@ -475,7 +472,6 @@
     "emailVerificationStatusPending": "等待您確認",
     "emailVerificationStatusUndeliverable": "發送失敗，請檢查地址是否正確後重新發送。",
     "emailVerificationPurposeAccount": "帳戶郵件",
-    "emailVerificationPurposeDelivery": "報告接收郵箱",
     "emailVerificationPurpose": "用途：{purpose}",
     "emailVerificationResendButton": "重新發送",
     "emailVerificationResending": "發送中...",
@@ -594,7 +590,27 @@
     "passkeyLoadError": "無法載入通行密鑰。",
     "passkeyDeleteError": "無法刪除通行密鑰。",
     "deleteAccountUsePasskey": "改用通行密鑰驗證",
-    "deleteAccountPasskeyInvalid": "無法驗證該通行密鑰，請重試或使用密碼。"
+    "deleteAccountPasskeyInvalid": "無法驗證該通行密鑰，請重試或使用密碼。",
+    "receivingEmailHeading": "收信信箱",
+    "receivingEmailDescription": "選取的地址將接收後續郵件。",
+    "accountEmailGroup": "帳戶電子郵件",
+    "backupEmailGroup": "備用信箱",
+    "emailStatusVerified": "已驗證",
+    "emailStatusUnverified": "未驗證",
+    "emailStatusPending": "待驗證",
+    "emailStatusUndeliverable": "傳送失敗",
+    "sendVerificationButton": "傳送驗證郵件",
+    "resendBackupButton": "重新傳送",
+    "removeBackupButton": "移除",
+    "invalidEmailError": "請輸入有效的電子郵件地址。",
+    "backupEmailSameAsAccount": "備用信箱不可與帳戶電子郵件相同。",
+    "backupEmailExists": "請先移除目前的備用信箱，再新增其他地址。",
+    "emailRecipientError": "無法更新收信信箱，請重試。",
+    "emailPausedNotice": "郵件已暫停傳送。您的訂閱與扣款照常繼續，報告仍可在網站上查看，您的智能體也可照常讀取。選擇一個收信信箱即可恢復。",
+    "removeBackupConfirmTitle": "確定移除備用信箱嗎？",
+    "removeBackupConfirmBody": "您的帳戶電子郵件尚未驗證。移除備用信箱後，在您驗證帳戶電子郵件之前不會再傳送任何郵件，訂閱與扣款照常繼續。確定移除嗎？",
+    "removeBackupConfirmCancel": "取消",
+    "removeBackupConfirmAction": "移除"
   },
   "portfolio": {
     "riskPanel": {
@@ -850,7 +866,8 @@
       "noSnapshot": "該日期及之前沒有持倉快照。",
       "noHoldings": "沒有包含證券代碼的持倉。",
       "noPoints": "此日期區間沒有已擷取的收盤價。"
-    }
+    },
+    "sendOverviewNoRecipient": "目前沒有可用的收信信箱，請先至個人中心設定。"
   },
   "home": {
     "hero": {
@@ -1353,10 +1370,10 @@
   },
   "unsubscribe": {
     "heading": "退訂",
-    "subtitle": "確定要退訂 {email} 嗎？該地址將停止接收報告，直到重新驗證。如果帳戶中不再有已驗證的地址，您的訂閱將持續有效至已付費週期結束，不退回任何費用，之後取消訂閱。重新驗證地址不會恢復訂閱；您可在個人中心頁面恢復訂閱。",
+    "subtitle": "確定要退訂 {email} 嗎？簡報等內容郵件將停止傳送，直到您在個人中心重新選擇收信信箱。您的訂閱與扣款照常繼續，報告仍可在網站上查看。帳戶與安全通知仍會傳送到您已驗證的帳戶電子郵件。",
     "confirmButton": "確認退訂",
     "confirming": "退訂中...",
-    "successBody": "已退訂 {email}。本帳戶下其它已驗證信箱不受影響。",
+    "successBody": "已退訂 {email}。您的訂閱繼續有效，如需取消，請前往個人中心。",
     "setAddressLink": "如果您需要設定其它接收信箱，請點擊此處設定。",
     "invalidOrExpired": "這個退訂連結無效或已過期。",
     "genericError": "出了點問題，請重試。"
@@ -1373,7 +1390,7 @@
     "resellerNotice": "我們的訂單流程由線上經銷商 Paddle.com 執行。Paddle.com 是我們所有訂單的記錄商戶（Merchant of Record），負責處理所有客戶服務詢問及退貨。",
     "terms": {
       "title": "服務條款",
-      "lastUpdated": "最後更新：2026-12-24",
+      "lastUpdated": "最後更新：2026-12-31",
       "intro": "本服務條款規範您對 Portfonia 的使用。請與我們的隱私政策及退款政策一併閱讀。",
       "sections": [
         {
@@ -1405,7 +1422,7 @@
             "每個月度計費週期開始時，從您的 credits 餘額中扣除方案費用，優先扣除贈送的 credits。變更方案時，當月費用中未使用的部分將按比例退回至您的 credits 餘額，新方案從當天開始。唯一的例外是定價頁面所述的一次性潤玉免費升級期：該次升級不退回原方案當期費用中未使用的部分。取消方案時，方案將持續有效至已付費週期結束，不退回任何費用。",
             "您每天可調整一次訂閱（訂閱、變更方案、取消或恢復），以美國東部時間為準。",
             "在潤玉平台變更潤玉訂閱的簡報排程，不算訂閱調整，也不限制次數。潤玉的訂閱、取消與恢復皆在潤玉平台辦理；若要改用其他方案，請先取消潤玉，等潤玉付費週期結束後再訂閱新方案。",
-            "如果您退訂某個地址的報告郵件，且帳戶中不再有已驗證的地址，您的訂閱將視為已取消：訂閱持續有效至已付費週期結束，不退回任何費用，重新驗證地址後也不會恢復。",
+            "如果您退訂報告郵件，您的訂閱將繼續有效，並照常扣除方案費用。報告仍可在網站上查看；您在個人中心重新選擇收信信箱後，郵件將恢復傳送。如需停止扣款，請取消訂閱。",
             "餘額提醒和到期通知僅寄送至已驗證的地址。",
             "Credits 不會過期，僅可用於 Portfonia 訂閱，不可轉讓，除退款政策規定外無現金價值。",
             "推薦。您推薦的人加入 Portfonia 並在之後訂閱或購買 credits 時，您可能獲得 credits 作為推薦獎勵。獎勵數額由 Portfonia 決定，並可隨時調整。與某筆購買相關的獎勵，在該筆購買退款時會被撤回，即使這會使您的餘額低於零。對於透過濫用推薦計畫取得的獎勵，Portfonia 可以不予發放或予以撤回。",
@@ -1863,7 +1880,22 @@
       "sessionsSignOutAllPath": "DELETE https://api.portfonia.com/agent/v1/sessions",
       "sessionsSignOutAllAccess": "持倉寫入 token；無需訂閱。",
       "sessionsSignOutAllAction": "登出該帳戶下的所有作用中網頁裝置。",
-      "sessionsSignOutAllNote": "不會撤銷 AI Agent token。Agent 僅在使用者明確要求時才應登出裝置。"
+      "sessionsSignOutAllNote": "不會撤銷 AI Agent token。Agent 僅在使用者明確要求時才應登出裝置。",
+      "emailRecipientSelectHeading": "選擇收信信箱",
+      "emailRecipientSelectPath": "PUT https://api.portfonia.com/agent/v1/email-recipient",
+      "emailRecipientSelectAccess": "需要持倉寫入權限的 token；無需訂閱。",
+      "emailRecipientSelectAction": "選擇已驗證的帳戶電子郵件或備用信箱接收內容郵件。",
+      "emailRecipientSelectNote": "僅在使用者要求時變更收信信箱。收信地址變更時會向已驗證的帳戶電子郵件傳送通知。",
+      "backupEmailAddHeading": "新增或重發備用信箱",
+      "backupEmailAddPath": "POST https://api.portfonia.com/agent/v1/backup-email",
+      "backupEmailAddAccess": "需要持倉寫入權限的 token；無需訂閱。",
+      "backupEmailAddAction": "向備用信箱傳送或重新傳送驗證連結。",
+      "backupEmailAddNote": "只有使用者本人可以開啟驗證連結。驗證完成後，郵件會自動切換至該備用信箱。",
+      "backupEmailRemoveHeading": "移除備用信箱",
+      "backupEmailRemovePath": "DELETE https://api.portfonia.com/agent/v1/backup-email",
+      "backupEmailRemoveAccess": "需要持倉寫入權限的 token；無需訂閱。",
+      "backupEmailRemoveAction": "移除備用信箱並切換回帳戶電子郵件。",
+      "backupEmailRemoveNote": "若帳戶電子郵件尚未驗證，須傳入 confirm=true。僅在使用者要求時移除。"
     },
     "guideLink": "了解您的智能體能做什麼以及如何操作。"
   },

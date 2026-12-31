@@ -144,6 +144,7 @@ const BASE_ME: Me = {
   report_currency: "USD",
   email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"],
   news_flash_enabled: false,
+  email_delivery: { account_email: "user@example.com", account_email_verified: false, backup_email: null, backup_email_status: "none", recipient: "none", paused: false, next_steps: [] },
 };
 
 describe("ProfilePageBody", () => {
@@ -189,23 +190,28 @@ describe("ProfilePageBody", () => {
     ]);
   });
 
-  it("falls back to the account email for delivery email, with a note, when unset", () => {
+  it("shows the account email and backup email input when no backup is set (#979)", () => {
     renderBody({ ...BASE_ME, delivery_email: null });
 
-    const emails = screen.getAllByText("user@example.com");
-    expect(emails.length).toBeGreaterThanOrEqual(2); // account row + delivery-email row
-    expect(
-      screen.getByText(/no separate delivery address set/i),
-    ).toBeInTheDocument();
+    const card = reportManagementCard();
+    expect(within(card).getByText(en.profile.receivingEmailHeading)).toBeInTheDocument();
+    expect(within(card).getByText("user@example.com")).toBeInTheDocument();
+    expect(within(card).getByRole("textbox", { name: en.profile.backupEmailGroup })).toBeInTheDocument();
   });
 
-  it("shows the real delivery email with no fallback note when it is set", () => {
-    renderBody({ ...BASE_ME, delivery_email: "reports@example.com" });
+  it("shows the backup email when it is set (#979)", () => {
+    renderBody({
+      ...BASE_ME,
+      delivery_email: "reports@example.com",
+      email_delivery: {
+        ...BASE_ME.email_delivery,
+        backup_email: "reports@example.com",
+        backup_email_status: "verified",
+        recipient: "backup",
+      },
+    });
 
-    // The address legitimately appears in the delivery card AND (nothing
-    // verified) the gap card's recovery row — scope to the delivery card.
     expect(within(deliveryCard()).getByText("reports@example.com")).toBeInTheDocument();
-    expect(screen.queryByText(/no separate delivery address set/i)).not.toBeInTheDocument();
   });
 
   it("links the Holdings investment-style control to /questionnaire in default mode (no onboarding query)", () => {
@@ -255,7 +261,7 @@ describe("ProfilePageBody", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("puts language, currency, cadence, and delivery email in Report management (issue #390)", () => {
+  it("puts language, currency, cadence, and receiving email in Report management (issue #390/#979)", () => {
     renderBody(BASE_ME);
 
     const card = reportManagementCard();
@@ -263,7 +269,7 @@ describe("ProfilePageBody", () => {
     expect(within(card).getByRole("combobox", { name: /report currency/i })).toBeEnabled();
     expect(within(card).getByRole("combobox", { name: /report schedule/i })).toBeEnabled();
     expect(within(card).getByText(en.profile.subscriptionVerifyEmail)).toBeInTheDocument();
-    expect(within(card).getByText(/no separate delivery address set/i)).toBeInTheDocument();
+    expect(within(card).getByText(en.profile.receivingEmailHeading)).toBeInTheDocument();
   });
 
   it("renders a Change password link and no inline password fields (issue #393)", () => {
@@ -419,7 +425,7 @@ describe("Email Verification section render condition (issue #269 §1/§3)", () 
         {
           ...PENDING,
           id: "v-2",
-          purpose: "delivery_email",
+          purpose: "account_email",
           email: "typo@example.com",
           status: "undeliverable",
         },
@@ -431,36 +437,26 @@ describe("Email Verification section render condition (issue #269 §1/§3)", () 
 });
 
 describe("Resend success path (PR #270 review finding 1)", () => {
-  function renderWithInlineResend() {
+  it("re-enables the inline resend button after a successful resend", async () => {
+    resendEmailVerification.mockResolvedValue(undefined);
     renderBody({
       ...BASE_ME,
-      delivery_email: "reports@example.com",
-      email_verified_at: "2026-08-30T00:00:00Z",
       pending_email_verifications: [
         {
           ...PENDING,
           id: "v-3",
-          purpose: "delivery_email",
-          email: "reports@example.com",
+          purpose: "account_email",
+          email: "user@example.com",
         },
       ],
     });
-    return deliveryCard();
-  }
-
-  it("re-enables the inline resend button after a successful resend", async () => {
-    resendEmailVerification.mockResolvedValue(undefined);
-    const card = renderWithInlineResend();
+    const card = deliveryCard();
 
     const button = within(card).getByRole("button", { name: /resend/i });
     expect(button).toBeEnabled();
     await userEvent.click(button);
     expect(resendEmailVerification).toHaveBeenCalledWith("v-3");
 
-    // During flight the label switches to "Sending..." (not matched by
-    // /resend/i); the button must come back enabled — the success path
-    // clears pendingId instead of leaving every button disabled until a
-    // full remount.
     await waitFor(() => {
       const after = within(card).getByRole("button", { name: /resend/i });
       expect(after).toBeEnabled();
@@ -481,59 +477,56 @@ describe("Resend success path (PR #270 review finding 1)", () => {
   });
 });
 
-describe("Delivery email inline unverified treatment (issue #269 §6)", () => {
-  it("renders the shown address gray italic with a note and an inline Resend button when unverified with a matching record", () => {
+describe("Receiving email section status treatment (#979)", () => {
+  it("renders backup address with pending status and Resend/Remove buttons", () => {
     renderBody({
       ...BASE_ME,
       delivery_email: "reports@example.com",
       email_verified_at: "2026-08-30T00:00:00Z",
-      pending_email_verifications: [
-        {
-          ...PENDING,
-          id: "v-3",
-          purpose: "delivery_email",
-          email: "reports@example.com",
-        },
-      ],
+      email_delivery: {
+        ...BASE_ME.email_delivery,
+        account_email_verified: true,
+        backup_email: "reports@example.com",
+        backup_email_status: "pending",
+        recipient: "account",
+      },
     });
 
     const card = deliveryCard();
-    expect(within(card).getByText("reports@example.com")).toHaveClass("italic");
-    expect(within(card).getByText("This address is not verified.")).toBeInTheDocument();
-    expect(within(card).getByRole("button", { name: /resend/i })).toBeEnabled();
-    // Accepted overlap (issue #269 §6): the top section shows the same
-    // record's resend affordance as well.
-    expect(screen.getAllByRole("button", { name: /resend/i })).toHaveLength(2);
+    expect(within(card).getByText("reports@example.com")).toBeInTheDocument();
+    expect(within(card).getByText(en.profile.emailStatusPending)).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: en.profile.resendBackupButton })).toBeEnabled();
+    expect(within(card).getByRole("button", { name: en.profile.removeBackupButton })).toBeEnabled();
   });
 
-  it("shows the unverified note without a Resend button when no resendable record exists", () => {
-    renderBody({ ...BASE_ME, delivery_email: "reports@example.com" });
-
-    const card = deliveryCard();
-    expect(within(card).getByText("This address is not verified.")).toBeInTheDocument();
-    expect(within(card).queryByRole("button", { name: /resend/i })).not.toBeInTheDocument();
-  });
-
-  it("marks the account-email fallback unverified when the account email is unverified", () => {
+  it("marks unverified account email as not verified", () => {
     renderBody(BASE_ME);
 
     const card = deliveryCard();
-    expect(within(card).getByText("user@example.com")).toHaveClass("italic");
-    expect(within(card).getByText("This address is not verified.")).toBeInTheDocument();
+    expect(within(card).getByText("user@example.com")).toBeInTheDocument();
+    expect(within(card).getByText(en.profile.emailStatusUnverified)).toBeInTheDocument();
   });
 
-  it("renders the address normally with no note or button when the shown address is verified", () => {
+  it("renders verified backup with no resend button and checked radio", () => {
     renderBody({
       ...BASE_ME,
       delivery_email: "reports@example.com",
       email_verified_at: "2026-08-30T00:00:00Z",
       delivery_email_verified_at: "2026-08-30T00:00:00Z",
+      email_delivery: {
+        ...BASE_ME.email_delivery,
+        account_email_verified: true,
+        backup_email: "reports@example.com",
+        backup_email_status: "verified",
+        recipient: "backup",
+      },
     });
 
     const card = deliveryCard();
-    expect(within(card).getByText("reports@example.com")).not.toHaveClass("italic");
-    expect(within(card).queryByText("This address is not verified.")).not.toBeInTheDocument();
-    expect(within(card).queryByRole("button", { name: /resend/i })).not.toBeInTheDocument();
+    expect(within(card).getByText("reports@example.com")).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: en.profile.resendBackupButton })).not.toBeInTheDocument();
+    const radios = within(card).getAllByRole("radio");
+    expect(radios[1]).toBeChecked();
   });
 });
 
@@ -543,24 +536,37 @@ describe("No-verified-recipient self-service recovery (issue #289 item 3)", () =
     routerRefresh.mockReset();
   });
 
+  function verificationCard(): HTMLElement {
+    const heading = screen.getByText(en.profile.emailVerificationHeading);
+    const card = heading.closest('[data-slot="card"]');
+    if (!card) throw new Error("Email verification card not found");
+    return card as HTMLElement;
+  }
+
   it("shows a Send verification button for the account email when nothing is verified", () => {
     renderBody(BASE_ME);
 
-    // The account email appears in the gap card row, the Account card and
-    // the delivery-email fallback row when nothing is verified.
-    expect(screen.getAllByText("user@example.com").length).toBeGreaterThanOrEqual(1);
-    const accountButton = screen.getByRole("button", { name: /send verification/i });
+    const card = verificationCard();
+    expect(within(card).getByText("user@example.com")).toBeInTheDocument();
+    const accountButton = within(card).getByRole("button", { name: en.profile.emailVerificationSendButton });
     expect(accountButton).toBeEnabled();
-    // No delivery email set — only the account row gets a button.
-    expect(screen.getAllByRole("button", { name: /send verification/i })).toHaveLength(1);
+    expect(within(card).getAllByRole("button", { name: en.profile.emailVerificationSendButton })).toHaveLength(1);
   });
 
-  it("also lists the delivery email with its own Send verification button when set", () => {
-    renderBody({ ...BASE_ME, delivery_email: "reports@example.com" });
+  it("keeps backup email out of the Email verification card (#979)", () => {
+    renderBody({
+      ...BASE_ME,
+      delivery_email: "reports@example.com",
+      email_delivery: {
+        ...BASE_ME.email_delivery,
+        backup_email: "reports@example.com",
+        backup_email_status: "unverified",
+      },
+    });
 
-    // Delivery address appears in the gap card row and the delivery card.
-    expect(screen.getAllByText("reports@example.com").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole("button", { name: /send verification/i })).toHaveLength(2);
+    const card = verificationCard();
+    expect(within(card).queryByText("reports@example.com")).not.toBeInTheDocument();
+    expect(within(card).getAllByRole("button", { name: en.profile.emailVerificationSendButton })).toHaveLength(1);
   });
 
   it("calls createEmailVerification with account_email for the account row", async () => {
@@ -568,20 +574,11 @@ describe("No-verified-recipient self-service recovery (issue #289 item 3)", () =
     const user = userEvent.setup();
     renderBody(BASE_ME);
 
-    await user.click(screen.getByRole("button", { name: /send verification/i }));
+    await user.click(
+      within(verificationCard()).getByRole("button", { name: en.profile.emailVerificationSendButton }),
+    );
 
     expect(createEmailVerification).toHaveBeenCalledWith("account_email");
-  });
-
-  it("calls createEmailVerification with delivery_email for the delivery row", async () => {
-    createEmailVerification.mockResolvedValue(undefined);
-    const user = userEvent.setup();
-    renderBody({ ...BASE_ME, delivery_email: "reports@example.com" });
-
-    const buttons = screen.getAllByRole("button", { name: /send verification/i });
-    await user.click(buttons[1]);
-
-    expect(createEmailVerification).toHaveBeenCalledWith("delivery_email");
   });
 
   it("refreshes the page data after a successful send (router.refresh, never a hard reload)", async () => {
@@ -589,7 +586,9 @@ describe("No-verified-recipient self-service recovery (issue #289 item 3)", () =
     const user = userEvent.setup();
     renderBody(BASE_ME);
 
-    await user.click(screen.getByRole("button", { name: /send verification/i }));
+    await user.click(
+      within(verificationCard()).getByRole("button", { name: en.profile.emailVerificationSendButton }),
+    );
 
     await waitFor(() => expect(routerRefresh).toHaveBeenCalled());
   });
@@ -597,19 +596,26 @@ describe("No-verified-recipient self-service recovery (issue #289 item 3)", () =
   it("shows translated error copy on 429/503/other failures", async () => {
     const user = userEvent.setup();
     renderBody(BASE_ME);
-    const button = () => screen.getByRole("button", { name: /send verification/i });
+    const button = () =>
+      within(verificationCard()).getByRole("button", { name: en.profile.emailVerificationSendButton });
 
     createEmailVerification.mockRejectedValue(new ApiError(429, "too many"));
     await user.click(button());
-    expect(await screen.findByRole("alert")).toHaveTextContent(/too many verification requests/i);
+    expect(await within(verificationCard()).findByRole("alert")).toHaveTextContent(
+      /too many verification requests/i,
+    );
 
     createEmailVerification.mockRejectedValue(new ApiError(503, "unavailable"));
     await user.click(button());
-    expect(await screen.findByRole("alert")).toHaveTextContent(/temporarily unavailable/i);
+    expect(await within(verificationCard()).findByRole("alert")).toHaveTextContent(
+      /temporarily unavailable/i,
+    );
 
     createEmailVerification.mockRejectedValue(new ApiError(500, "boom"));
     await user.click(button());
-    expect(await screen.findByRole("alert")).toHaveTextContent(/could not send the verification email/i);
+    expect(await within(verificationCard()).findByRole("alert")).toHaveTextContent(
+      /could not send the verification email/i,
+    );
   });
 
 });
@@ -876,35 +882,15 @@ describe("Report currency (issue #350 item 1)", () => {
 });
 
 describe("Send verification button hiding", () => {
-  it("hides Send verification for a purpose that already has an actionable row (PR #292 review)", () => {
-    // Post-signup state: account email unverified, its pending row already
-    // live (email matches me.email) — Send would supersede the token in
-    // the inbox; Resend in the list below stays the only action.
+  it("hides Send verification in the Email verification card when account_email has an actionable row (PR #292 review)", () => {
     renderBody({
       ...BASE_ME,
       pending_email_verifications: [{ ...PENDING, id: "v-4", email: "user@example.com" }],
     });
 
-    expect(screen.queryByRole("button", { name: /send verification/i })).not.toBeInTheDocument();
-    // Resend stays the only action: the pending-list row AND the
-    // delivery-card inline resend both target the same live record (the
-    // §9.7/list overlap is documented as intended).
-    expect(screen.getAllByRole("button", { name: /resend/i }).length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("keeps Send verification for a purpose without an actionable row when the other purpose has one", () => {
-    renderBody({
-      ...BASE_ME,
-      delivery_email: "reports@example.com",
-      pending_email_verifications: [{ ...PENDING, id: "v-5", email: "user@example.com" }],
-    });
-
-    // Account row hidden (its pending row exists); delivery row keeps Send.
-    const sendButtons = screen.getAllByRole("button", { name: /send verification/i });
-    expect(sendButtons).toHaveLength(1);
-    // Delivery address appears in the gap card row and the delivery card.
-    expect(screen.getAllByText("reports@example.com").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole("button", { name: /resend/i }).length).toBeGreaterThanOrEqual(1);
+    const card = screen.getByText(en.profile.emailVerificationHeading).closest('[data-slot="card"]') as HTMLElement;
+    expect(within(card).queryByRole("button", { name: /send verification/i })).not.toBeInTheDocument();
+    expect(within(card).getAllByRole("button", { name: /resend/i }).length).toBeGreaterThanOrEqual(1);
   });
 });
 

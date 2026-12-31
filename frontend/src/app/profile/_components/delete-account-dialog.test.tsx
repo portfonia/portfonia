@@ -38,6 +38,7 @@ const me: Me = {
   email_verified_at: null, delivery_email_verified_at: null, tos_accepted_at: null,
   has_questionnaire: true, has_holdings: true, missing: [], pending_email_verifications: [],
   report_language: "en", report_currency: "USD", email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"], news_flash_enabled: false,
+  email_delivery: { account_email: "user@example.com", account_email_verified: false, backup_email: null, backup_email_status: "none", recipient: "none", paused: false, next_steps: [] },
   subscription: { status: "inactive", type: null, cadence: "none", expires_on: null, cancel_pending: false, next_adjustment_at: null },
 };
 const fetchMock = vi.fn<typeof fetch>();

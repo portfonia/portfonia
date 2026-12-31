@@ -42,6 +42,7 @@ const me: Me = {
   report_currency: "USD",
   email_sections: ["key_changes", "portfolio", "macro", "calendar", "holdings", "exposure"],
   news_flash_enabled: false,
+  email_delivery: { account_email: "guide@example.com", account_email_verified: true, backup_email: null, backup_email_status: "none", recipient: "account", paused: false, next_steps: [] },
   subscription: {
     status: "inactive",
     type: null,
