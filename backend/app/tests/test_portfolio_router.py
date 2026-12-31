@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from unittest.mock import MagicMock
 
@@ -21,7 +21,8 @@ _FX_DATE = date(2026, 1, 2)
 
 
 def _seed(db_session: Session) -> None:
-    seed_user(db_session, _USER)
+    user = seed_user(db_session, _USER)
+    user.email_verified_at = datetime.now(UTC)
     db_session.add_all(
         [
             FxRate(pair="USDCNY", rate=Decimal("7.0"), rate_date=_FX_DATE, source="test"),

@@ -68,6 +68,24 @@ class SubscriptionQuoteOut(BaseModel):
     blocked: str | None
 
 
+class EmailDeliveryOut(BaseModel):
+    account_email: str
+    account_email_verified: bool
+    backup_email: str | None
+    backup_email_status: Literal["none", "pending", "undeliverable", "unverified", "verified"]
+    recipient: Literal["account", "backup", "none"]
+    paused: bool
+    next_steps: list[str]
+
+
+class EmailRecipientBody(BaseModel):
+    recipient: Literal["account", "backup"]
+
+
+class BackupEmailBody(BaseModel):
+    email: str
+
+
 class MeOut(BaseModel):
     """GET /me response — issue #220, full #221 shape landed in one PR (see
     Ring 1-Onboarding.md §6: don't build a narrow schema now and widen it
@@ -105,5 +123,6 @@ class MeOut(BaseModel):
     report_currency: str
     email_sections: list[str]
     news_flash_enabled: bool
+    email_delivery: EmailDeliveryOut
 
     subscription: SubscriptionOut

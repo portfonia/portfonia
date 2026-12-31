@@ -29,6 +29,7 @@ from app.services.auth_provider import AuthProviderError, set_auth_password
 from app.services.credit_ledger import grant_signup_credits, signup_grant_key
 from app.services.email_sender import send_verification_email
 from app.services.invites import _normalize_email
+from app.services.user_directory import recipient_email_with_purpose
 
 logger = logging.getLogger(__name__)
 
@@ -437,6 +438,7 @@ def confirm_verification(
         session.rollback()
         raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
 
+    should_notify_recipient = False
     if field == "email":
         user.email_verified_at = now  # type: ignore[union-attr]  # non-None, checked above
         if needs_password:
@@ -444,8 +446,19 @@ def confirm_verification(
         session.flush()
         grant_signup_credits(session, user)  # type: ignore[arg-type]
     elif field == "delivery_email" and user is not None:
+        before_recipient = recipient_email_with_purpose(session, user.id)
         user.delivery_email = record.email
         user.delivery_email_verified_at = now
+        user.email_recipient = "backup"
+        session.flush()
+        after_recipient = recipient_email_with_purpose(session, user.id)
+        should_notify_recipient = (
+            before_recipient != after_recipient and user.email_verified_at is not None
+        )
 
     session.commit()
+    if should_notify_recipient and user is not None:
+        from app.services.email_recipient import enqueue_recipient_notice
+
+        enqueue_recipient_notice(user.id)
     return record

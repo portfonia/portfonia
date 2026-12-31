@@ -30,6 +30,8 @@ OPERATIONS = {
     "/agent/v1/holdings/validate": {"post"},
     "/agent/v1/sessions": {"get", "delete"},
     "/agent/v1/sessions/{session_id}": {"delete"},
+    "/agent/v1/email-recipient": {"put"},
+    "/agent/v1/backup-email": {"post", "delete"},
 }
 
 

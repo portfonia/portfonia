@@ -22,7 +22,7 @@ from app.services.credit_ledger import (
     return_subscription_credits,
 )
 from app.services.email_sender import send_ops_alert, send_subscription_notice
-from app.services.user_directory import recipient_email_with_purpose
+from app.services.user_directory import notice_recipient_with_purpose
 from app.services.user_scope import HOLDINGS_GATED_CADENCES
 from app.tasks import next_occurrence_for_cadence
 
@@ -212,11 +212,6 @@ def resume(session: Session, user_id: uuid.UUID, today: date) -> User:
     return user
 
 
-def cancel_for_no_verified_email(user: User) -> None:
-    if user.subscription_status == "active" and not user.subscription_cancel_pending:
-        user.subscription_cancel_pending = True
-
-
 def summary(user: User, today: date) -> SubscriptionOut:
     next_adjustment = (
         datetime.combine(today + timedelta(days=1), time.min, tzinfo=ET)
@@ -301,7 +296,7 @@ def _fresh_subscribe(
 
 
 def _send_notice(session: Session, user: User, kind: str) -> None:
-    recipient = recipient_email_with_purpose(session, user.id)
+    recipient = notice_recipient_with_purpose(session, user.id)
     if recipient is not None:
         assert user.subscription_type is not None and user.subscription_expires_on is not None
         send_subscription_notice(

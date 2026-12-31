@@ -237,8 +237,9 @@ def test_unsubscribe_subscription_effect(
     response = app_client.post("/unsubscribe/confirm", json={"token": token})
     assert response.status_code == 200
     db_session.refresh(account)
-    assert account.email_verified_at is None
-    assert account.subscription_cancel_pending is (not other_verified)
+    assert account.email_verified_at is not None
+    assert account.email_recipient == "none"
+    assert account.subscription_cancel_pending is False
     assert account.subscription_adjusted_on == date(2026, 10, 15)
     assert account.subscription_type == account.report_cadence == "weekly"
     assert account.subscription_status == "active"

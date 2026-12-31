@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from app.schemas.me import SubscriptionOut
+from app.schemas.me import EmailDeliveryOut, SubscriptionOut
 from app.schemas.portfolio import SnapshotExportOut
 
 WEB_PAGES: dict[str, str] = {
@@ -257,6 +257,7 @@ class AgentAccountOut(BaseModel):
     web_pages: dict[str, str]
     email_verified: bool
     signup_credits_pending: str | None
+    email_delivery: EmailDeliveryOut
 
 
 class AgentSubscriptionOut(AgentAccountOut):

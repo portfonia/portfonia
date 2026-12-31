@@ -70,6 +70,7 @@ def poll_report_delivery(self: Any, report_id: str) -> str:
     from app.models.report import Report
     from app.models.user import User
     from app.services.email_sender import send_ops_alert
+    from app.services.user_directory import recipient_email_with_purpose
 
     settings = get_settings()
     if settings.RESEND_ALL_ACCESS_API_KEY is None:
@@ -119,13 +120,11 @@ def poll_report_delivery(self: Any, report_id: str) -> str:
             return f"ok_{last_event}"
 
         address_col, verified_col = _RECIPIENT_FIELD_MAP[report.recipient_purpose]
-        # Conditional UPDATE, not a read-then-write on a loaded `user` object
-        # (same discipline as poll_email_verification_delivery's own
-        # conditional UPDATE): the WHERE clause both (a) guards against
-        # acting on a stale address per requirement #2's rationale, and (b)
-        # makes a redelivered task idempotent — a second run finds the
-        # column already NULL and matches zero rows, so it cannot append a
-        # duplicate audit row below.
+        update_values: dict[str, Any] = {verified_col: None}
+        if last_event == "complained":
+            current = recipient_email_with_purpose(session, report.user_id)
+            if current is not None and current[0] == report.recipient_email:
+                update_values["email_recipient"] = "none"
         result = cast(
             CursorResult[Any],
             session.execute(
@@ -135,7 +134,7 @@ def poll_report_delivery(self: Any, report_id: str) -> str:
                     getattr(User, address_col) == report.recipient_email,
                     getattr(User, verified_col).is_not(None),
                 )
-                .values(**{verified_col: None})
+                .values(**update_values)
             ),
         )
         if result.rowcount == 0:

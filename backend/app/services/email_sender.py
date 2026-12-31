@@ -351,44 +351,41 @@ def send_report_email(report: Report, session: Session) -> bool:
                     "email_sent_at left null; can be resent manually once the "
                     "user's identity resolves."
                 ),
-                # PR #341 review (issue #61): a status=="success" row with
-                # email_sent_at left null is now resendable by a plain
-                # generate_report retry, which re-enters this function on
-                # every hit — a persistent root cause (e.g. no verified
-                # recipient) would otherwise re-alert on every retry.
-                # Resend's Idempotency-Key dedups repeats of the same key
-                # within 24h; a distinct alert past that window still fires,
-                # which is the intended behavior for a condition that has
-                # now persisted a full day.
                 idempotency_key=f"ops-report-recipient-missing-{report.id}",
                 severity="WARNING",
             )
-        else:
-            logger.warning(
-                "report %s: user_id=%s is active but has no verified address — "
-                "email_skip_reason=no_verified_recipient, refusing to send",
+            return False
+        if user.email_recipient == "none":
+            logger.info(
+                "report %s: user_id=%s has content emails paused — "
+                "email_skip_reason=recipient_paused, skipping",
                 report.id,
                 report.user_id,
             )
-            send_ops_alert(
-                subject="Portfonia ops: report has no verified recipient",
-                body=(
-                    f"report_id={report.id} user_id={report.user_id} — user row is "
-                    "active but neither email_verified_at nor delivery_email_verified_at "
-                    "is set (issue #276 gate), so the generated report was NOT emailed "
-                    "(email_sent_at left null; it can be sent from "
-                    f"POST /admin/users/{report.user_id}/reports/{report.id}/send "
-                    "once an address is verified). This branch only runs "
-                    "after a Report row exists: expected for Ops async generate "
-                    "of an unverified user, or a verified-at-fan-out / "
-                    "unverified-at-send race — escalate only if the user's Profile "
-                    "page shows a verified address."
-                ),
-                # See the sibling alert above (PR #341 review, issue #61) —
-                # same repeat-retry rationale.
-                idempotency_key=f"ops-report-no-verified-recipient-{report.id}",
-                severity="WARNING",
-            )
+            return True
+        logger.warning(
+            "report %s: user_id=%s is active but has no verified address — "
+            "email_skip_reason=no_verified_recipient, refusing to send",
+            report.id,
+            report.user_id,
+        )
+        send_ops_alert(
+            subject="Portfonia ops: report has no verified recipient",
+            body=(
+                f"report_id={report.id} user_id={report.user_id} — user row is "
+                "active but neither email_verified_at nor delivery_email_verified_at "
+                "is set (issue #276 gate), so the generated report was NOT emailed "
+                "(email_sent_at left null; it can be sent from "
+                f"POST /admin/users/{report.user_id}/reports/{report.id}/send "
+                "once an address is verified). This branch only runs "
+                "after a Report row exists: expected for Ops async generate "
+                "of an unverified user, or a verified-at-fan-out / "
+                "unverified-at-send race — escalate only if the user's Profile "
+                "page shows a verified address."
+            ),
+            idempotency_key=f"ops-report-no-verified-recipient-{report.id}",
+            severity="WARNING",
+        )
         return False
 
     recipient, purpose = resolved
@@ -1106,6 +1103,12 @@ def send_portfolio_overview_email(session: Session, user_id: UUID, base_currency
                 body=f"user_id={user_id} — recipient_email_with_purpose() returned None. Not sent.",
                 severity="WARNING",
             )
+        elif user.email_recipient == "none":
+            logger.info(
+                "portfolio overview: user_id=%s has content emails paused — "
+                "email_skip_reason=recipient_paused, skipping",
+                user_id,
+            )
         else:
             logger.warning(
                 "portfolio overview: user_id=%s is active but has no verified address — "
@@ -1349,6 +1352,61 @@ def send_api_access_notice(email: str, revoke_url: str, *, locale: str = "en") -
 
 def send_api_modification_notice(email: str, revoke_url: str, *, locale: str = "en") -> bool:
     return _send_api_data_notice(email, revoke_url, locale, _API_MODIFICATION_NOTICE_COPY)
+
+
+_EMAIL_RECIPIENT_NOTICE_COPY: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "Portfonia - your receiving email address changed",
+        "body": (
+            "Your Portfonia receiving email address was changed to {new_recipient} at "
+            "{changed_at_et}.\n\n"
+            "If you made this change, no action is needed. Otherwise, change it back on "
+            "your Profile page (https://portfonia.com/profile) and revoke all your API "
+            "tokens using this link:\n\n"
+            "{revoke_url}\n\n"
+            "This link revokes every API token on your account at once, including tokens "
+            "used by other agents. Create new tokens afterwards for any agents you still "
+            "want to run."
+        ),
+    },
+    "zh": {
+        "subject": "Portfonia - 您的收信邮箱已变更",
+        "body": (
+            "您的 Portfonia 收信邮箱已于 {changed_at_et} 变更为 {new_recipient}。\n\n"
+            "如果这是您本人的操作，无需采取行动。否则，请前往个人中心（https://portfonia.com/profile）"  # noqa: RUF001
+            "改回收信邮箱，并打开以下链接吊销您的全部 API token：\n\n"  # noqa: RUF001
+            "{revoke_url}\n\n"
+            "此链接会一次吊销您账户中的全部 API token，包括其他智能体使用的 token。对于您仍希望继续运行的智能体，之后需要创建新 token。"  # noqa: RUF001
+        ),
+    },
+    "zh-Hant": {
+        "subject": "Portfonia - 您的收信電子郵件已變更",
+        "body": (
+            "您的 Portfonia 收信電子郵件已於 {changed_at_et} 變更為 {new_recipient}。\n\n"
+            "如果這是您本人的操作，無需採取行動。否則，請前往個人中心（https://portfonia.com/profile）"  # noqa: RUF001
+            "改回收信電子郵件，並開啟以下連結撤銷您的全部 API token：\n\n"  # noqa: RUF001
+            "{revoke_url}\n\n"
+            "此連結會一次撤銷您帳戶中的全部 API token，包括其他智能體使用的 token。對於您仍希望繼續執行的智能體，之後需要建立新 token。"  # noqa: RUF001
+        ),
+    },
+}
+
+
+def send_email_recipient_notice(
+    email: str,
+    *,
+    new_recipient: str,
+    changed_at_et: str,
+    revoke_url: str,
+    locale: str = "en",
+) -> bool:
+    copy = _EMAIL_RECIPIENT_NOTICE_COPY.get(locale, _EMAIL_RECIPIENT_NOTICE_COPY["en"])
+    body = copy["body"].format(
+        new_recipient=new_recipient,
+        changed_at_et=changed_at_et,
+        revoke_url=revoke_url,
+    )
+    return _send_api_data_notice(email, revoke_url, locale, {"en": copy, locale: copy}, body=body)
 
 
 _HOLDINGS_CHANGE_ALERT_COPY: dict[str, dict[str, str]] = {

@@ -15,7 +15,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import exists, or_, select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from app.models.holding import Holding
@@ -38,7 +38,6 @@ def _active_user_conditions(cadence: str) -> list[Any]:
         User.status == "active",
         User.subscription_status == "active",
         User.report_cadence == cadence,
-        or_(User.email_verified_at.isnot(None), User.delivery_email_verified_at.isnot(None)),
     ]
     if cadence in HOLDINGS_GATED_CADENCES:
         conditions.append(exists().where(Holding.user_id == User.id))

@@ -26,6 +26,9 @@ from app.models.waitlist_entry import WaitlistEntry
 from app.schemas.agent import ReportSectionKey
 from app.schemas.holdings import VALID_CURRENCIES
 from app.schemas.me import (
+    BackupEmailBody,
+    EmailDeliveryOut,
+    EmailRecipientBody,
     JadeCadenceBody,
     MeOut,
     PendingVerificationOut,
@@ -34,7 +37,13 @@ from app.schemas.me import (
     SubscriptionOut,
     SubscriptionQuoteOut,
 )
-from app.services import credit_ledger, subscription, user_activity, user_sessions
+from app.services import (
+    credit_ledger,
+    email_recipient,
+    subscription,
+    user_activity,
+    user_sessions,
+)
 from app.services.altcha_challenge import (
     create_account_deletion_challenge,
     create_change_password_challenge,
@@ -49,6 +58,7 @@ from app.services.auth_provider import (
     verify_user_password,
 )
 from app.services.email_sender import send_ops_alert
+from app.services.email_verification import ResendTooSoon, VerificationSendFailed
 from app.services.invites import signup_email_taken
 from app.services.report_currency import apply_report_currency_change
 from app.services.report_markdown import SECTION_ORDER
@@ -131,6 +141,7 @@ def get_me(
         report_currency=user.base_currency,
         email_sections=list(user.email_sections),
         news_flash_enabled=user.news_flash_enabled,
+        email_delivery=email_recipient.state(session, user),
     )
 
 
@@ -291,6 +302,100 @@ def update_news_flash(
     )
     session.commit()
     return UpdateNewsFlashOut(news_flash_enabled=user.news_flash_enabled)
+
+
+@router.put("/email-recipient", response_model=EmailDeliveryOut)
+def update_email_recipient(
+    request: Request,
+    body: EmailRecipientBody,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> EmailDeliveryOut:
+    """Choose the receiving email address (#979)."""
+    user = session.get(User, principal.user_id)
+    assert user is not None
+    try:
+        delivery, should_notify = email_recipient.select_recipient(session, user, body.recipient)
+    except email_recipient.EmailRecipientError as exc:
+        session.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+    user_activity.record(
+        session,
+        principal.user_id,
+        "settings",
+        {"setting": "email_recipient", "value": body.recipient},
+        request,
+    )
+    session.commit()
+    if should_notify:
+        email_recipient.enqueue_recipient_notice(principal.user_id)
+    return delivery
+
+
+@router.post("/backup-email", response_model=EmailDeliveryOut)
+def add_backup_email(
+    request: Request,
+    body: BackupEmailBody,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> EmailDeliveryOut:
+    """Add or resend a backup email verification (#979)."""
+    user = session.get(User, principal.user_id)
+    assert user is not None
+    try:
+        delivery = email_recipient.request_backup(session, user, body.email)
+    except email_recipient.EmailRecipientError as exc:
+        session.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+    except ResendTooSoon:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="a verification for this user and purpose was already sent less than 60s ago",
+        ) from None
+    except VerificationSendFailed:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="failed to send the verification email; no local data was touched, retry",
+        ) from None
+    user_activity.record(
+        session,
+        principal.user_id,
+        "settings",
+        {"setting": "backup_email", "value": "requested"},
+        request,
+    )
+    session.commit()
+    return delivery
+
+
+@router.delete("/backup-email", response_model=EmailDeliveryOut)
+def remove_backup_email(
+    request: Request,
+    confirm: bool = Query(default=False),
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> EmailDeliveryOut:
+    """Remove the backup email address (#979)."""
+    user = session.get(User, principal.user_id)
+    assert user is not None
+    try:
+        delivery, should_notify = email_recipient.remove_backup(session, user, confirm=confirm)
+    except email_recipient.EmailRecipientError as exc:
+        session.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+    user_activity.record(
+        session,
+        principal.user_id,
+        "settings",
+        {"setting": "backup_email", "value": "removed"},
+        request,
+    )
+    session.commit()
+    if should_notify:
+        email_recipient.enqueue_recipient_notice(principal.user_id)
+    return delivery
 
 
 @router.get("/change-password/altcha-challenge")

@@ -32,6 +32,7 @@ VALID_SUBSCRIPTION_TYPES = ("daily", "jade", "mwf", "weekly")
 # conversion. See the per-user report language mechanism documentation.
 VALID_REPORT_LANGUAGES = ("en", "zh", "zh-Hant")
 VALID_EMAIL_SECTIONS = ("key_changes", "portfolio", "macro", "calendar", "holdings", "exposure")
+VALID_EMAIL_RECIPIENTS = ("account", "backup", "none")
 
 
 def _in_list_sql(column: str, values: tuple[str, ...]) -> str:
@@ -78,6 +79,10 @@ class User(Base):
         CheckConstraint(
             "email_sections <@ ARRAY['key_changes','portfolio','macro','calendar','holdings','exposure']::text[]",
             name="email_sections",
+        ),
+        CheckConstraint(
+            _in_list_sql("email_recipient", VALID_EMAIL_RECIPIENTS),
+            name="email_recipient",
         ),
     )
 
@@ -158,4 +163,7 @@ class User(Base):
     )
     news_flash_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false"), default=False
+    )
+    email_recipient: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'account'"), default="account"
     )
