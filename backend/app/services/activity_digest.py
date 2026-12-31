@@ -38,20 +38,8 @@ ev AS (
     detail->>'crawler' AS crawler,
     detail->>'visitor_id' AS visitor,
     (user_id IS NOT NULL AND detail->>'source' IS DISTINCT FROM 'agent_signup') AS active,
-    CASE
-      WHEN detail->>'crawler' IS NOT NULL THEN 'c:' || (detail->>'crawler')
-      WHEN user_id IS NOT NULL THEN 'u:' || user_id::text
-      WHEN detail->>'source' IS DISTINCT FROM 'agent_signup'
-        AND client_ip IN (SELECT ip FROM scanner_ips) THEN 'scanner'
-      ELSE COALESCE('v:' || (detail->>'visitor_id'), 'a:Web')
-    END AS k,
-    CASE
-      WHEN detail->>'crawler' IS NOT NULL THEN 'crawler:' || (detail->>'crawler')
-      WHEN user_id IS NULL
-        AND detail->>'source' IS DISTINCT FROM 'agent_signup'
-        AND client_ip IN (SELECT ip FROM scanner_ips) THEN 'scanner'
-      WHEN user_id IS NULL THEN 'anonymous'
-    END AS label
+    COALESCE('u:' || user_id::text, 'v:' || (detail->>'visitor_id'), 'a:Web') AS k,
+    CASE WHEN user_id IS NULL THEN 'anonymous' END AS label
   FROM user_activity
   WHERE occurred_at >= :start AND occurred_at < :end
     AND (event = 'public_page' OR user_id IS NOT NULL)
@@ -74,18 +62,17 @@ ev AS (
     NULL,
     NULL,
     (user_id IS NOT NULL AND status_code BETWEEN 200 AND 299),
-    CASE
-      WHEN user_id IS NULL AND NULLIF(client_ip, 'unknown') IN (SELECT ip FROM scanner_ips)
-        THEN 'scanner'
-      ELSE COALESCE('u:' || user_id::text, 'a:Agent')
-    END,
-    CASE
-      WHEN user_id IS NULL AND NULLIF(client_ip, 'unknown') IN (SELECT ip FROM scanner_ips)
-        THEN 'scanner'
-      WHEN user_id IS NULL THEN 'anonymous'
-    END
+    COALESCE('u:' || user_id::text, 'a:Agent'),
+    CASE WHEN user_id IS NULL THEN 'anonymous' END
   FROM api_audit_log
   WHERE occurred_at >= :start AND occurred_at < :end
+),
+multi_page AS (
+  SELECT visitor
+  FROM ev
+  WHERE event = 'public_page' AND ch = 'Web' AND visitor IS NOT NULL
+  GROUP BY visitor
+  HAVING COUNT(DISTINCT path) >= 2
 )
 """
 
@@ -103,6 +90,7 @@ SELECT
   COUNT(DISTINCT ev.ip) FILTER (
     WHERE ev.ch = 'Web' AND ev.path = '/signup'
   ) AS signup_page_ips,
+  (SELECT COUNT(*) FROM multi_page) AS multi_page_visitors,
   COUNT(DISTINCT ev.user_id) FILTER (WHERE ev.event = 'web_signup') AS new_web_accounts,
   COUNT(DISTINCT ev.user_id) FILTER (WHERE ev.ch = 'Signup') AS new_agent_accounts,
   COUNT(DISTINCT ev.user_id) FILTER (
@@ -165,7 +153,7 @@ _DETAIL_SQL = text(
     ev.label,
     u.email,
     CASE
-      WHEN ev.ch IN ('Agent', 'Scanner') THEN 0
+      WHEN ev.ch = 'Agent' THEN 0
       WHEN ev.at - LAG(ev.at) OVER (
         PARTITION BY ev.k, ev.ip, ev.ch ORDER BY ev.at, ev.id
       ) >= INTERVAL '30 minutes' THEN 1
@@ -173,7 +161,11 @@ _DETAIL_SQL = text(
     END AS ng
   FROM ev
   LEFT JOIN users u ON u.id = ev.user_id
-  WHERE ev.ch <> 'Signup'
+  WHERE ev.ch = 'Agent'
+    OR (
+      ev.ch = 'Web'
+      AND (ev.user_id IS NOT NULL OR ev.visitor IN (SELECT visitor FROM multi_page))
+    )
 ),
 grouped AS (
   SELECT
@@ -202,6 +194,7 @@ _METRIC_KEYS = (
     "likely_human_web_ips",
     "signed_out_ips",
     "signup_page_ips",
+    "multi_page_visitors",
     "new_web_accounts",
     "new_agent_accounts",
     "active_existing_accounts",
@@ -222,6 +215,7 @@ def _metric_label(key: str) -> str:
         ("agent", "Agent"),
         ("Signed out", "Signed-out"),
         ("Signup page", "Signup-page"),
+        ("Multi page visitors", "Multi-page visitors (2+ pages)"),
     ):
         label = label.replace(old, new)
     return label
@@ -298,19 +292,11 @@ def build_daily_activity_report(session: Session) -> tuple[str, str, str]:
         e, v = curr_s.get(src, (0, 0))
         pe, pv = prev_s.get(src, (0, 0))
         conv.append(f"- {src}: {v} / {e} ({_rate(v, e)}) [prev 24h: {pv} / {pe} ({_rate(pv, pe)})]")
-    human_detail = [
+    detail = [
         f"- {r['label'] if r['label'] is not None else mask_email(r['email'])} | "
         f"IP {mask_ip(r['ip'])} | {r['channel']} | first {_fmt_et(r['first_at'])} | "
         f"span {_span(int(r['span_s']))} | count {int(r['cnt'])}"
         for r in details
-        if r["channel"] in ("Web", "Agent")
-    ] or ["- none"]
-    bot_detail = [
-        f"- {r['label'] if r['label'] is not None else mask_email(r['email'])} | "
-        f"IP {mask_ip(r['ip'])} | {r['channel']} | first {_fmt_et(r['first_at'])} | "
-        f"span {_span(int(r['span_s']))} | count {int(r['cnt'])}"
-        for r in details
-        if r["channel"] in ("Crawler", "Scanner")
     ] or ["- none"]
 
     date_iso = anchor_et.date().isoformat()
@@ -323,9 +309,7 @@ def build_daily_activity_report(session: Session) -> tuple[str, str, str]:
         + "\n".join(summary)
         + "\n\nWeb Signup Conversion (visitor-linked, excluding crawlers, scanners & existing-account logins):\n"
         + "\n".join(conv)
-        + "\n\nLikely Human and Agent Activity (current 24h):\n"
-        + "\n".join(human_detail)
-        + "\n\nCrawlers and Scanners (current 24h):\n"
-        + "\n".join(bot_detail)
+        + "\n\nLikely Human and Agent Activity (current 24h, single-page visitors not listed):\n"
+        + "\n".join(detail)
     )
     return date_iso, subject, body
