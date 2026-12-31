@@ -375,6 +375,7 @@ def confirm_verification(
     if row_ref is None:
         raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
 
+    # Lock the user too: two links of one account must not both set a first password.
     user = (
         session.get(User, row_ref.user_id, with_for_update=True, populate_existing=True)
         if row_ref.user_id is not None

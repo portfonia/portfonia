@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 from alembic.config import Config
@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from alembic import command
 from app.core.config import get_settings
 from app.core.rate_limit import get_backend
+from app.core.timezones import today_et
 from app.models.email_verification import EmailVerification
 from app.models.report import Report
 from app.models.user import User
@@ -53,7 +54,7 @@ def _seed_verified_user(
     user.subscription_status = subscription_status
     user.subscription_type = report_cadence if subscription_status == "active" else None
     user.report_cadence = report_cadence
-    user.subscription_expires_on = date.today() + timedelta(days=30)
+    user.subscription_expires_on = today_et() + timedelta(days=30)
     if hasattr(user, "email_recipient"):
         user.email_recipient = email_recipient
     session.commit()
@@ -406,7 +407,7 @@ def test_09_complaint_sets_none_bounce_does_not(db_session: Session) -> None:
     now = datetime.now(UTC)
     r_bounce = Report(
         user_id=u_bounce.id,
-        report_date=date.today(),
+        report_date=today_et(),
         report_type="weekly",
         session_node="manual",
         period_start=now - timedelta(hours=1),
@@ -418,7 +419,7 @@ def test_09_complaint_sets_none_bounce_does_not(db_session: Session) -> None:
     )
     r_complain = Report(
         user_id=u_complain.id,
-        report_date=date.today(),
+        report_date=today_et(),
         report_type="weekly",
         session_node="manual",
         period_start=now - timedelta(hours=1),
@@ -478,7 +479,7 @@ def test_10_paused_subscriber_in_fanout_and_send_report_skips_silently(
     now = datetime.now(UTC)
     report = Report(
         user_id=user.id,
-        report_date=date.today(),
+        report_date=today_et(),
         report_type="weekly",
         session_node="manual",
         period_start=now - timedelta(hours=1),
@@ -593,7 +594,7 @@ def test_14_ops_send_and_rerun_409_when_paused_and_keep_metadata(
     now = datetime.now(UTC)
     unsent = Report(
         user_id=user.id,
-        report_date=date.today(),
+        report_date=today_et(),
         report_type="weekly",
         session_node="manual",
         period_start=now - timedelta(hours=1),
@@ -603,7 +604,7 @@ def test_14_ops_send_and_rerun_409_when_paused_and_keep_metadata(
     )
     sent = Report(
         user_id=user.id,
-        report_date=date.today() - timedelta(days=1),
+        report_date=today_et() - timedelta(days=1),
         report_type="weekly",
         session_node="manual",
         period_start=now - timedelta(hours=25),
