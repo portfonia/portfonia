@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
@@ -32,6 +33,13 @@ _USER = uuid.UUID("00000000-0000-0000-0000-000000000001")
 @pytest.fixture(autouse=True)
 def _seed_user(db_session: Session) -> None:
     seed_user(db_session, _USER)
+
+
+@pytest.fixture(autouse=True)
+def _no_sina_requests() -> Iterator[None]:
+    """Outside XSHG calendar coverage, NAV capture verifies against Sina over the network."""
+    with patch("app.services.price_capture.sina_latest_nav_point", return_value=None):
+        yield
 
 
 def _holding(name: str, ticker: str, market: str | None = None) -> Holding:
