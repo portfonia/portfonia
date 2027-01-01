@@ -1448,7 +1448,7 @@ layer** (per-user, incremental).
   Unsupported markets and dates outside loaded calendar coverage are
   unavailable, never approximated with weekdays.
   `exchange_calendars` does not update itself. XSHG's holidays are
-  precomputed per year: the pinned 4.13.2 release covers through 2026-12-31,
+  precomputed per year: the pinned 4.13.5 release covers through 2027-12-31,
   while the other mapped calendars normally load through about one year
   ahead. New China holiday coverage requires a package release, a pin bump
   and redeployment each year. An early-January gap can occur even with an
