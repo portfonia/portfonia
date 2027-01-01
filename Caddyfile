@@ -31,6 +31,17 @@ portfonia.com {
 			ref regexp "\?.*$" ""
 		}
 	}
+	rate_limit {
+		zone site_post {
+			match {
+				method POST
+				not path /api/*
+			}
+			key {remote_host}
+			events 10
+			window 5m
+		}
+	}
 	reverse_proxy frontend:3000
 }
 
@@ -46,6 +57,35 @@ api.portfonia.com {
 # domain; Caddy forwards to the hosted Auth origin. Do not log request
 # bodies on this route (passwords transit here). Do not enable caching.
 auth.portfonia.com {
+	# Exempt the host's own public address so server-side auth calls from
+	# this host are not limited as a single visitor (issue #986).
+	rate_limit {
+		zone auth_token {
+			match {
+				method POST
+				path /auth/v1/token
+				not remote_ip {$PROXY_SELF_IP}
+			}
+			key {remote_host}
+			events 10
+			window 5m
+		}
+		zone auth_email {
+			match {
+				method POST
+				path /auth/v1/signup /auth/v1/otp /auth/v1/magiclink /auth/v1/recover /auth/v1/resend /auth/v1/verify
+				not remote_ip {$PROXY_SELF_IP}
+			}
+			key {remote_host}
+			events 2
+			window 5m
+		}
+	}
+	handle_errors 429 {
+		header Access-Control-Allow-Origin "*"
+		header Content-Type "application/json"
+		respond `{"code":429,"error_code":"over_request_rate_limit","msg":"Request rate limit reached"}` 429
+	}
 	reverse_proxy https://{$SUPABASE_PROJECT_HOST} {
 		header_up Host {$SUPABASE_PROJECT_HOST}
 	}
