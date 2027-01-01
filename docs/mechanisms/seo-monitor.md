@@ -87,8 +87,9 @@ Each publish step is independent; its result is recorded in `summary.json`.
 `status`, `size`, `duration`, `ua` and `ref` (query removed). Remote/client IP,
 port, protocol, TLS details, `bytes_read`, every other request header, all
 response headers and Caddy's `level`/`logger`/`msg` metadata (empty keys on the
-wrapped JSON encoder) are removed; verified on `caddy:2.11.4-alpine`, the
-production version. Daily roll,
+wrapped JSON encoder) are removed; verified on `caddy:2.11.4-alpine` (the
+production image is now `portfonia-caddy`, built from `caddy:2.11.9-alpine`
+in `caddy/Dockerfile` since #986). Daily roll,
 `roll_keep_for 2160h` (90 days). The filter was verified against the real
 `caddy:2-alpine` image, including that filters apply to `log_append` fields.
 The Privacy Policy (section 2) states this in all four locales. File output

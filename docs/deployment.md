@@ -277,6 +277,13 @@ the restart, request one public page and confirm a record appears with
 `docker exec portfonia-caddy tail -n 1 /data/access/portfonia.com.log` and
 contains no `remote_ip`, `client_ip`, `headers` or query string.
 
+Caddy is built from `caddy/Dockerfile` (`portfonia-caddy`, `caddy:2.11.9-alpine`
+with `mholt/caddy-ratelimit`; issue #986) rather than pulled as a stock image,
+so `docker compose up -d --build` builds it alongside the other services.
+Production `.env` must define `PROXY_SELF_IP` (the host's public address,
+exempt from the `auth.portfonia.com` rate limit) before deploying; recreating
+the Caddy container briefly interrupts ports 80 and 443.
+
 ### IndexNow submission after public-page changes
 
 Issue #909. After a deploy that changes public pages or their metadata

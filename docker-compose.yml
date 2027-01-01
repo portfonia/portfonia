@@ -135,7 +135,9 @@ services:
       - backend
 
   caddy:
-    image: caddy:2-alpine
+    image: portfonia-caddy
+    build:
+      context: ./caddy
     container_name: portfonia-caddy
     restart: unless-stopped
     ports:
@@ -144,6 +146,7 @@ services:
     environment:
       TZ: America/New_York
       SUPABASE_PROJECT_HOST: ${SUPABASE_PROJECT_HOST:?required}
+      PROXY_SELF_IP: ${PROXY_SELF_IP:?required}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./.data/caddy_data:/data
