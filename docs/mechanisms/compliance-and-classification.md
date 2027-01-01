@@ -24,7 +24,8 @@
   alongside ops alerts for events indicating code/data bugs (stale_tickers,
   capture final failures, generation final failure). Requires
   `GITHUB_TOKEN` (PAT, `repo` scope) + `GITHUB_REPO`; silently skipped if
-  absent.
+  absent. Production has had no `GITHUB_TOKEN` since 2027-01-01, by owner
+  decision, so only the ops alerts are sent there.
 - All capture tasks (news/prices/fx/fund_navs/forward_events) send ops alert
   + GitHub issue on final-retry exhaustion.
 - Fund-NAV staleness/missing alerting (issue #298): `capture_fund_navs`

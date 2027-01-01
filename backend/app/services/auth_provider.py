@@ -96,17 +96,15 @@ def verify_access_token(token: str) -> AccessTokenClaims:
     if not isinstance(session_id, str) or not session_id:
         raise InvalidAccessToken("invalid token")
     amr = payload.get("amr")
-    timestamps = (
-        [
-            entry["timestamp"]
-            for entry in amr
-            if isinstance(entry, dict)
-            and isinstance(entry.get("timestamp"), (int, float))
-            and not isinstance(entry["timestamp"], bool)
-        ]
-        if isinstance(amr, list)
-        else []
-    )
+    if not isinstance(amr, list):
+        raise InvalidAccessToken("invalid token")
+    timestamps = [
+        entry["timestamp"]
+        for entry in amr
+        if isinstance(entry, dict)
+        and isinstance(entry.get("timestamp"), (int, float))
+        and not isinstance(entry["timestamp"], bool)
+    ]
     if not timestamps:
         raise InvalidAccessToken("invalid token")
     authenticated_at = float(min(timestamps))

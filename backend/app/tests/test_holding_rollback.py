@@ -74,9 +74,10 @@ def preview(client: TestClient, group: HoldingChangeGroup) -> dict[str, object]:
 
 
 def execute(client: TestClient, group: HoldingChangeGroup, version: object) -> int:
-    return client.post(
+    status: int = client.post(
         f"/holdings/changes/{group.id}/rollback", json={"version": version}
     ).status_code
+    return status
 
 
 def test_01_restore_before_three_groups(app_client: TestClient, db_session: Session) -> None:

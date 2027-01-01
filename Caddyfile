@@ -48,6 +48,11 @@ portfonia.com {
 			window 5m
 		}
 	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+	}
 	reverse_proxy frontend:3000
 }
 

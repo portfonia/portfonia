@@ -64,11 +64,12 @@ def _body(**changes: str) -> dict[str, str]:
 
 
 def _purge(client: TestClient, user: User, route: str, confirm: str = "a@x.com") -> Response:
-    return client.delete(
+    response: Response = client.delete(
         "/admin/users/by-email" if route == "email" else f"/admin/users/{user.id}",
         params={"email": user.email, "confirm": confirm},
         headers=_headers(),
     )
+    return response
 
 
 def _snapshot(session: Session) -> list[object]:

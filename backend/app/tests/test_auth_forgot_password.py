@@ -152,10 +152,11 @@ def test_ip_rate_limit_trips_after_the_per_minute_limit(
     monkeypatch.setattr("app.core.rate_limit.send_admin_alert_task.delay", delay)
 
     def _post(email: str) -> int:
-        return app_client.post(
+        status: int = app_client.post(
             "/auth/forgot-password",
             json={"email": email, "altcha": _solved_altcha(app_client)},
         ).status_code
+        return status
 
     codes = [_post(f"{i}@example.com") for i in range(FORGOT_PASSWORD_IP_MINUTE_LIMIT)]
     blocked = app_client.post(
