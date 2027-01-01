@@ -1,3 +1,9 @@
+{
+	log default {
+		exclude http.handlers.rate_limit
+	}
+}
+
 portfonia.com {
 	# Public-site access log (issue #905): measures crawler and AI-referrer
 	# traffic. No IP address, no query string, and no header other than
@@ -63,7 +69,7 @@ auth.portfonia.com {
 		zone auth_token {
 			match {
 				method POST
-				path /auth/v1/token
+				path /auth/v1/token /auth/v1/token/
 				not remote_ip {$PROXY_SELF_IP}
 			}
 			key {remote_host}
@@ -73,7 +79,7 @@ auth.portfonia.com {
 		zone auth_email {
 			match {
 				method POST
-				path /auth/v1/signup /auth/v1/otp /auth/v1/magiclink /auth/v1/recover /auth/v1/resend /auth/v1/verify
+				path /auth/v1/signup /auth/v1/signup/ /auth/v1/otp /auth/v1/otp/ /auth/v1/magiclink /auth/v1/magiclink/ /auth/v1/recover /auth/v1/recover/ /auth/v1/resend /auth/v1/resend/ /auth/v1/verify /auth/v1/verify/
 				not remote_ip {$PROXY_SELF_IP}
 			}
 			key {remote_host}

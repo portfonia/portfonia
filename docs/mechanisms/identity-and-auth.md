@@ -1338,7 +1338,7 @@ check and frontend behavior are unchanged.
 ## Caddy edge rate limits — issue #986 (2027-01-01)
 
 - **Custom Caddy build (`caddy/Dockerfile`)**: builds `caddy:2.11.9` with `github.com/mholt/caddy-ratelimit` (pinned commit) into `caddy:2.11.9-alpine`, tagged `portfonia-caddy` in `docker-compose.yml`. `PROXY_SELF_IP` is passed fail-closed (`${PROXY_SELF_IP:?required}`) and holds the host's public address.
-- **Per-address sliding 5-minute limits (`Caddyfile`, keyed on `{remote_host}`, `log_key` off)**:
-  - `auth.portfonia.com`: `POST /auth/v1/token` limited to 10/5m; `POST` across `/auth/v1/signup`, `/auth/v1/otp`, `/auth/v1/magiclink`, `/auth/v1/recover`, `/auth/v1/resend` and `/auth/v1/verify` limited to 2/5m combined. Both zones exclude `remote_ip {$PROXY_SELF_IP}` so server-side calls from the site's own host are not limited; `OPTIONS` and `GET` are not matched.
+- **Per-address sliding 5-minute limits (`Caddyfile`, keyed on `{remote_host}`, `log_key` off; global `log default` excludes `http.handlers.rate_limit` so rejection logs never emit `remote_ip`)**:
+  - `auth.portfonia.com`: `POST` to `/auth/v1/token` (with or without trailing slash) limited to 10/5m; `POST` across `/auth/v1/signup`, `/auth/v1/otp`, `/auth/v1/magiclink`, `/auth/v1/recover`, `/auth/v1/resend` and `/auth/v1/verify` (each with or without trailing slash) limited to 2/5m combined. Both zones exclude `remote_ip {$PROXY_SELF_IP}` so server-side calls from the site's own host are not limited; `OPTIONS` and `GET` are not matched.
   - `portfonia.com`: `POST` outside `/api/*` limited to 10/5m.
 - **429 error shape on `auth.portfonia.com`**: `handle_errors` preserves `Retry-After`, sets `Access-Control-Allow-Origin: *`, and returns `{"code":429,"error_code":"over_request_rate_limit","msg":"Request rate limit reached"}` so the browser auth client reads it as a standard auth error. The `portfonia.com` access log filter fields are unchanged.
