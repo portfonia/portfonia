@@ -246,3 +246,175 @@ def _signup_altcha(monkeypatch: pytest.MonkeyPatch) -> None:
 def _seed_waitlist(session: Session, email: str) -> None:
     session.add(WaitlistEntry(email=email, locale="zh-Hans"))
     session.commit()
+
+
+def test_872_a6_cleanup_waitlist_deletes_expired_old_and_keeps_recent_or_live(
+    db_session: Session,
+) -> None:
+    from app.services.invites import create_invite
+    from app.services.waitlist import cleanup_waitlist
+
+    now = datetime.now(tz=ET)
+    old_expired = WaitlistEntry(
+        email="old-expired@example.com",
+        locale="en",
+        status="invited",
+        created_at=now - timedelta(days=91),
+        status_changed_at=now - timedelta(days=91),
+    )
+    recent = WaitlistEntry(
+        email="recent@example.com",
+        locale="en",
+        status="pending",
+        created_at=now - timedelta(days=89),
+        status_changed_at=now - timedelta(days=89),
+    )
+    old_live = WaitlistEntry(
+        email="old-live@example.com",
+        locale="en",
+        status="invited",
+        created_at=now - timedelta(days=91),
+        status_changed_at=now - timedelta(days=91),
+    )
+    db_session.add_all([old_expired, recent, old_live])
+    db_session.flush()
+
+    exp_issued = create_invite(
+        db_session,
+        created_by=uuid.uuid4(),
+        email=old_expired.email,
+        waitlist_entry_id=old_expired.id,
+    )
+    exp_invite = db_session.get(Invite, exp_issued.id)
+    assert exp_invite is not None
+    exp_invite.expires_at = now - timedelta(days=1)
+
+    live_issued = create_invite(
+        db_session,
+        created_by=uuid.uuid4(),
+        email=old_live.email,
+        waitlist_entry_id=old_live.id,
+    )
+    live_invite = db_session.get(Invite, live_issued.id)
+    assert live_invite is not None
+    live_invite.expires_at = now + timedelta(days=5)
+    old_expired_id, recent_id, old_live_id = old_expired.id, recent.id, old_live.id
+    old_live_email = old_live.email
+    db_session.commit()
+
+    deleted = cleanup_waitlist(db_session)
+    assert deleted == 1
+    db_session.expire_all()
+    assert db_session.get(WaitlistEntry, old_expired_id) is None
+    assert db_session.get(WaitlistEntry, recent_id) is not None
+    assert db_session.get(WaitlistEntry, old_live_id) is not None
+    reloaded_exp = db_session.get(Invite, exp_issued.id)
+    assert reloaded_exp is not None
+    assert reloaded_exp.waitlist_entry_id is None
+    assert reloaded_exp.email is None
+    reloaded_live = db_session.get(Invite, live_issued.id)
+    assert reloaded_live is not None
+    assert reloaded_live.waitlist_entry_id == old_live_id
+    assert reloaded_live.email == old_live_email
+
+
+def test_872_a7_cleanup_keeps_unsubscribed_email_and_blocks_resend(
+    app_client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from unittest.mock import patch
+
+    from app.services.invites import create_invite
+    from app.services.waitlist import cleanup_waitlist
+    from app.tasks.waitlist_tasks import auto_invite_waitlist
+
+    now = datetime.now(tz=ET)
+    parent = seed_user(db_session, uuid.uuid4())
+    entry = WaitlistEntry(
+        email="optout-old@example.com",
+        locale="en",
+        status="invited",
+        created_at=now - timedelta(days=91),
+        status_changed_at=now - timedelta(days=91),
+    )
+    db_session.add(entry)
+    db_session.flush()
+    issued = create_invite(
+        db_session,
+        created_by=uuid.uuid4(),
+        email=entry.email,
+        waitlist_entry_id=entry.id,
+    )
+    invite = db_session.get(Invite, issued.id)
+    assert invite is not None
+    invite.expires_at = now - timedelta(days=1)
+    invite.letter_unsubscribed_at = now - timedelta(days=50)
+    entry_id = entry.id
+    db_session.commit()
+
+    assert cleanup_waitlist(db_session) == 1
+    db_session.expire_all()
+    assert db_session.get(WaitlistEntry, entry_id) is None
+    reloaded_invite = db_session.get(Invite, issued.id)
+    assert reloaded_invite is not None
+    assert reloaded_invite.waitlist_entry_id is None
+    assert reloaded_invite.email == "optout-old@example.com"
+
+    # Refer the same address again; auto-invite must not send a letter.
+    db_session.add(
+        WaitlistEntry(
+            email="optout-old@example.com",
+            locale="en",
+            source="referral",
+            referrer_user_id=parent.id,
+            status="pending",
+            created_at=now,
+            status_changed_at=now,
+        )
+    )
+    db_session.commit()
+    monkeypatch.setattr(get_settings(), "WAITLIST_AUTO_INVITE_DAILY_LIMIT", 10)
+    with patch("app.services.invitation_letters.send_invitation_letter") as send:
+        auto_invite_waitlist.run()
+    assert send.call_count == 0
+
+
+def test_872_a8_cleanup_keeps_used_invite_email(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services.invites import create_invite
+    from app.tasks.operational_events_tasks import cleanup_operational_events
+
+    now = datetime.now(tz=ET)
+    entry = WaitlistEntry(
+        email="used-old@example.com",
+        locale="en",
+        status="invited",
+        created_at=now - timedelta(days=91),
+        status_changed_at=now - timedelta(days=91),
+    )
+    db_session.add(entry)
+    db_session.flush()
+    issued = create_invite(
+        db_session,
+        created_by=uuid.uuid4(),
+        email=entry.email,
+        waitlist_entry_id=entry.id,
+    )
+    user = seed_user(db_session, uuid.uuid4(), "used-old@example.com")
+    invite = db_session.get(Invite, issued.id)
+    assert invite is not None
+    invite.used_at = now - timedelta(days=80)
+    invite.used_by_user_id = user.id
+    invite.expires_at = now - timedelta(days=70)
+    entry_id, user_email = entry.id, user.email
+    db_session.commit()
+
+    monkeypatch.setattr("app.core.database.SessionLocal", lambda: db_session)
+    result = cleanup_operational_events.run()
+    assert result["waitlist_entries_deleted"] == 1
+    db_session.expire_all()
+    assert db_session.get(WaitlistEntry, entry_id) is None
+    reloaded = db_session.get(Invite, issued.id)
+    assert reloaded is not None
+    assert reloaded.waitlist_entry_id is None
+    assert reloaded.email == user_email

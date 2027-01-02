@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
+from typing import cast
 
-from sqlalchemy import select
+from sqlalchemy import CursorResult, case, delete, select, update
 from sqlalchemy.orm import Session
 
 from app.core.timezones import ET
@@ -87,3 +88,51 @@ def views(session: Session, entries: list[WaitlistEntry]) -> list[dict[str, obje
 
 def view(session: Session, entry: WaitlistEntry) -> dict[str, object]:
     return views(session, [entry])[0]
+
+
+def cleanup_waitlist(session: Session) -> int:
+    """Delete waitlist entries older than 90 days that have no live linked invite.
+
+    Unlinks all associated invites. Clears `email` on unused, non-unsubscribed
+    invites; keeps `email` on unsubscribed invites (to prevent future letters)
+    and on used invites (until the account is deleted).
+    """
+    now = datetime.now(tz=ET)
+    cutoff = now - timedelta(days=90)
+    live_invite = (
+        select(Invite.id)
+        .where(
+            Invite.waitlist_entry_id == WaitlistEntry.id,
+            Invite.used_at.is_(None),
+            Invite.revoked_at.is_(None),
+            Invite.expires_at > now,
+        )
+        .exists()
+    )
+    entry_ids = list(
+        session.scalars(
+            select(WaitlistEntry.id).where(WaitlistEntry.created_at < cutoff, ~live_invite)
+        ).all()
+    )
+    if not entry_ids:
+        return 0
+    session.execute(
+        update(Invite)
+        .where(Invite.waitlist_entry_id.in_(entry_ids))
+        .values(
+            waitlist_entry_id=None,
+            email=case(
+                (
+                    Invite.used_at.is_(None) & Invite.letter_unsubscribed_at.is_(None),
+                    None,
+                ),
+                else_=Invite.email,
+            ),
+        )
+    )
+    result = cast(
+        CursorResult[tuple[()]],
+        session.execute(delete(WaitlistEntry).where(WaitlistEntry.id.in_(entry_ids))),
+    )
+    session.commit()
+    return int(result.rowcount)

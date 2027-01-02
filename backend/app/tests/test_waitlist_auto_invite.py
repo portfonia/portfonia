@@ -232,7 +232,8 @@ def test_ineligible_pending_entries_need_attention(
         assert _run() == "reported"
     assert [call.args[0] for call in send.call_args_list] == ["eligible@example.com"]
     body = _body()
-    assert "member@example.com: already a registered user" in body
+    assert "member@example.com" not in body
+    assert "already a registered user" not in body
     assert "optout@example.com: unsubscribed from invitation letters" in body
     assert "Still waiting on the waitlist: 0" in body
 
@@ -827,3 +828,34 @@ def test_conflict_releases_row_lock_before_next_candidate(
             cleanup.execute(delete(Invite).where(Invite.waitlist_entry_id.in_(ids)))
             cleanup.execute(delete(WaitlistEntry).where(WaitlistEntry.email.in_(emails)))
             cleanup.commit()
+
+
+def test_872_a5_digest_skips_registered_pending_and_invited(
+    monkeypatch: pytest.MonkeyPatch, db_session: Session
+) -> None:
+    _limit(monkeypatch, 10)
+    now = datetime.now(tz=ET)
+    seed_user(db_session, uuid.uuid4(), "reg-pending@example.com")
+    _entry(db_session, "reg-pending@example.com", status="pending", created_at=now)
+    invited = _entry(
+        db_session,
+        "reg-invited@example.com",
+        status="invited",
+        created_at=now + timedelta(minutes=1),
+        link_sent_at=None,
+    )
+    issued = create_invite(
+        db_session,
+        created_by=uuid.uuid4(),
+        email=invited.email,
+        waitlist_entry_id=invited.id,
+    )
+    invite = db_session.get(Invite, issued.id)
+    assert invite is not None
+    invite.letter_delivery_event = "bounced"
+    seed_user(db_session, uuid.uuid4(), "reg-invited@example.com")
+    db_session.commit()
+    with patch("app.services.invitation_letters.send_invitation_letter") as send:
+        assert _run() == "nothing_to_report"
+    assert send.call_count == 0
+    assert _alert().call_count == 0

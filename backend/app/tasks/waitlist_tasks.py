@@ -148,9 +148,9 @@ def auto_invite_waitlist() -> str:
             stage = state["stage"]
             if stage == "registered" or stage == "activated":
                 continue
+            if signup_email_taken(session, entry.email):
+                continue
             reasons: list[str] = []
-            if entry.status == "pending" and signup_email_taken(session, entry.email):
-                reasons.append("already a registered user")
             if entry.status == "pending" and _unsubscribed(session, entry.email):
                 reasons.append("unsubscribed from invitation letters")
             if entry.status == "invited" and entry.link_sent_at is None:

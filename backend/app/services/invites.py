@@ -132,16 +132,22 @@ def list_invites(session: Session) -> list[Invite]:
 
 
 def resolve_attribution(
-    session: Session, invite_id: uuid.UUID | None, *, root_id: uuid.UUID
+    session: Session, invite_id: uuid.UUID | None, *, email: str, root_id: uuid.UUID
 ) -> tuple[uuid.UUID, uuid.UUID]:
     if invite_id is None:
-        return root_id, root_id
-    invite = session.get(Invite, invite_id)
-    entry = (
-        session.get(WaitlistEntry, invite.waitlist_entry_id)
-        if invite and invite.waitlist_entry_id
-        else None
-    )
+        entry = session.scalar(
+            select(WaitlistEntry).where(
+                WaitlistEntry.email == email,
+                WaitlistEntry.source == "referral",
+            )
+        )
+    else:
+        invite = session.get(Invite, invite_id)
+        entry = (
+            session.get(WaitlistEntry, invite.waitlist_entry_id)
+            if invite and invite.waitlist_entry_id
+            else None
+        )
     referrer = (
         session.get(User, entry.referrer_user_id)
         if entry and entry.source == "referral" and entry.referrer_user_id

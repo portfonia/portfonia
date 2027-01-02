@@ -18,6 +18,7 @@ from app.core.agent_audit import cleanup_api_audit, cleanup_holding_changes, cle
 from app.core.operational_events import cleanup_expired_events
 from app.services.email_sender import send_ops_alert
 from app.services.usage_recording import cleanup_usage
+from app.services.waitlist import cleanup_waitlist
 from app.tasks import celery_app
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,7 @@ def cleanup_operational_events(self: Any) -> dict[str, int]:
             "api_audit_deleted": api_audit_deleted,
             "holding_changes_deleted": cleanup_holding_changes(session),
             "user_activity_deleted": cleanup_user_activity(session),
+            "waitlist_entries_deleted": cleanup_waitlist(session),
         }
     except Exception as exc:
         logger.exception("cleanup_operational_events: failed, scheduling retry")

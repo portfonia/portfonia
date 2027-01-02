@@ -160,10 +160,10 @@ it.each(LOCALE_VALUES)("%s referral copy and Terms preserve the required layout 
   for (const key of ["referralThanks", "referralEmailRequired", "referralDailyLimit", "referralError", "deleteAccountNegativeBalance"]) {
     expect(catalog.profile).toHaveProperty(key);
   }
-  expect(catalog.profile.inviteBody).not.toMatch(/\d|%/);
+  expect(catalog.profile.inviteBody).not.toMatch(/%/);
   expect(catalog.profile.deleteAccountNegativeBalance).toContain("info@portfonia.com");
 
-  expect(catalog.legal.terms.sections[3].body[7]).not.toMatch(/\d|%/);
+  expect(catalog.legal.terms.sections[3].body[7]).not.toMatch(/%/);
   expect(catalog.legal.terms.sections[3].body[8]).toContain("{resellerNotice}");
 });
 

@@ -462,7 +462,7 @@
     "newsFlashDescription": "Se envían cuando una recopilación de noticias detecta un hecho que puede afectar a sus posiciones a largo plazo. Como máximo cuatro al día y ninguno en las dos horas previas a su resumen.",
     "newsFlashError": "No se pudieron actualizar los avisos de noticias. Inténtelo de nuevo.",
     "inviteHeading": "Referir a alguien",
-    "inviteBody": "Ingrese el correo de la persona que desea referir y le enviaremos una carta de invitación cuando corresponda. Cuando se registre y suscriba por primera vez, y cada vez que después compre créditos, usted recibirá créditos como recompensa. Las reglas pueden cambiar; consulte los Términos de servicio.",
+    "inviteBody": "Ingrese el correo de la persona que desea referir y le enviaremos una carta de invitación cuando corresponda. Si se registra en un plazo de 90 días, usted recibirá créditos como recompensa cuando se suscriba por primera vez y cada vez que después compre créditos. Las reglas pueden cambiar; consulte los Términos de servicio.",
     "deleteAccountHeading": "Eliminar cuenta",
     "deleteAccountBody": "Cierre su cuenta y borre los datos de su cuenta.",
     "errorLoadFailed": "No se pudo cargar su cuenta.",
@@ -1390,7 +1390,7 @@
     "resellerNotice": "Nuestro proceso de pedidos se realiza mediante nuestro revendedor en línea Paddle.com. Paddle.com es el comerciante registrado (Merchant of Record) para todos nuestros pedidos. Paddle atiende todas las consultas de servicio al cliente y gestiona las devoluciones.",
     "terms": {
       "title": "Términos de servicio",
-      "lastUpdated": "Última actualización: 2027-01-01",
+      "lastUpdated": "Última actualización: 2027-01-02",
       "intro": "Estos Términos de servicio rigen su uso de Portfonia. Léalos junto con nuestra Política de privacidad y Política de reembolsos.",
       "sections": [
         {
@@ -1425,7 +1425,7 @@
             "Si cancela la recepción de correos de informes, su suscripción continúa y se sigue cobrando la cuota de su plan. Sus informes siguen disponibles en el sitio web y los correos se reanudan cuando elija una dirección de recepción en su página de Perfil. Para detener los cargos, cancele su suscripción.",
             "Los recordatorios de saldo y avisos de vencimiento se envían solo a una dirección verificada.",
             "Los créditos no vencen mientras su cuenta exista y quedan anulados cuando se cierra una cuenta. Solo pueden utilizarse para suscripciones de Portfonia, no son transferibles y no tienen valor en efectivo salvo lo dispuesto en la Política de reembolsos.",
-            "Referidos. Si una persona referida por usted se une a Portfonia y después se suscribe o compra créditos, puede recibir créditos como recompensa. Portfonia determina y puede cambiar su importe en cualquier momento. Una recompensa ligada a una compra se revierte si esa compra se reembolsa, incluso si su saldo queda negativo. Portfonia puede retener o revertir recompensas obtenidas mediante uso indebido del programa.",
+            "Referidos. Si una persona referida por usted se une a Portfonia en los 90 días siguientes a su recomendación y después se suscribe o compra créditos, puede recibir créditos como recompensa. Portfonia determina y puede cambiar su importe en cualquier momento. Una recompensa ligada a una compra se revierte si esa compra se reembolsa, incluso si su saldo queda negativo. Portfonia puede retener o revertir recompensas obtenidas mediante uso indebido del programa.",
             "{resellerNotice} Su compra también está sujeta a los Términos del comprador de {merchantOfRecord}."
           ]
         },

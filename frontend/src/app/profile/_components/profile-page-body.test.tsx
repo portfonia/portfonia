@@ -924,7 +924,7 @@ describe("referrals (#675)", () => {
     const title = await screen.findByText(messages.profile.inviteHeading);
     const card = title.closest('[data-slot="card"]');
     expect(card).not.toBeNull();
-    expect(card?.textContent).not.toMatch(/\d|%/);
+    expect(card?.textContent).not.toMatch(/%/);
     expect(card?.querySelector('input[type="email"]')).toBeInTheDocument();
   });
 
