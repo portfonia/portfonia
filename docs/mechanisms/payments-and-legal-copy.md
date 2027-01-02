@@ -94,7 +94,8 @@ a cash-redeemable balance. Full rationale and sources: issue #574
   current month was to be returned pro rata for the unused part. **The cancellation
   portion was superseded on 2026-09-30 (#597): cancellation runs through the
   paid period with no return. Plan changes still return the unused part pro rata.**
-- Credits do not expire. After a purchase's 120-day refund window there is
+- Credits do not expire while the account exists and become void when an
+  account is closed (#987). After a purchase's 120-day refund window there is
   no other refund channel; the credits stay usable.
 - Account deletion removes holdings, report preferences, and other
   personal data; credit and transaction records are kept, no longer linked
@@ -239,7 +240,8 @@ after the intro and above section 1. The Pricing document text stays authoritati
      your plan stops and its features become unavailable — currently, your
      scheduled briefings stop.
    - If you change your plan, the unused part of the current month's fee is returned to your credit balance pro rata and the new plan starts that day. If you cancel, your plan stays active until the end of the period already paid and nothing is returned.
-   - Credits do not expire.
+   - Credits do not expire while your account exists, and become void when an
+     account is closed.
 5. **Refunds**
    - Unused purchased credits can be refunded within 120 days of purchase.
      See the Refund Policy for details.
@@ -267,8 +269,9 @@ after the intro and above section 1. The Pricing document text stays authoritati
    - Complimentary, promotional, and referral credits are not refundable.
    - Credits already applied to a billing period are not refunded to your payment method. When you change a plan, the unused part of the current month's fee is returned to your credit balance pro rata. When you cancel, nothing is returned for the remaining days.
    - After 120 days from a purchase, credits from that purchase can no
-     longer be refunded. They do not expire and remain usable for your
-     subscription.
+     longer be refunded. They do not expire while your account exists and
+     remain usable for your subscription, and become void when an account is
+     closed.
 3. **Statutory rights**
    - This policy does not limit any right of withdrawal or refund you have
      under Paddle's Buyer Terms or the consumer-protection law of the
@@ -317,7 +320,8 @@ existing text for them verbatim.
    - You can adjust your subscription (subscribe, change plan, cancel, or resume) once per day, Eastern Time.
    - If you unsubscribe an address from report email and no verified address remains on your account, your subscription is treated as cancelled: it stays active until the end of the period already paid, nothing is returned, and it does not resume when you verify an address again.
    - Balance reminders and expiry notices are sent only to a verified address.
-   - Credits do not expire. They are usable only for Portfonia
+   - Credits do not expire while your account exists, and become void when an
+     account is closed. They are usable only for Portfonia
      subscriptions, are non-transferable, and have no cash value except as
      provided in the Refund Policy.
    - Referrals. When someone you refer joins Portfonia and later subscribes or buys credits, you may receive credits as a referral reward. Portfonia sets and may change the amount of these rewards at any time. A reward tied to a purchase is reversed if that purchase is refunded, even if this leaves your balance below zero. Portfonia may withhold or reverse rewards obtained through misuse of the referral program.
