@@ -1957,7 +1957,7 @@
       },
       "guides": {
         "title": "Guías de los métodos de Jade",
-        "description": "Explicaciones públicas de las siete herramientas de cartera de Jade: simulación histórica, riesgo de cola, tensión, estilo, correlación, seguimiento y escenarios hipotéticos."
+        "description": "Explicaciones públicas de las siete herramientas de cartera de Jade, desde la simulación histórica hasta los grupos de correlación, con ejemplos fijos."
       },
       "guideStress": {
         "title": "Escenarios de tensión históricos: trayectorias y contribuciones",
@@ -1981,7 +1981,7 @@
       },
       "guideCorrelation": {
         "title": "Grupos de correlación: posiciones que se movieron juntas",
-        "description": "Vea qué posiciones de un ejemplo fijo se movieron juntas, cómo se forma un grupo y qué no indica la correlación."
+        "description": "Vea qué posiciones de un ejemplo fijo se movieron juntas durante 120 días bursátiles, cómo se forma un grupo y qué no indica la correlación."
       }
     },
     "ogImageAlt": "Portfonia: carga de posiciones y seguimiento de mercado y macro, resumidos en las secciones de un informe de ejemplo",

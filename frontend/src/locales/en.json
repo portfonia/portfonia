@@ -1957,7 +1957,7 @@
       },
       "guides": {
         "title": "Jade method guides",
-        "description": "Public explanations of the seven Jade portfolio tools: holdings replay, tail risk, stress scenarios, style exposure, correlation groups, tracking and what-if, with fixed examples."
+        "description": "Public explanations of the seven Jade portfolio tools, from holdings replay and tail risk to correlation groups and what-if, with fixed examples."
       },
       "guideStress": {
         "title": "Historical stress scenarios: reading the paths and contributions",
@@ -1981,7 +1981,7 @@
       },
       "guideCorrelation": {
         "title": "Correlation groups: holdings that moved together",
-        "description": "See which holdings in a fixed example moved together, how a group is formed, and what correlation does not tell."
+        "description": "See which holdings in a fixed example moved together over 120 trading days, how a group is formed, and what correlation does not tell."
       }
     },
     "ogImageAlt": "Portfonia: holdings ingestion and market and macro tracking, summarized into the sections of a sample briefing",
