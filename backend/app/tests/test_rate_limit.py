@@ -135,7 +135,7 @@ def test_signup_sixth_request_in_one_minute_is_429(
     def _post() -> int:
         issued = create_invite(db_session, created_by=_CREATOR)
         db_session.commit()
-        return app_client.post(
+        status: int = app_client.post(
             "/auth/signup",
             json={
                 "altcha": "valid",
@@ -145,6 +145,7 @@ def test_signup_sixth_request_in_one_minute_is_429(
                 "tos_accepted": True,
             },
         ).status_code
+        return status
 
     codes = [_post() for _ in range(SIGNUP_IP_MINUTE_LIMIT)]
     blocked = app_client.post(

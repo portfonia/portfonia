@@ -977,8 +977,12 @@ ever required, it would need Supabase's Admin API to issue the link
 directly rather than this setting, which is a materially different
 mechanism than "adjust a dashboard field" and out of scope here. Supabase's
 built-in "password changed" notification email (a detection signal for
-unauthorized resets) is a nice-to-have, non-blocking toggle in the same
-dashboard, not yet enabled.
+unauthorized resets) is enabled, together with the other security
+notifications, since 2027-01-01. They use the default English templates, and a
+password set through the Admin API does not trigger one. The same day, public
+signup in Supabase was turned off (our signup uses the Admin API), the minimum
+password length was raised to 8, and the Supabase database was limited to known
+addresses with SSL enforced. None of these settings live in this repository.
 
 ### Generic email verification reuses this Altcha infrastructure — issue #260, PR #261
 

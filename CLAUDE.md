@@ -104,7 +104,7 @@ The per-issue index text that stood here until 2026-10-21 is archived in
 - [Identity and auth](docs/mechanisms/identity-and-auth.md) — account activity log, JWKS auth and `current_principal`, idle timeout and absolute lifetime, client idle-expiry, signup/invite anti-abuse, forgot password, questionnaire, analysis framework, Profile and `GET /me`, waitlist and invitation letters (automatic daily sends), referrals, Ops user directory and hard purge, self-service deletion.
 - [Email verification](docs/mechanisms/email-verification.md) — verification core and Ops API, signup hook, report unsubscribe, verified-recipient gating.
 - [Credit ledger](docs/mechanisms/credit-ledger.md) — balances, append-only ledger, purchases/refunds, purge protection, relinquishment, referral rewards and clawbacks.
-- [Subscription](docs/mechanisms/subscription.md) — plans and charges, cancel/resume/unsubscribe, scheduled lifecycle, Daily Advanced, Jade tier and offers.
+- [Subscription](docs/mechanisms/subscription.md) — plans and charges, cancel/resume/unsubscribe, scheduled lifecycle, account retention, Daily Advanced, Jade tier and offers.
 - [Payments and legal copy](docs/mechanisms/payments-and-legal-copy.md) — Paddle checkout, webhook crediting, refunds, Pricing comparison and legal pages.
 - [Frontend chrome](docs/mechanisms/frontend-chrome.md) — shared `SiteHeader`, menus and locale switcher, onboarding flow, public SEO pages and locale URLs, Jade page and logo, calculating overlay, light and dark themes.
 - [Admin surface](docs/mechanisms/admin-surface.md) — `/admin/*` token auth, scoped agent tokens, rotation and audit logging.
