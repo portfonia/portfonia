@@ -284,6 +284,15 @@ Production `.env` must define `PROXY_SELF_IP` (the host's public address,
 exempt from the `auth.portfonia.com` rate limit) before deploying; recreating
 the Caddy container briefly interrupts ports 80 and 443.
 
+### Optional Google sign-in credentials (issue #1000)
+
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are optional. When unset, the
+feature is hidden and `/auth/google*` routes return 404. `backend` reads both
+from `.env`; `frontend` receives `GOOGLE_CLIENT_ID` only as a runtime
+environment variable via `docker-compose.yml` (not a build arg). Changing
+either value requires recreating `backend` and `frontend` (`docker compose up
+-d --force-recreate backend frontend`), not a rebuild.
+
 ### IndexNow submission after public-page changes
 
 Issue #909. After a deploy that changes public pages or their metadata

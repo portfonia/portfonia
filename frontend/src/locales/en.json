@@ -85,7 +85,16 @@
     "resetPasswordNeedEmailLink": "Open the link in the password reset email to choose a new password.",
     "passkeyButton": "Sign in with a passkey",
     "passkeyError": "Passkey sign-in did not complete. Try again or use your password.",
-    "orUseEmail": "or use your email"
+    "orUseEmail": "or use your email",
+    "googleButton": "Continue with Google",
+    "googleCancelled": "Google sign-in was cancelled.",
+    "googleFailed": "Google sign-in did not complete. Try again or use another way to log in.",
+    "googleEmailUnverified": "Google has not verified the email address of this Google account. Sign up with your email instead.",
+    "googleOtherAccount": "The account with this email is connected to a different Google account. Use that Google account, your password or a passkey.",
+    "googleConnectInProfile": "An account with this email already exists. Log in with your password or passkey, then connect Google on your Profile page. If an agent created the account, open the link we emailed you first.",
+    "googleSignupHeading": "Create your account with Google",
+    "googleSignupBody": "Your account email will be {email}. You do not need a password.",
+    "googleSignupExpired": "This page has expired. Start again with Google."
   },
   "holdings": {
     "pageTitle": "Holdings",
@@ -1528,7 +1537,8 @@
             "Usage information: when you are signed in, we record which pages you open and the actions you take (sign-ins, account creation, subscription, holdings, upload, download, token, email and settings changes, without the holdings themselves), with the time, your IP address and your browser's user agent. When you browse public pages while signed out, our application separately records the normalized page path (without query strings), a coarse referral source category (such as a search engine, AI referral or direct traffic, without storing raw referral URLs), a temporary first-party visitor identifier for likely human browsers, the time, your IP address and your browser's user agent. If you create an account or sign in from the same browser while that identifier is active, we link it to that sign-up or sign-in record to measure acquisition and conversion and to operate and improve the Service. Application activity records are deleted after 90 days.",
             "Website access logs: separate from the application activity records above, our web server keeps a filtered public-site access log recording the time, the page requested (without its query string), the response status, the browser's user agent and the referring page (without its query string). That server log does not record IP addresses. We keep these filtered server logs for 90 days to understand how people and search services find the website and to keep it working.",
             "Payment and credit information: purchases are processed by {merchantOfRecord} as Merchant of Record. {merchantOfRecord} collects your payment details and billing information under its own privacy notice; we receive transaction records such as order ID, amount, currency, country, and the email used at checkout, but never your full card number. We also keep a record of your credit balance and every credit added or used.",
-            "Passkeys: if you add a passkey, our authentication provider stores its public key, name, and creation and last-use times; your fingerprint, face data and device PIN never leave your device."
+            "Passkeys: if you add a passkey, our authentication provider stores its public key, name, and creation and last-use times; your fingerprint, face data and device PIN never leave your device.",
+            "Google sign-in: if you sign in with Google or connect a Google account, we receive that account's email address and account identifier from Google, and nothing else."
           ]
         },
         {

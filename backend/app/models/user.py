@@ -97,6 +97,7 @@ class User(Base):
     )
     auth_provider: Mapped[str] = mapped_column(Text, nullable=False)
     auth_subject: Mapped[str | None] = mapped_column(Text, unique=True)
+    google_subject: Mapped[str | None] = mapped_column(Text, unique=True)
     email: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     credit_cash_balance: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, server_default=text("0")
@@ -142,6 +143,7 @@ class User(Base):
     # gate existed" — never surfaced as a fixable gap; #221's signup flow is
     # the only writer, not implemented yet as of this column landing.
     tos_accepted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    # False means only that an agent-created account awaits its first password (#1000).
     password_set: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("true"), default=True
     )

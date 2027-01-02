@@ -419,6 +419,24 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_ROLE_KEY: SecretStr = Field(
         validation_alias=AliasChoices("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY")
     )
+    # Optional Google sign-in credentials (#1000). When either is unset, Google
+    # sign-in routes return 404.
+    GOOGLE_CLIENT_ID: str | None = None
+    GOOGLE_CLIENT_SECRET: SecretStr | None = None
+
+    @field_validator("GOOGLE_CLIENT_ID")
+    @classmethod
+    def _validate_google_client_id(cls, v: str | None) -> str | None:
+        if v is None or not v.strip():
+            return None
+        return v.strip()
+
+    @field_validator("GOOGLE_CLIENT_SECRET")
+    @classmethod
+    def _validate_google_client_secret(cls, v: SecretStr | None) -> SecretStr | None:
+        if v is None or not v.get_secret_value().strip():
+            return None
+        return SecretStr(v.get_secret_value().strip())
 
     @field_validator("SUPABASE_URL")
     @classmethod

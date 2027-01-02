@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import secrets
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -21,6 +22,7 @@ from app.core.rate_limit import (
     UNAVAILABLE_DETAIL,
     guard_known_invite_token,
     rate_limit_forgot_password,
+    rate_limit_google_auth,
     rate_limit_invite_email,
     rate_limit_signup,
 )
@@ -39,11 +41,18 @@ from app.services.auth_provider import (
     delete_auth_user,
     request_password_reset,
 )
+from app.services.credit_ledger import grant_signup_credits
 from app.services.email_sender import send_ops_alert
 from app.services.email_verification import (
     ResendTooSoon,
     VerificationSendFailed,
     create_verification,
+)
+from app.services.google_sign_in import (
+    GoogleSignInError,
+    google_credentials,
+    resolve_google_signin,
+    verify_google_id_token,
 )
 from app.services.invites import (
     INVITE_REJECTED_MESSAGE,
@@ -257,6 +266,111 @@ def signup(
 @router.get("/signup/altcha-challenge")
 def signup_altcha_challenge() -> dict[str, object]:
     return create_signup_challenge()
+
+
+class GoogleAuthRequest(BaseModel):
+    code: SecretStr = Field(min_length=1)
+    nonce: SecretStr = Field(min_length=1)
+    intent: Literal["signin"]
+
+
+class GoogleAuthResponse(BaseModel):
+    result: Literal["sign_in", "signup_required"]
+    id_token: str
+    email: str
+
+
+class GoogleSignupRequest(BaseModel):
+    id_token: SecretStr = Field(min_length=1)
+    nonce: SecretStr = Field(min_length=1)
+    tos_accepted: Literal[True]
+    locale: Literal["en", "zh", "zh-Hant"] | None = None
+    invite_token: str | None = None
+
+    @field_validator("invite_token")
+    @classmethod
+    def normalize_invite_token(cls, value: str | None) -> str | None:
+        return value.strip() or None if value is not None else None
+
+
+@router.post("/google", response_model=GoogleAuthResponse)
+def google_auth(
+    req: GoogleAuthRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> GoogleAuthResponse:
+    creds = google_credentials()
+    if creds is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
+    rate_limit_google_auth(request)
+    client_id, client_secret = creds
+    try:
+        decision = resolve_google_signin(
+            session,
+            code=req.code.get_secret_value(),
+            nonce=req.nonce.get_secret_value(),
+            client_id=client_id,
+            client_secret=client_secret,
+        )
+    except GoogleSignInError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+    return GoogleAuthResponse(
+        result=decision.result,
+        id_token=decision.id_token,
+        email=decision.email,
+    )
+
+
+@router.post(
+    "/google/signup",
+    response_model=SignupResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def google_signup(
+    req: GoogleSignupRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> SignupResponse:
+    creds = google_credentials()
+    if creds is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
+    rate_limit_signup(request)
+    client_id, _ = creds
+    try:
+        claims = verify_google_id_token(
+            req.id_token.get_secret_value(),
+            nonce=req.nonce.get_secret_value(),
+            client_id=client_id,
+        )
+    except GoogleSignInError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+    if (
+        session.scalar(select(User.id).where(User.google_subject == claims.sub).limit(1))
+        is not None
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=INVITE_REJECTED_MESSAGE)
+
+    def _after_flush(user: User) -> None:
+        user.google_subject = claims.sub
+        if claims.authoritative:
+            user.email_verified_at = datetime.now(UTC)
+            session.flush()
+            grant_signup_credits(session, user)
+        detail = {**user_activity.visitor_detail(request), "method": "google"}
+        user_activity.record(session, user.id, "web_signup", detail, request)
+
+    user = create_account(
+        session,
+        email=claims.email,
+        password=secrets.token_urlsafe(32),
+        locale=req.locale or "en",
+        invite_token=req.invite_token,
+        password_set=True,
+        after_flush=_after_flush,
+    )
+    if not claims.authoritative:
+        enqueue_account_verification(user.id)
+    return SignupResponse(id=user.id, email=user.email)
 
 
 class ForgotPasswordRequest(BaseModel):

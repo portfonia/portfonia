@@ -85,7 +85,16 @@
     "resetPasswordNeedEmailLink": "Abra el enlace del correo de restablecimiento de contraseña para elegir una nueva contraseña.",
     "passkeyButton": "Iniciar sesión con una llave de acceso",
     "passkeyError": "No se pudo completar el inicio de sesión con llave de acceso. Inténtelo de nuevo o use su contraseña.",
-    "orUseEmail": "o use su correo electrónico"
+    "orUseEmail": "o use su correo electrónico",
+    "googleButton": "Continuar con Google",
+    "googleCancelled": "Se canceló el inicio de sesión con Google.",
+    "googleFailed": "No se pudo completar el inicio de sesión con Google. Inténtelo de nuevo o use otra forma de iniciar sesión.",
+    "googleEmailUnverified": "Google no ha verificado el correo de esta cuenta de Google. Regístrese con su correo electrónico.",
+    "googleOtherAccount": "La cuenta con este correo está conectada a otra cuenta de Google. Use esa cuenta de Google, su contraseña o una llave de acceso.",
+    "googleConnectInProfile": "Ya existe una cuenta con este correo. Inicie sesión con su contraseña o llave de acceso y conecte Google en su página de perfil. Si un agente creó la cuenta, abra primero el enlace que le enviamos por correo.",
+    "googleSignupHeading": "Cree su cuenta con Google",
+    "googleSignupBody": "El correo de su cuenta será {email}. No necesita contraseña.",
+    "googleSignupExpired": "Esta página ha caducado. Vuelva a empezar con Google."
   },
   "holdings": {
     "pageTitle": "Posiciones",
@@ -1528,7 +1537,8 @@
             "Datos de uso: cuando inicia sesión, registramos las páginas que abre y las acciones que realiza (inicios de sesión, creación de cuenta y cambios de suscripción, posiciones, cargas, descargas, tokens, correo electrónico y configuración, sin registrar las posiciones en sí), junto con la hora, su dirección IP y el agente de usuario de su navegador. Cuando navega por páginas públicas sin iniciar sesión, nuestra aplicación registra por separado la ruta normalizada de la página (sin cadena de consulta), una categoría general de origen de referencia (como buscador, referencia de IA o tráfico directo, sin almacenar la URL completa de referencia), un identificador temporal propio de visitante para navegadores probablemente humanos, la hora, su dirección IP y el agente de usuario de su navegador. Si crea una cuenta o inicia sesión desde el mismo navegador mientras ese identificador está activo, lo vinculamos a ese registro de cuenta o inicio de sesión para medir adquisición y conversión y para operar y mejorar el Servicio. Los registros de actividad de la aplicación se eliminan después de 90 días.",
             "Registros de acceso al sitio web: además de los registros de actividad de la aplicación anteriores, nuestro servidor web mantiene un registro de acceso filtrado del sitio público con la hora, la página solicitada (sin cadena de consulta), el estado de la respuesta, el agente de usuario del navegador y la página de referencia (sin cadena de consulta), sin direcciones IP. Conservamos estos registros filtrados del servidor durante 90 días para entender cómo las personas y los servicios de búsqueda encuentran el sitio web y para mantenerlo en funcionamiento.",
             "Datos de pago y créditos: {merchantOfRecord} procesa las compras como comerciante registrado (Merchant of Record). {merchantOfRecord} recopila sus datos de pago y facturación bajo su propio aviso de privacidad; recibimos registros como identificador de pedido, importe, moneda, país y correo usado al pagar, pero nunca el número completo de su tarjeta. También registramos su saldo y cada crédito agregado o utilizado.",
-            "Llaves de acceso: si agrega una llave de acceso, nuestro proveedor de autenticación almacena su clave pública, su nombre y las fechas de creación y último uso; su huella dactilar, sus datos faciales y el PIN de su dispositivo nunca salen de su dispositivo."
+            "Llaves de acceso: si agrega una llave de acceso, nuestro proveedor de autenticación almacena su clave pública, su nombre y las fechas de creación y último uso; su huella dactilar, sus datos faciales y el PIN de su dispositivo nunca salen de su dispositivo.",
+            "Inicio de sesión con Google: si inicia sesión con Google o conecta una cuenta de Google, recibimos de Google el correo y el identificador de esa cuenta, y nada más."
           ]
         },
         {

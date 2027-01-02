@@ -286,4 +286,31 @@ describe("LoginForm", () => {
     }
   });
 
+  it("hides Google button when disabled and shows it with next, remember, and error codes when enabled", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <LocaleProvider routeLocale={null}>
+        <LoginForm next="/holdings" googleEnabled={false} googleCode="unknown_code" />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByRole("link", { name: catalogs.en.auth.googleButton })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(
+      <LocaleProvider routeLocale={null}>
+        <LoginForm next="/holdings" googleEnabled={true} googleCode="google_connect_in_profile" />
+      </LocaleProvider>,
+    );
+    const link = screen.getByRole("link", { name: catalogs.en.auth.googleButton });
+    expect(link).toHaveAttribute("href", "/auth/google/start?intent=signin&next=%2Fholdings&locale=en");
+    expect(screen.getByRole("alert")).toHaveTextContent(catalogs.en.auth.googleConnectInProfile);
+
+    await user.click(screen.getByRole("checkbox", { name: /30 days/i }));
+    await user.click(await screen.findByRole("button", { name: /stay signed in/i }));
+    expect(screen.getByRole("link", { name: catalogs.en.auth.googleButton })).toHaveAttribute(
+      "href",
+      "/auth/google/start?intent=signin&next=%2Fholdings&remember=1&locale=en",
+    );
+  });
+
 });

@@ -39,7 +39,7 @@ quiet windows apply.
 4. **Send the user to the email.** The link confirms the address, lets them choose a password and adds 5 complimentary credits, once per email address. Allocation charts are available right away, performance charts after the first daily snapshot (8:30 PM ET), and risk charts once 10 trading days of data are available. Setting report preferences at https://portfonia.com/questionnaire is optional and adds personalized Risk and Deviation. The user answers it; do not answer for them. On a phone, the user can then add Portfonia to the home screen and open it like an app: in Safari on iPhone or iPad, Share, then Add to Home Screen; in Chrome on Android, the menu, then Add to Home screen or Install app. Warn them that an address that cannot receive mail may cost them the account.
 5. **Offer to use the credits.** After the address is confirmed (`email_verified` in `GET /agent/v1/account`), read `balance` there. If it holds the 5 credits, tell the user that they cover two months of Daily or five months of Weekly. Daily adds a briefing every weekday and headline titles for their holdings. Subscribe with `POST /agent/v1/subscription` when the user chooses. If the user already asked for a subscription, subscribe now without asking again, and follow the next section.
 6. **Later requests.** Use the saved token. Answer portfolio questions from `GET /agent/v1/snapshots` and add the matching chart link from `web_pages`. For questions about a briefing, request only the sections you need from `GET /agent/v1/reports`, for example `sections=key_changes` for the top holding changes, `sections=macro` for macro events or `sections=holdings` for news about the user's instruments. When the user asks about news and their plan covers only macro headlines, say which plan adds holding headlines (Daily) and which adds summaries and article text (Jade). Mention plans only when they relate to the question.
-7. **Token lost, or the account already exists.** The user signs in at https://portfonia.com/login, or first chooses a password at https://portfonia.com/forgot-password, and creates a token at https://portfonia.com/agent. If the mailbox is not reachable, the user writes to info@portfonia.com.
+7. **Token lost, or the account already exists.** The user signs in at https://portfonia.com/login (including with Google once the account email is verified, or after connecting Google on Profile), or first chooses a password at https://portfonia.com/forgot-password, and creates a token at https://portfonia.com/agent. If the mailbox is not reachable, the user writes to info@portfonia.com.
 8. **You cannot send an API request or keep a token.** Use a browser: https://portfonia.com/signup, then https://portfonia.com/holdings/edit. The session ends after 15 idle minutes, and later updates need the user to sign in again.
 
 ## When the user wants to follow news on certain instruments
@@ -98,7 +98,7 @@ These three endpoints send no data or modification notice. Consult agent.md for 
 
 Do not do these for the user, even where a request could have the same effect. Send the user to the page:
 
-- cancel or resume a subscription, change the password or delete the account: `https://portfonia.com/profile`
+- cancel or resume a subscription, change the password, connect Google or delete the account: `https://portfonia.com/profile`
 - create or revoke tokens: `https://portfonia.com/agent`
 - answer the questionnaire: `https://portfonia.com/questionnaire`
 - set the Jade custom reference portfolio: `https://portfonia.com/jade/tracking`
