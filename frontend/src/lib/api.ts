@@ -1265,6 +1265,31 @@ export async function getJadeStyle(baseCurrency?: BaseCurrency, benchmark: Bench
   return res.json() as Promise<JadeStyle>;
 }
 
+export interface CorrelationMember {
+  name: string;
+  symbol: string;
+  share: string;
+}
+export interface CorrelationGroup {
+  share: string;
+  members: CorrelationMember[];
+}
+export interface JadeCorrelation {
+  status: JadeReplay["status"];
+  window_start: string;
+  window_end: string;
+  return_count: number;
+  threshold: string;
+  included_count: number;
+  groups: CorrelationGroup[];
+  not_included: string[];
+}
+export async function getJadeCorrelation(): Promise<JadeCorrelation> {
+  const res = await fetch("/api/jade/correlation", { cache: "no-store" });
+  if (!res.ok) await throwOnHttpError(res);
+  return res.json() as Promise<JadeCorrelation>;
+}
+
 export interface TrackingComponent { symbol: string; weight: number }
 export interface JadeBenchmark { components: TrackingComponent[]; saved: boolean }
 export interface TrackingMetrics {

@@ -14,7 +14,7 @@ it("F7 four locale guide, six cards, sitemap and ordered Pricing link", () => {
  for (const locale of ["en","es","zh-Hans","zh-Hant"] as const) {
   const {container}=render(<LocaleProvider routeLocale={locale}><WhatIfGuide example={whatIfExample()} /><GuidesIndex /><PlanComparison /></LocaleProvider>);
   expect(container.textContent).toContain(catalogs[locale].guides.whatIf.title);
-  expect(container.querySelectorAll('[data-guide-card]')).toHaveLength(6);
+  expect(container.querySelectorAll('[data-guide-card]')).toHaveLength(7);
   expect(container.querySelector('[data-guide-card]:last-child a')).toHaveAttribute('href',localizedPath('/guides/jade-what-if',locale));
   const rows=[...container.querySelectorAll('[data-plan="jade"] li')];
   const index=rows.findIndex(row=>row.querySelector(`a[href="${localizedPath('/guides/jade-what-if',locale)}"]`));

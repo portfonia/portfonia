@@ -19,6 +19,7 @@ export function PlanComparison() {
     var: (chunks: ReactNode) => <Link className="underline" href={href("/guides/jade-var")}>{chunks}</Link>,
     stress: (chunks: ReactNode) => <Link className="underline" href={href("/guides/jade-stress")}>{chunks}</Link>,
     style: (chunks: ReactNode) => <Link className="underline" href={href("/guides/jade-style")}>{chunks}</Link>,
+    correlation: (chunks: ReactNode) => <Link className="underline" href={href("/guides/jade-correlation")}>{chunks}</Link>,
     tracking: (chunks: ReactNode) => <Link className="underline" href={href("/guides/jade-tracking")}>{chunks}</Link>,
   };
   const heading: string = t.raw("heading");

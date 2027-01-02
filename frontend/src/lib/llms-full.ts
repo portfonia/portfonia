@@ -5,8 +5,9 @@ import { createTranslator, type AbstractIntlMessages } from "next-intl";
 import type { Messages } from "@/locales";
 import { calculateExample } from "@/app/guides/_lib/example";
 import { stressExample, styleExample, trackingExample } from "@/app/guides/_lib/example-batch2";
+import { correlationExample } from "@/app/guides/_lib/example-correlation";
 import { whatIfExample } from "@/app/guides/_lib/example-what-if";
-import { batch2Values, replayVarValues, whatIfValues, type GuideLabels } from "@/app/guides/_lib/guide-values";
+import { batch2Values, correlationValues, replayVarValues, whatIfValues, type GuideLabels } from "@/app/guides/_lib/guide-values";
 
 const SITE = "https://portfonia.com";
 const RULE = "\n\n---\n\n";
@@ -15,6 +16,7 @@ const GUIDES = [
   { key: "var", slug: "var" },
   { key: "stress", slug: "stress" },
   { key: "style", slug: "style" },
+  { key: "correlation", slug: "correlation" },
   { key: "tracking", slug: "tracking" },
   { key: "whatIf", slug: "what-if" },
 ] as const;
@@ -62,6 +64,8 @@ function guideValues(key: GuideKey, labels: GuideLabels): Record<string, string>
       return batch2Values({ kind: "stress", example: stressExample() }, "en", labels);
     case "style":
       return batch2Values({ kind: "style", example: styleExample() }, "en", labels);
+    case "correlation":
+      return correlationValues(correlationExample(), "en", labels);
     case "tracking":
       return batch2Values({ kind: "tracking", example: trackingExample() }, "en", labels);
     case "whatIf":

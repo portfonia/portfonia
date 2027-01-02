@@ -36,7 +36,7 @@ it("A2 English cards preserve order, exact prices, leads and feature counts", ()
   cards.forEach((card, i) => {
     const plan = catalogs.en.pricingPlans.plans[i];
     expect(within(card).getAllByRole("listitem").map(li => li.textContent)).toEqual(plan.features.map(s => s.replace(/<\/?[a-z]+>/g, "")));
-    expect(within(card).getAllByRole("listitem")).toHaveLength([6, 3, 11][i]);
+    expect(within(card).getAllByRole("listitem")).toHaveLength([6, 3, 12][i]);
     expect(Array.from(card.querySelectorAll("p")).map(p => p.textContent)).toEqual([...plan.prices, ...(plan.lead ? [plan.lead] : [])]);
   });
 });
@@ -72,14 +72,14 @@ it.each(["en", "es", "zh-Hans", "zh-Hant"] as const)("A6 %s comparison contains 
   const block = screen.getByRole("region", { name: catalogs[locale].pricingPlans.heading });
   expect(block.querySelectorAll("button")).toHaveLength(0);
   const links = Array.from(block.querySelectorAll("a"));
-  expect(links).toHaveLength(7);
+  expect(links).toHaveLength(8);
   const advanced = block.querySelector('[data-plan="advanced"]');
   expect(advanced?.querySelectorAll("a")).toHaveLength(0);
   const jade = block.querySelector('[data-plan="jade"]');
   const briefing = block.querySelector('[data-plan="briefing"]');
   expect(briefing?.querySelectorAll("a")).toHaveLength(1);
   expect(briefing).toContainElement(links[0]);
-  expect(jade?.querySelectorAll("a")).toHaveLength(6);
+  expect(jade?.querySelectorAll("a")).toHaveLength(7);
   for (const link of links.slice(1)) expect(jade).toContainElement(link);
   expect(links.map(link => link.getAttribute("href"))).toEqual([
     localizedPath("/agent/guide", locale),
@@ -87,6 +87,7 @@ it.each(["en", "es", "zh-Hans", "zh-Hant"] as const)("A6 %s comparison contains 
     localizedPath("/guides/jade-var", locale),
     localizedPath("/guides/jade-stress", locale),
     localizedPath("/guides/jade-style", locale),
+    localizedPath("/guides/jade-correlation", locale),
     localizedPath("/guides/jade-tracking", locale),
     localizedPath("/guides/jade-what-if", locale),
   ]);
@@ -120,7 +121,7 @@ it("770 Jade comparison renders Agent risk-result access", () => {
   renderPricing();
   const jade = comparison().querySelector('[data-plan="jade"]');
   expect(jade).not.toBeNull();
-  expect(within(jade as HTMLElement).getByText(catalogs.en.pricingPlans.plans[2].features[8])).toBeInTheDocument();
+  expect(within(jade as HTMLElement).getByText(catalogs.en.pricingPlans.plans[2].features[9])).toBeInTheDocument();
 });
 
 
