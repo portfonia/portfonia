@@ -84,7 +84,8 @@
     "rememberDialogConfirm": "Stay signed in",
     "resetPasswordNeedEmailLink": "Open the link in the password reset email to choose a new password.",
     "passkeyButton": "Sign in with a passkey",
-    "passkeyError": "Passkey sign-in did not complete. Try again or use your password."
+    "passkeyError": "Passkey sign-in did not complete. Try again or use your password.",
+    "orUseEmail": "or use your email"
   },
   "holdings": {
     "pageTitle": "Holdings",
@@ -877,7 +878,13 @@
       "noHoldings": "No holdings with tickers.",
       "noPoints": "No captured closes in this date range."
     },
-    "sendOverviewNoRecipient": "No receiving email is available. Set one on your Profile page."
+    "sendOverviewNoRecipient": "No receiving email is available. Set one on your Profile page.",
+    "passkeyHint": {
+      "title": "Sign in faster with a passkey",
+      "body": "Use your fingerprint, face or device PIN instead of your password.",
+      "add": "Add a passkey",
+      "dismiss": "Dismiss"
+    }
   },
   "home": {
     "hero": {

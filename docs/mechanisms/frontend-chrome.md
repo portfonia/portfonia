@@ -719,6 +719,14 @@ apple-touch/manifest icons are shipped as described under "Installable app" belo
   `portfonia:install-hint-dismissed` = `"1"` and read via
   `useSyncExternalStore` with a dismissed server snapshot to avoid hydration
   flash.
+- **Portfolio passkey hint (issue #999 PR B)**: `frontend/src/app/portfolio/_components/passkey-hint.tsx`
+  renders inside `portfolio-page-body.tsx` directly above `InstallHint`. It
+  appears only when `window.PublicKeyCredential` exists, dismissal is not set in
+  `localStorage` under `portfonia:passkey-hint-dismissed` = `"1"` (read via
+  `useSyncExternalStore` with a dismissed server snapshot), and
+  `createClient().auth.passkey.list()` succeeds with an empty list; it renders
+  nothing while loading or on error, and links to `/profile#passkeys` (anchored
+  on Profile's `PasskeysCard`).
 
 ## Light and dark themes (#856)
 

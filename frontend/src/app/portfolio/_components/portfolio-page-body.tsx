@@ -21,6 +21,7 @@ import { ExportPortfolioButtons } from "./export-portfolio-buttons";
 import { FxAsOfBanner } from "./fx-as-of-banner";
 import { InstallHint } from "./install-hint";
 import { NoLivePriceSection } from "./no-live-price-section";
+import { PasskeyHint } from "./passkey-hint";
 import { PnlSummaryCard } from "./pnl-summary-card";
 import { RiskPanel } from "./risk-panel";
 import {
@@ -175,6 +176,7 @@ export function PortfolioPageBody({
         </div>
       </div>
 
+      <PasskeyHint />
       <InstallHint />
       <PriceAsOfBanner priceAsOfDate={summary.price_as_of_date} />
       <FxAsOfBanner

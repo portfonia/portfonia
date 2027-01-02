@@ -165,14 +165,44 @@ describe("LoginForm", () => {
     }
   });
 
-  it("hides the passkey button when the browser lacks PublicKeyCredential", () => {
+  it("hides the passkey button and divider when the browser lacks PublicKeyCredential and email sign-in still works", async () => {
     const original = Object.getOwnPropertyDescriptor(window, "PublicKeyCredential");
     Reflect.deleteProperty(window, "PublicKeyCredential");
+    login.mockResolvedValue({ error: null });
     try {
+      const user = userEvent.setup();
       renderForm();
-      expect(screen.queryByRole("button", { name: /sign in with a passkey/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: catalogs.en.auth.passkeyButton })).not.toBeInTheDocument();
+      expect(screen.queryByText(catalogs.en.auth.orUseEmail)).not.toBeInTheDocument();
+
+      await user.type(screen.getByLabelText(catalogs.en.auth.emailLabel), "a@b.com");
+      await user.type(screen.getByLabelText(catalogs.en.auth.passwordLabel), "correcthorse");
+      await user.click(screen.getByRole("button", { name: catalogs.en.auth.loginButton }));
+      await waitFor(() => expect(login).toHaveBeenCalled());
     } finally {
       if (original) Object.defineProperty(window, "PublicKeyCredential", original);
+    }
+  });
+
+  it("places 30-day checkbox, passkey button, and divider before the email field when supported", () => {
+    const original = Object.getOwnPropertyDescriptor(window, "PublicKeyCredential");
+    Object.defineProperty(window, "PublicKeyCredential", {
+      value: function PublicKeyCredential() {},
+      configurable: true,
+    });
+    try {
+      renderForm();
+      const checkbox = screen.getByRole("checkbox", { name: catalogs.en.auth.rememberLabel });
+      const passkeyBtn = screen.getByRole("button", { name: catalogs.en.auth.passkeyButton });
+      const divider = screen.getByText(catalogs.en.auth.orUseEmail);
+      const emailInput = screen.getByLabelText(catalogs.en.auth.emailLabel);
+
+      expect(checkbox.compareDocumentPosition(passkeyBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(passkeyBtn.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(divider.compareDocumentPosition(emailInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      if (original) Object.defineProperty(window, "PublicKeyCredential", original);
+      else Reflect.deleteProperty(window, "PublicKeyCredential");
     }
   });
 
@@ -231,6 +261,7 @@ describe("LoginForm", () => {
   it("shows one error message when the passkey prompt is cancelled or fails", async () => {
     const originalPkc = Object.getOwnPropertyDescriptor(window, "PublicKeyCredential");
     Object.defineProperty(window, "PublicKeyCredential", { value: function PublicKeyCredential() {}, configurable: true });
+    login.mockResolvedValue({ error: "Invalid email or password." });
     signInWithPasskey.mockResolvedValue({
       data: { session: null, user: null },
       error: new Error("NotAllowedError"),
@@ -238,10 +269,17 @@ describe("LoginForm", () => {
     try {
       const user = userEvent.setup();
       renderForm();
-      await user.click(await screen.findByRole("button", { name: /sign in with a passkey/i }));
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        catalogs.en.auth.passkeyError,
-      );
+      await user.type(screen.getByLabelText(catalogs.en.auth.emailLabel), "a@b.com");
+      await user.type(screen.getByLabelText(catalogs.en.auth.passwordLabel), "wrong");
+      await user.click(screen.getByRole("button", { name: catalogs.en.auth.loginButton }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password.");
+
+      await user.click(screen.getByRole("button", { name: catalogs.en.auth.passkeyButton }));
+      await waitFor(() => {
+        const alerts = screen.getAllByRole("alert");
+        expect(alerts).toHaveLength(1);
+        expect(alerts[0]).toHaveTextContent(catalogs.en.auth.passkeyError);
+      });
     } finally {
       if (originalPkc) Object.defineProperty(window, "PublicKeyCredential", originalPkc);
       else Reflect.deleteProperty(window, "PublicKeyCredential");
