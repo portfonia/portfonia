@@ -84,7 +84,8 @@
     "rememberDialogConfirm": "保持登录",
     "resetPasswordNeedEmailLink": "请打开密码重置邮件中的链接以设置新密码。",
     "passkeyButton": "使用通行密钥登录",
-    "passkeyError": "通行密钥登录未完成，请重试或使用密码登录。"
+    "passkeyError": "通行密钥登录未完成，请重试或使用密码登录。",
+    "orUseEmail": "或使用邮箱登录"
   },
   "holdings": {
     "pageTitle": "持仓",
@@ -877,7 +878,13 @@
       "noHoldings": "没有包含证券代码的持仓。",
       "noPoints": "此日期区间没有已采集的收盘价。"
     },
-    "sendOverviewNoRecipient": "当前没有可用的收信邮箱，请先在个人中心设置。"
+    "sendOverviewNoRecipient": "当前没有可用的收信邮箱，请先在个人中心设置。",
+    "passkeyHint": {
+      "title": "用通行密钥更快登录",
+      "body": "使用指纹、面容或设备 PIN 码登录，不用输入密码。",
+      "add": "添加通行密钥",
+      "dismiss": "关闭"
+    }
   },
   "home": {
     "hero": {

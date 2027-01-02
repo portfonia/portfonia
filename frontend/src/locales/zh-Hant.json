@@ -84,7 +84,8 @@
     "rememberDialogConfirm": "保持登入",
     "resetPasswordNeedEmailLink": "請開啟密碼重設電子郵件中的連結以設定新密碼。",
     "passkeyButton": "使用通行密鑰登入",
-    "passkeyError": "通行密鑰登入未完成，請重試或使用密碼登入。"
+    "passkeyError": "通行密鑰登入未完成，請重試或使用密碼登入。",
+    "orUseEmail": "或使用電子郵件登入"
   },
   "holdings": {
     "pageTitle": "持倉",
@@ -877,7 +878,13 @@
       "noHoldings": "沒有包含證券代碼的持倉。",
       "noPoints": "此日期區間沒有已擷取的收盤價。"
     },
-    "sendOverviewNoRecipient": "目前沒有可用的收信信箱，請先至個人中心設定。"
+    "sendOverviewNoRecipient": "目前沒有可用的收信信箱，請先至個人中心設定。",
+    "passkeyHint": {
+      "title": "用通行密鑰更快登入",
+      "body": "使用指紋、臉部或裝置 PIN 碼登入，不用輸入密碼。",
+      "add": "新增通行密鑰",
+      "dismiss": "關閉"
+    }
   },
   "home": {
     "hero": {

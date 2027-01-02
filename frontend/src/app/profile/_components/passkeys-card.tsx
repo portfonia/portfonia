@@ -162,7 +162,7 @@ export function PasskeysCard() {
   }
 
   return (
-    <Card>
+    <Card id="passkeys">
       <CardHeader>
         <CardTitle>{t("passkeysHeading")}</CardTitle>
         <CardDescription>{t("passkeysDescription")}</CardDescription>

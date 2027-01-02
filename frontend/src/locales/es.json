@@ -84,7 +84,8 @@
     "rememberDialogConfirm": "Mantener la sesión",
     "resetPasswordNeedEmailLink": "Abra el enlace del correo de restablecimiento de contraseña para elegir una nueva contraseña.",
     "passkeyButton": "Iniciar sesión con una llave de acceso",
-    "passkeyError": "No se pudo completar el inicio de sesión con llave de acceso. Inténtelo de nuevo o use su contraseña."
+    "passkeyError": "No se pudo completar el inicio de sesión con llave de acceso. Inténtelo de nuevo o use su contraseña.",
+    "orUseEmail": "o use su correo electrónico"
   },
   "holdings": {
     "pageTitle": "Posiciones",
@@ -877,7 +878,13 @@
       "noHoldings": "No hay posiciones con símbolo bursátil.",
       "noPoints": "No hay cierres capturados en estas fechas."
     },
-    "sendOverviewNoRecipient": "No hay ningún correo de recepción disponible. Configure uno en su página de Perfil."
+    "sendOverviewNoRecipient": "No hay ningún correo de recepción disponible. Configure uno en su página de Perfil.",
+    "passkeyHint": {
+      "title": "Inicie sesión más rápido con una llave de acceso",
+      "body": "Use su huella dactilar, rostro o PIN del dispositivo en lugar de su contraseña.",
+      "add": "Agregar una llave de acceso",
+      "dismiss": "Cerrar"
+    }
   },
   "home": {
     "hero": {

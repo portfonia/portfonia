@@ -26,7 +26,7 @@ import { login, type LoginState } from "./actions";
 const subscribeNoop = () => () => {};
 const getPasskeySupport = () =>
   typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined";
-const getServerPasskeySupport = () => false;
+const getServerPasskeySupport = () => true;
 
 export function LoginForm({ next }: { next?: string }) {
   const t = useTranslations("auth");
@@ -81,8 +81,6 @@ export function LoginForm({ next }: { next?: string }) {
     }
   }
 
-  const displayError = passkeyError ?? state?.error ?? null;
-
   return (
     <form
       action={formAction}
@@ -94,24 +92,6 @@ export function LoginForm({ next }: { next?: string }) {
           so the client-only locale state rides along as a plain form field. */}
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="next" value={next ?? ""} />
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="text-sm text-foreground/80">
-          {t("emailLabel")}
-        </label>
-        <Input id="email" name="email" type="email" autoComplete="email" required />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="password" className="text-sm text-foreground/80">
-          {t("passwordLabel")}
-        </label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-      </div>
       <label className="flex items-center gap-2 text-sm text-foreground/80">
         <input
           type="checkbox"
@@ -147,24 +127,53 @@ export function LoginForm({ next }: { next?: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {displayError && (
+      {passkeySupported && (
+        <>
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() => void handlePasskeySignIn()}
+          >
+            {t("passkeyButton")}
+          </Button>
+          {passkeyError && (
+            <p className="text-sm text-destructive" role="alert">
+              {passkeyError}
+            </p>
+          )}
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <span>{t("orUseEmail")}</span>
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          </div>
+        </>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="email" className="text-sm text-foreground/80">
+          {t("emailLabel")}
+        </label>
+        <Input id="email" name="email" type="email" autoComplete="email" required />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="password" className="text-sm text-foreground/80">
+          {t("passwordLabel")}
+        </label>
+        <Input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
+      </div>
+      {state?.error && (
         <p className="text-sm text-destructive" role="alert">
-          {displayError}
+          {state.error}
         </p>
       )}
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" variant="outline" disabled={busy}>
         {pending ? t("loggingIn") : t("loginButton")}
       </Button>
-      {passkeySupported && (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy}
-          onClick={() => void handlePasskeySignIn()}
-        >
-          {t("passkeyButton")}
-        </Button>
-      )}
       <Link href="/forgot-password" className="text-center text-xs text-muted-foreground underline">
         {t("forgotPasswordLink")}
       </Link>
