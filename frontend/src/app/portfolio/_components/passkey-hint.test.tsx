@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -109,6 +109,9 @@ describe("PasskeyHint (#999)", () => {
 
     if (supported) {
       await waitFor(() => expect(listPasskeys).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        await Promise.allSettled([listPasskeys.mock.results[0]?.value]);
+      });
     } else {
       expect(listPasskeys).not.toHaveBeenCalled();
     }

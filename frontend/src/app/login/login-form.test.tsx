@@ -261,6 +261,7 @@ describe("LoginForm", () => {
   it("shows one error message when the passkey prompt is cancelled or fails", async () => {
     const originalPkc = Object.getOwnPropertyDescriptor(window, "PublicKeyCredential");
     Object.defineProperty(window, "PublicKeyCredential", { value: function PublicKeyCredential() {}, configurable: true });
+    login.mockResolvedValue({ error: "Invalid email or password." });
     signInWithPasskey.mockResolvedValue({
       data: { session: null, user: null },
       error: new Error("NotAllowedError"),
@@ -268,10 +269,17 @@ describe("LoginForm", () => {
     try {
       const user = userEvent.setup();
       renderForm();
-      await user.click(await screen.findByRole("button", { name: /sign in with a passkey/i }));
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        catalogs.en.auth.passkeyError,
-      );
+      await user.type(screen.getByLabelText(catalogs.en.auth.emailLabel), "a@b.com");
+      await user.type(screen.getByLabelText(catalogs.en.auth.passwordLabel), "wrong");
+      await user.click(screen.getByRole("button", { name: catalogs.en.auth.loginButton }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password.");
+
+      await user.click(screen.getByRole("button", { name: catalogs.en.auth.passkeyButton }));
+      await waitFor(() => {
+        const alerts = screen.getAllByRole("alert");
+        expect(alerts).toHaveLength(1);
+        expect(alerts[0]).toHaveTextContent(catalogs.en.auth.passkeyError);
+      });
     } finally {
       if (originalPkc) Object.defineProperty(window, "PublicKeyCredential", originalPkc);
       else Reflect.deleteProperty(window, "PublicKeyCredential");

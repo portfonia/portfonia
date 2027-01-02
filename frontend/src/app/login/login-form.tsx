@@ -166,7 +166,7 @@ export function LoginForm({ next }: { next?: string }) {
           required
         />
       </div>
-      {state?.error && (
+      {!passkeyError && state?.error && (
         <p className="text-sm text-destructive" role="alert">
           {state.error}
         </p>
