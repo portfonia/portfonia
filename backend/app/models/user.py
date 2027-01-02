@@ -84,6 +84,10 @@ class User(Base):
             _in_list_sql("email_recipient", VALID_EMAIL_RECIPIENTS),
             name="email_recipient",
         ),
+        CheckConstraint(
+            "deletion_warnings_sent BETWEEN 0 AND 3",
+            name="deletion_warnings_sent",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -167,3 +171,8 @@ class User(Base):
     email_recipient: Mapped[str] = mapped_column(
         Text, nullable=False, server_default=text("'account'"), default="account"
     )
+    deletion_warnings_sent: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, server_default=text("0"), default=0
+    )
+    deletion_warned_on: Mapped[date | None] = mapped_column(Date)
+    refund_notice_deadline: Mapped[date | None] = mapped_column(Date)

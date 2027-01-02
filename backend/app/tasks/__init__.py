@@ -35,6 +35,7 @@ celery_app = Celery(
         "app.tasks.notification_tasks",
         "app.tasks.operational_events_tasks",
         "app.tasks.host_metrics_tasks",
+        "app.tasks.account_retention_tasks",
     ],
 )
 
@@ -359,6 +360,11 @@ _beat_schedule: dict[str, dict[str, Any]] = {
         "task": "app.tasks.admin_tasks.send_daily_activity_digest",
         "schedule": crontab(hour=8, minute=0),
     },
+    # Account retention warnings, 180-day deletion and refund-window notices (#987).
+    "account-retention-daily": {
+        "task": "app.tasks.account_retention_tasks.run_account_retention",
+        "schedule": crontab(hour=11, minute=0),
+    },
 }
 for _slot, _hour, _minute in [
     ("pre_open", 7, 30),
@@ -406,6 +412,7 @@ API_QUIET_BEAT_ENTRIES: dict[str, bool] = {
     "refresh-jade-price-history-daily": True,
     "waitlist-auto-invite-daily": False,
     "daily-activity-digest": False,
+    "account-retention-daily": False,
     "intel-slot-pre_open": True,
     "intel-slot-midday": True,
     "intel-slot-post_close": True,

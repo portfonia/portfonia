@@ -1390,7 +1390,7 @@
     "resellerNotice": "Nuestro proceso de pedidos se realiza mediante nuestro revendedor en línea Paddle.com. Paddle.com es el comerciante registrado (Merchant of Record) para todos nuestros pedidos. Paddle atiende todas las consultas de servicio al cliente y gestiona las devoluciones.",
     "terms": {
       "title": "Términos de servicio",
-      "lastUpdated": "Última actualización: 2026-12-31",
+      "lastUpdated": "Última actualización: 2027-01-01",
       "intro": "Estos Términos de servicio rigen su uso de Portfonia. Léalos junto con nuestra Política de privacidad y Política de reembolsos.",
       "sections": [
         {
@@ -1424,7 +1424,7 @@
             "Cambiar el calendario de resúmenes de Jade en la página de Jade no es un ajuste de suscripción y no tiene límite. La suscripción, cancelación y reanudación de Jade se realizan en la página de Jade; para pasar a otro plan, cancele Jade y suscríbase al nuevo después de finalizar el período de Jade.",
             "Si cancela la recepción de correos de informes, su suscripción continúa y se sigue cobrando la cuota de su plan. Sus informes siguen disponibles en el sitio web y los correos se reanudan cuando elija una dirección de recepción en su página de Perfil. Para detener los cargos, cancele su suscripción.",
             "Los recordatorios de saldo y avisos de vencimiento se envían solo a una dirección verificada.",
-            "Los créditos no vencen. Solo pueden utilizarse para suscripciones de Portfonia, no son transferibles y no tienen valor en efectivo salvo lo dispuesto en la Política de reembolsos.",
+            "Los créditos no vencen mientras su cuenta exista y quedan anulados cuando se cierra una cuenta. Solo pueden utilizarse para suscripciones de Portfonia, no son transferibles y no tienen valor en efectivo salvo lo dispuesto en la Política de reembolsos.",
             "Referidos. Si una persona referida por usted se une a Portfonia y después se suscribe o compra créditos, puede recibir créditos como recompensa. Portfonia determina y puede cambiar su importe en cualquier momento. Una recompensa ligada a una compra se revierte si esa compra se reembolsa, incluso si su saldo queda negativo. Portfonia puede retener o revertir recompensas obtenidas mediante uso indebido del programa.",
             "{resellerNotice} Su compra también está sujeta a los Términos del comprador de {merchantOfRecord}."
           ]
@@ -1465,7 +1465,8 @@
         {
           "heading": "10. Terminación",
           "body": [
-            "Puede dejar de usar el Servicio y solicitar la eliminación de su cuenta y datos en cualquier momento. Portfonia puede investigar posibles abusos y puede suspender o cerrar, sin previo aviso, una cuenta que incumpla estos Términos. Cuando cerramos una cuenta, los créditos de cortesía se pierden y los créditos comprados que cumplan los requisitos se reembolsan según la Política de reembolsos."
+            "Puede dejar de usar el Servicio y solicitar la eliminación de su cuenta y datos en cualquier momento. Portfonia puede investigar posibles abusos y puede suspender o cerrar, sin previo aviso, una cuenta que incumpla estos Términos. Cuando cerramos una cuenta, los créditos de cortesía se pierden y los créditos comprados que cumplan los requisitos se reembolsan según la Política de reembolsos.",
+            "Una cuenta sin suscripción activa durante 180 días desde el registro o desde el fin de su última suscripción se elimina tras tres avisos por correo enviados los días 136, 143 y 150. Solo iniciar una suscripción detiene la eliminación. Mientras la cuenta mantenga créditos comprados sin usar dentro de su plazo de reembolso de 120 días, los avisos y la eliminación se posponen. Cuando una cuenta se elimina conforme a esta regla, los créditos restantes quedan anulados."
           ]
         },
         {
@@ -1491,7 +1492,7 @@
     },
     "privacy": {
       "title": "Política de privacidad",
-      "lastUpdated": "Última actualización: 2026-12-30",
+      "lastUpdated": "Última actualización: 2027-01-01",
       "intro": "Su privacidad nos importa. Esta política explica qué recopilamos, por qué y cómo lo protegemos.",
       "sections": [
         {
@@ -1535,7 +1536,7 @@
         {
           "heading": "6. Conservación de datos",
           "body": [
-            "Conservamos sus datos de cuenta y posiciones mientras su cuenta esté activa. Algunos registros operativos, como metadatos de carga, se eliminan automáticamente tras un breve período. Puede solicitar la eliminación de su cuenta en cualquier momento (consulte «Sus derechos»). Los registros de actividad de la cuenta se eliminan después de 90 días.",
+            "Conservamos sus datos de cuenta y posiciones mientras su cuenta esté activa. Algunos registros operativos, como metadatos de carga, se eliminan automáticamente tras un breve período. Puede solicitar la eliminación de su cuenta en cualquier momento (consulte «Sus derechos»). Los registros de actividad de la cuenta se eliminan después de 90 días. La cuenta y sus datos se eliminan tras 180 días sin una suscripción activa, después de tres avisos enviados por correo.",
             "Al eliminar su cuenta se borran posiciones, preferencias de informes, informes generados, API tokens, inscripción en lista de espera y otros datos personales. Los registros de créditos y transacciones se conservan por motivos contables y fiscales, desvinculados de su correo salvo una huella irreversible usada solo para evitar conceder dos veces el crédito de registro."
           ]
         },
@@ -1587,7 +1588,7 @@
     },
     "pricing": {
       "title": "Precios",
-      "lastUpdated": "Última actualización: 2026-12-29",
+      "lastUpdated": "Última actualización: 2027-01-01",
       "intro": "Portfonia es una herramienta de software. Usted elige un plan de resúmenes y lo paga con créditos de servicio prepagados.",
       "sections": [
         {
@@ -1623,7 +1624,7 @@
             "La tarifa de su plan se descuenta de su saldo al inicio de cada período mensual. Se usan primero créditos de cortesía y después los comprados.",
             "Si su saldo no cubre la tarifa del próximo mes, enviamos un recordatorio anticipado. Si sigue siendo insuficiente al renovar, el plan se detiene y sus funciones dejan de estar disponibles. Los resúmenes programados y las funciones que requieren suscripción, incluidos el acceso del agente de IA y las herramientas Jade sujetos a suscripción, se detienen hasta que recargue créditos y se reanude la suscripción.",
             "Si cambia de plan, la parte no utilizada de la tarifa del mes actual se devuelve proporcionalmente a su saldo y el nuevo plan comienza ese día. Hay dos excepciones: el período gratuito único de mejora a Jade no devuelve la parte no utilizada de la tarifa del plan anterior; y una suscripción Jade activa no puede cambiarse directamente a otro plan. Cancele Jade en la página Jade y suscríbase al nuevo plan cuando termine el período Jade pagado; no se devuelve nada por los días restantes. Si cancela, el plan permanece activo hasta el final del período pagado y no se devuelve nada.",
-            "Los créditos no vencen."
+            "Los créditos no vencen mientras su cuenta exista y quedan anulados cuando se cierra una cuenta."
           ]
         },
         {
@@ -1648,7 +1649,7 @@
     },
     "refund": {
       "title": "Política de reembolsos",
-      "lastUpdated": "Última actualización: 2026-12-03",
+      "lastUpdated": "Última actualización: 2027-01-01",
       "intro": "Esta política explica cuándo pueden reembolsarse los créditos comprados para Portfonia.",
       "sections": [
         {
@@ -1662,7 +1663,7 @@
           "body": [
             "Los créditos de cortesía, promocionales y por referidos no son reembolsables.",
             "Los créditos ya aplicados a un período de facturación no se reembolsan a su método de pago. Al cambiar de plan, la parte no utilizada de la tarifa del mes actual se devuelve proporcionalmente a su saldo. Hay dos excepciones: el período gratuito único de mejora a Jade no devuelve la parte no utilizada de la tarifa del plan anterior; y una suscripción Jade activa no puede cambiarse directamente a otro plan. Cancele Jade en la página Jade y suscríbase al nuevo plan cuando termine el período Jade pagado; no se devuelve nada por los días restantes. Al cancelar, no se devuelve nada por los días restantes.",
-            "Después de 120 días desde una compra, los créditos de esa compra ya no pueden reembolsarse. No vencen y siguen utilizables para su suscripción."
+            "Después de 120 días desde una compra, los créditos de esa compra ya no pueden reembolsarse. No vencen mientras su cuenta exista, siguen utilizables para su suscripción y quedan anulados cuando se cierra una cuenta."
           ]
         },
         {
