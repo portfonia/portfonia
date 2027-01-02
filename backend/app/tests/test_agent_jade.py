@@ -17,7 +17,7 @@ from app.tests.test_agent_api import bearer, create
 from app.tests.test_jade_replay import E, calendar, holding, series
 
 ROOT = "/agent/v1/jade/"
-TOOLS = ["replay", "tail-risk", "stress", "style", "tracking"]
+TOOLS = ["replay", "tail-risk", "stress", "style", "correlation", "tracking"]
 
 
 @pytest.fixture

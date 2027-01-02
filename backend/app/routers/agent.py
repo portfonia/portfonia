@@ -57,6 +57,7 @@ from app.schemas.agent_holdings import (
 )
 from app.schemas.holding_changes import AgentCapabilities, AgentTokenOut, HoldingChangesOut
 from app.schemas.jade import (
+    JadeCorrelationOut,
     JadeReplayOut,
     JadeStressOut,
     JadeStyleOut,
@@ -81,6 +82,7 @@ from app.services import (
 )
 from app.services.agent_pull import pull_intel, pull_reports
 from app.services.email_verification import signup_credits_pending
+from app.services.jade_correlation import compute_correlation
 from app.services.jade_replay import compute_replay
 from app.services.jade_replay_config import DEFAULT_REPLAY_RANGE, ReplayRange, ScenarioId
 from app.services.jade_stress import compute_stress
@@ -169,7 +171,7 @@ _INTEL_ADDITIONS = {
     ),
     "jade": AgentIntelPlanAdditionOut(
         plan="jade",
-        adds="Headline summaries, included article text and five risk tools.",
+        adds="Headline summaries, included article text and six risk tools.",
     ),
 }
 
@@ -862,6 +864,22 @@ def jade_style(
         base_currency or report_currency_for(session, principal.user_id, "USD"),
         benchmark,
     )
+    _data_notice(principal.user_id, modified=False)
+    return result
+
+
+@router.get(
+    "/jade/correlation",
+    response_model=JadeCorrelationOut,
+    dependencies=[Depends(jade_access)],
+    summary="Read your Jade correlation groups risk results",
+)
+def jade_correlation(
+    session: Session = Depends(get_session),
+    principal: AgentPrincipal = Depends(agent_principal),
+) -> JadeCorrelationOut:
+    """Requires a personal API token and an active Jade subscription. Rate-limit and quiet-window responses include Retry-After."""
+    result = compute_correlation(session, principal.user_id)
     _data_notice(principal.user_id, modified=False)
     return result
 
