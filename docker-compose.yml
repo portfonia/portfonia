@@ -131,6 +131,7 @@ services:
     environment:
       TZ: America/New_York
       BACKEND_URL: http://backend:8000
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on:
       - backend
 

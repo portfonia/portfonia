@@ -86,7 +86,8 @@ and tells the user how to add Portfonia to the phone's home screen.
 
 Errors: 409 `{"detail": {"code": "email_unavailable", "message": "..."}}` when
 an account may already exist (no token is created; the user signs in at
-`https://portfonia.com/login` or sets a password at
+`https://portfonia.com/login` — including with Google once the account email is
+verified, or after connecting Google on Profile — or sets a password at
 `https://portfonia.com/forgot-password` and creates a token at
 `https://portfonia.com/agent`); 400 `signup rejected` for other signup
 failures; 422 for invalid input (including missing or false `terms_accepted`);
