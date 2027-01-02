@@ -77,11 +77,12 @@ def _hash_token(token: str) -> str:
 
 def _target_field(purpose: str) -> str | None:
     """Which `users` column a successful verification concerns. None for
-    `ops_manual` — an unbound probe has no account row. Note this is NOT
-    "which column gets overwritten" — see confirm_verification: only
-    delivery_email is ever assigned a new value here. account_email (field
-    "email") only ever confirms reachability of the address already on
-    file (design doc §4.1: this section adds only a check of whether the
+    `ops_manual` (unbound probe) and `new_account_email` (handled by
+    `account_email.apply_change` instead of direct field write-back). Note
+    this is NOT "which column gets overwritten" — see confirm_verification:
+    only delivery_email is ever assigned a new value here. account_email
+    (field "email") only ever confirms reachability of the address already
+    on file (design doc §4.1: this section adds only a check of whether the
     account email is reachable, and does not touch the account email
     itself) — `users.email` is unique and is Supabase Auth's login
     identity, which this flow does not (and must not) update (review, PR
@@ -140,6 +141,19 @@ def signup_credits_pending(session: Session, user: User) -> Decimal | None:
     amount = get_settings().SIGNUP_GRANT_CREDITS
     if amount <= 0 or user.email_verified_at is not None:
         return None
+    has_user_grant = (
+        session.scalar(
+            select(CreditLedgerEntry.id)
+            .where(
+                CreditLedgerEntry.user_id == user.id,
+                CreditLedgerEntry.reason == "signup_grant",
+            )
+            .limit(1)
+        )
+        is not None
+    )
+    if has_user_grant:
+        return None
     key = signup_grant_key(user.email)
     exists = (
         session.scalar(
@@ -153,8 +167,16 @@ def signup_credits_pending(session: Session, user: User) -> Decimal | None:
 def _email_variant_and_grant(
     session: Session, *, purpose: str, user_id: uuid.UUID | None
 ) -> tuple[
-    Literal["default", "account_email_password_set", "account_email_no_password"], Decimal | None
+    Literal[
+        "default",
+        "account_email_password_set",
+        "account_email_no_password",
+        "new_account_email",
+    ],
+    Decimal | None,
 ]:
+    if purpose == "new_account_email":
+        return "new_account_email", None
     if purpose != "account_email" or user_id is None:
         return "default", None
     user = session.get(User, user_id)
@@ -312,6 +334,7 @@ class VerificationStatusResult:
     status: str | None
     email: str | None
     needs_password: bool = False
+    becomes_account_email: bool = False
 
 
 def get_verification_status(session: Session, *, token: str) -> VerificationStatusResult:
@@ -336,8 +359,13 @@ def get_verification_status(session: Session, *, token: str) -> VerificationStat
     ):
         user = session.get(User, record.user_id)
         needs_password = user is not None and not user.password_set
+    becomes_account_email = effective_status == "pending" and record.purpose == "new_account_email"
     return VerificationStatusResult(
-        found=True, status=effective_status, email=record.email, needs_password=needs_password
+        found=True,
+        status=effective_status,
+        email=record.email,
+        needs_password=needs_password,
+        becomes_account_email=becomes_account_email,
     )
 
 
@@ -435,6 +463,10 @@ def confirm_verification(
             session.rollback()
             raise
 
+    if record.purpose == "new_account_email" and user is None:
+        session.rollback()
+        raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
+
     # The one write that actually matters for the race: claim the
     # pending->verified transition atomically. rowcount==0 means some
     # concurrent operation (supersede, expiry, another confirm) already
@@ -451,6 +483,16 @@ def confirm_verification(
     if result.rowcount == 0:
         session.rollback()
         raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE)
+
+    if record.purpose == "new_account_email":
+        from app.services.account_email import AccountEmailError, apply_change
+
+        assert user is not None
+        try:
+            apply_change(session, user, record.email, swap=False, now=now)
+        except AccountEmailError:
+            raise VerificationRejected(VERIFICATION_REJECTED_MESSAGE) from None
+        return record
 
     notify_new_recipient: str | None = None
     if field == "email":

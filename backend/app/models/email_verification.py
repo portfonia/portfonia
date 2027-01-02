@@ -10,7 +10,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 from app.models.user import User
 
-VALID_EMAIL_VERIFICATION_PURPOSES = ("account_email", "delivery_email", "ops_manual")
+VALID_EMAIL_VERIFICATION_PURPOSES = (
+    "account_email",
+    "delivery_email",
+    "new_account_email",
+    "ops_manual",
+)
 VALID_EMAIL_VERIFICATION_STATUSES = (
     "pending",
     "verified",

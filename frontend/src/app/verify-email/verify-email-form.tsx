@@ -65,16 +65,23 @@ export function VerifyEmailForm({ token, status, lang }: Props) {
   }
 
   const needsPassword = Boolean(status.needs_password);
+  const becomesAccountEmail = Boolean(status.becomes_account_email);
 
   return (
     <>
       <h1 className="text-xl font-medium">
-        {needsPassword ? t("setPasswordHeading") : t("heading")}
+        {needsPassword
+          ? t("setPasswordHeading")
+          : becomesAccountEmail
+            ? t("newAccountHeading")
+            : t("heading")}
       </h1>
       <p className="text-sm text-foreground/80">
         {needsPassword
           ? t("setPasswordSubtitle", { email: status.email ?? "" })
-          : t("subtitle", { email: status.email ?? "" })}
+          : becomesAccountEmail
+            ? t("newAccountSubtitle", { email: status.email ?? "" })
+            : t("subtitle", { email: status.email ?? "" })}
       </p>
       {needsPassword && (
         <p className="text-sm text-foreground/80">{t("setPasswordAgentWarning")}</p>

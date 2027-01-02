@@ -63,7 +63,17 @@ def purge_user(session: Session, user_id: UUID) -> PurgeResult:
     addr = _normalize_email(email)
     entry_ids = list(
         session.scalars(
-            select(WaitlistEntry.id).where(func.lower(func.btrim(WaitlistEntry.email)) == addr)
+            select(WaitlistEntry.id).where(
+                or_(
+                    func.lower(func.btrim(WaitlistEntry.email)) == addr,
+                    WaitlistEntry.id.in_(
+                        select(Invite.waitlist_entry_id).where(
+                            Invite.used_by_user_id == user_id,
+                            Invite.waitlist_entry_id.is_not(None),
+                        )
+                    ),
+                )
+            )
         )
     )
     invite_emails_cleared = _rowcount(

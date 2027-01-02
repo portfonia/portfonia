@@ -766,6 +766,13 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "If you did not ask for this, ignore this email, or write to info@portfonia.com "
             "to have the account removed."
         ),
+        "new_account_subject": "Confirm your new account email - Portfonia",
+        "new_account_body": (
+            "Open the link below to make this address the sign-in email of a Portfonia "
+            "account:\n\n"
+            "{url}\n\n"
+            "If you did not request this, do not open the link. Ignore this email."
+        ),
     },
     "zh": {
         "subject": "验证你的邮箱 — Portfonia",
@@ -795,6 +802,12 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "如果此邮箱未确认或无法继续接收邮件，你可能会失去账户访问权限。"  # noqa: RUF001
             "如需帮助，请使用此邮箱致信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果这不是你的操作，请忽略此邮件，或致信 info@portfonia.com 删除该账户。"  # noqa: RUF001
+        ),
+        "new_account_subject": "确认新的账户邮箱 - Portfonia",
+        "new_account_body": (
+            "打开下面的链接，将此邮箱设为一个 Portfonia 账户的登录邮箱：\n\n"  # noqa: RUF001
+            "{url}\n\n"
+            "如果这不是你本人的操作，请不要打开链接，忽略这封邮件即可。"  # noqa: RUF001
         ),
     },
     "zh-Hant": {
@@ -826,6 +839,12 @@ _VERIFICATION_EMAIL_COPY: dict[str, dict[str, str]] = {
             "如需協助，請使用此信箱來信 info@portfonia.com。\n\n"  # noqa: RUF001
             "如果這不是您的操作，請忽略此郵件，或來信 info@portfonia.com 刪除該帳戶。"  # noqa: RUF001
         ),
+        "new_account_subject": "確認新的帳戶電子郵件 - Portfonia",
+        "new_account_body": (
+            "開啟下面的連結，將此信箱設為一個 Portfonia 帳戶的登入電子郵件：\n\n"  # noqa: RUF001
+            "{url}\n\n"
+            "如果這不是你本人的操作，請不要開啟連結，忽略這封郵件即可。"  # noqa: RUF001
+        ),
     },
 }
 _DEFAULT_VERIFICATION_EMAIL_LOCALE = "en"
@@ -837,7 +856,10 @@ def send_verification_email(
     *,
     locale: str = "en",
     variant: Literal[
-        "default", "account_email_password_set", "account_email_no_password"
+        "default",
+        "account_email_password_set",
+        "account_email_no_password",
+        "new_account_email",
     ] = "default",
     grant_credits: Decimal | None = None,
 ) -> str | None:
@@ -854,7 +876,10 @@ def send_verification_email(
     copy = _VERIFICATION_EMAIL_COPY[lang]
     has_credits = grant_credits is not None and grant_credits > 0
     credits_str = f"{grant_credits:.2f}" if has_credits else ""
-    if variant == "account_email_no_password":
+    if variant == "new_account_email":
+        subject = copy["new_account_subject"]
+        text_body = copy["new_account_body"].format(url=verify_url)
+    elif variant == "account_email_no_password":
         subject = copy["agent_subject"]
         body_key = "agent_body_with_credits" if has_credits else "agent_body_no_credits"
         text_body = copy[body_key].format(url=verify_url, credits=credits_str)
@@ -1417,6 +1442,44 @@ def send_email_recipient_notice(
         revoke_url=revoke_url,
     )
     return _send_api_data_notice(email, revoke_url, locale, {"en": copy, locale: copy}, body=body)
+
+
+_ACCOUNT_EMAIL_CHANGED_COPY: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "Portfonia - your account email was changed",
+        "body": (
+            "The sign-in email of your Portfonia account was changed from this address at "
+            "{changed_at_et}.\n\n"
+            "If you made this change, no action is needed. If you did not, write to "
+            "info@portfonia.com from this address right away."
+        ),
+    },
+    "zh": {
+        "subject": "Portfonia - 您的账户邮箱已更换",
+        "body": (
+            "您的 Portfonia 账户的登录邮箱已于 {changed_at_et} 更换，不再是此邮箱。\n\n"  # noqa: RUF001
+            "如果这是您本人的操作，无需采取行动。如果不是，请立即用此邮箱写信至 info@portfonia.com。"  # noqa: RUF001
+        ),
+    },
+    "zh-Hant": {
+        "subject": "Portfonia - 您的帳戶電子郵件已更換",
+        "body": (
+            "您的 Portfonia 帳戶的登入電子郵件已於 {changed_at_et} 更換，不再是此信箱。\n\n"  # noqa: RUF001
+            "如果這是您本人的操作，無需採取行動。如果不是，請立即用此信箱寫信至 info@portfonia.com。"  # noqa: RUF001
+        ),
+    },
+}
+
+
+def send_account_email_changed_notice(
+    email: str,
+    *,
+    changed_at_et: str,
+    locale: str = "en",
+) -> bool:
+    copy = _ACCOUNT_EMAIL_CHANGED_COPY.get(locale, _ACCOUNT_EMAIL_CHANGED_COPY["en"])
+    body = copy["body"].format(changed_at_et=changed_at_et)
+    return _send_api_data_notice(email, "", locale, {"en": copy, locale: copy}, body=body)
 
 
 _HOLDINGS_CHANGE_ALERT_COPY: dict[str, dict[str, str]] = {

@@ -1006,7 +1006,8 @@ agent must sign devices out only when the user asks for it.
 
 No subscription is required. Normal Agent request limits and scheduled quiet
 windows apply. Change the receiving address or backup email only when the user
-asks for it. Only the user can open a verification link. All three write
+asks for it. Only the user can open a verification link. Only the user can
+change the account email, at https://portfonia.com/profile. All three write
 endpoints return `email_delivery` (`account_email`, `account_email_verified`,
 `backup_email`, `backup_email_status`, `recipient`, `paused`, `next_steps`).
 

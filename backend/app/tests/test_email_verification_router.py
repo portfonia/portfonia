@@ -62,6 +62,7 @@ def test_status_unknown_token_reports_not_found(app_client: TestClient) -> None:
         "status": None,
         "email": None,
         "needs_password": False,
+        "becomes_account_email": False,
     }
 
 
@@ -78,6 +79,7 @@ def test_status_pending_token_reports_email_and_status(
         "status": "pending",
         "email": "a@example.com",
         "needs_password": False,
+        "becomes_account_email": False,
     }
 
 

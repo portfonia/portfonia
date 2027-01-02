@@ -220,6 +220,23 @@ def set_auth_password(sub: str, password: str) -> None:
         raise AuthProviderError("set_password failed")
 
 
+def set_auth_email(sub: str, email: str) -> None:
+    """Set an Auth user's confirmed email via the service-role admin API (#999)."""
+    url = f"{_issuer()}/admin/users/{sub}"
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.put(
+                url,
+                headers=_admin_headers(),
+                json={"email": email, "email_confirm": True},
+            )
+    except httpx.HTTPError as exc:
+        raise AuthProviderError("set_email failed") from exc
+    if resp.status_code not in (200, 204):
+        logger.error("auth provider set_email failed status=%s", resp.status_code)
+        raise AuthProviderError("set_email failed")
+
+
 def verify_user_password(email: str, password: str) -> bool:
     """Verify an account's password via GoTrue's password grant and revoke the created session.
 

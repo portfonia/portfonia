@@ -1194,3 +1194,34 @@ def test_purge_by_email_orphan_auth_subject_bound_to_live_user_409(
     delete_mock.assert_not_called()
     db_session.expire_all()
     assert db_session.get(User, _A) is not None
+
+
+def test_purge_deletes_waitlist_entry_linked_by_redeemed_invite_after_email_change(
+    app_client: TestClient, db_session: Session
+) -> None:
+    from app.models.waitlist_entry import WaitlistEntry
+
+    user = _user(_A, "new-addr@example.com")
+    entry = WaitlistEntry(email="old-addr@example.com", locale="en", status="invited")
+    db_session.add_all([user, entry])
+    db_session.flush()
+    invite = Invite(
+        token_hash=hash_invite_token("waitlist-linked"),
+        created_by=_A,
+        email="old-addr@example.com",
+        waitlist_entry_id=entry.id,
+        expires_at=datetime.now(tz=UTC) + timedelta(days=14),
+        used_at=datetime.now(tz=UTC),
+        used_by_user_id=_A,
+    )
+    db_session.add(invite)
+    db_session.flush()
+    entry_id = entry.id
+
+    resp = app_client.delete(
+        _path(_A), headers=_headers(), params={"confirm": "new-addr@example.com"}
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["deleted"]["waitlist_entries"] == 1
+    db_session.expire_all()
+    assert db_session.get(WaitlistEntry, entry_id) is None

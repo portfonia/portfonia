@@ -38,6 +38,7 @@ from app.schemas.me import (
     SubscriptionQuoteOut,
 )
 from app.services import (
+    account_email,
     credit_ledger,
     email_recipient,
     subscription,
@@ -105,7 +106,9 @@ def get_me(
             select(EmailVerification)
             .where(
                 EmailVerification.user_id == principal.user_id,
-                EmailVerification.purpose.in_(["account_email", "delivery_email"]),
+                EmailVerification.purpose.in_(
+                    ["account_email", "delivery_email", "new_account_email"]
+                ),
                 EmailVerification.status.in_(["pending", "undeliverable"]),
             )
             .order_by(EmailVerification.last_sent_at.desc())
@@ -484,6 +487,75 @@ def _check_user_password(user_id: UUID, email: str, password: SecretStr) -> None
         raise HTTPException(status_code=403, detail="password_incorrect")
 
 
+def _verify_reauth(
+    session: Session,
+    principal: Principal,
+    account_email_addr: str,
+    password: SecretStr | None,
+    passkey_token: SecretStr | None,
+) -> None:
+    if password is not None:
+        _check_user_password(principal.user_id, account_email_addr, password)
+        return
+    assert passkey_token is not None
+    expected_sub = session.scalar(select(User.auth_subject).where(User.id == principal.user_id))
+    try:
+        claims = verify_access_token(passkey_token.get_secret_value())
+    except InvalidAccessToken:
+        raise HTTPException(status_code=403, detail="passkey_invalid") from None
+    if (
+        expected_sub is None
+        or claims.sub != expected_sub
+        or claims.passkey_at is None
+        or (time.time() - claims.passkey_at) > PASSKEY_DELETION_MAX_AGE_SECONDS
+    ):
+        raise HTTPException(status_code=403, detail="passkey_invalid")
+
+
+class ChangeAccountEmailBody(BaseModel):
+    email: str
+    password: SecretStr | None = None
+    passkey_token: SecretStr | None = None
+
+    @model_validator(mode="after")
+    def _exactly_one_credential(self) -> ChangeAccountEmailBody:
+        if (self.password is None) == (self.passkey_token is None):
+            raise ValueError("exactly one of password or passkey_token is required")
+        return self
+
+
+class ChangeAccountEmailOut(BaseModel):
+    status: Literal["changed", "verification_sent"]
+
+
+@router.post("/account-email", response_model=ChangeAccountEmailOut)
+def change_account_email(
+    request: Request,
+    body: ChangeAccountEmailBody,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> ChangeAccountEmailOut:
+    """Change the account email via verified backup swap or new-address verification (#999)."""
+    current_email = (
+        principal.email
+        if principal.email is not None
+        else session.scalar(select(User.email).where(User.id == principal.user_id))
+    )
+    if current_email is None:
+        raise HTTPException(status_code=403, detail="password_incorrect")
+    _verify_reauth(session, principal, current_email, body.password, body.passkey_token)
+    try:
+        result = account_email.request_change(session, principal.user_id, body.email, request)
+    except account_email.AccountEmailError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+    except AuthProviderError:
+        raise HTTPException(
+            status_code=502,
+            detail="failed to update account email; nothing was changed, retry",
+        ) from None
+    return ChangeAccountEmailOut(status=result)
+
+
 @router.post("/password-check", status_code=status.HTTP_204_NO_CONTENT)
 def check_password(
     body: PasswordCheckBody,
@@ -561,22 +633,7 @@ def delete_account(
         account_email
     ):
         raise HTTPException(status_code=409, detail="confirm does not match account email")
-    if body.password is not None:
-        _check_user_password(principal.user_id, account_email, body.password)
-    else:
-        assert body.passkey_token is not None
-        expected_sub = session.scalar(select(User.auth_subject).where(User.id == principal.user_id))
-        try:
-            claims = verify_access_token(body.passkey_token.get_secret_value())
-        except InvalidAccessToken:
-            raise HTTPException(status_code=403, detail="passkey_invalid") from None
-        if (
-            expected_sub is None
-            or claims.sub != expected_sub
-            or claims.passkey_at is None
-            or (time.time() - claims.passkey_at) > PASSKEY_DELETION_MAX_AGE_SECONDS
-        ):
-            raise HTTPException(status_code=403, detail="passkey_invalid")
+    _verify_reauth(session, principal, account_email, body.password, body.passkey_token)
 
     user = credit_ledger._lock_user(session, principal.user_id)
     if _normalize_email(body.confirm_email) != _normalize_email(user.email):

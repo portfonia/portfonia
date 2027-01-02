@@ -156,7 +156,20 @@ def grant_signup_credits(
     if amount == 0:
         return None
     locked = _lock_user(session, user.id)
-    key = signup_grant_key(user.email)
+    has_user_grant = (
+        session.scalar(
+            select(CreditLedgerEntry.id)
+            .where(
+                CreditLedgerEntry.user_id == locked.id,
+                CreditLedgerEntry.reason == "signup_grant",
+            )
+            .limit(1)
+        )
+        is not None
+    )
+    if has_user_grant:
+        return None
+    key = signup_grant_key(locked.email)
     if _rows_for_key(session, key):
         return None
     return _post(

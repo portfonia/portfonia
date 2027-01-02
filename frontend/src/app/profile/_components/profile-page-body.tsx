@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Me, SubscriptionType } from "@/lib/api";
 import { serviceLocale, REPORT_LANGUAGES, type ReportLanguage } from "@/locales";
+import { ChangeAccountEmailDialog } from "./change-account-email-dialog";
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { PasskeysCard } from "./passkeys-card";
 import { PendingVerificationsList } from "./pending-verifications-list";
@@ -104,11 +105,13 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
   const isJade = me.subscription.status === "active" && me.subscription.type === "jade";
   const noVerifiedRecipient = me.email_verified_at == null && me.delivery_email_verified_at == null;
   const accountPendingVerifications = me.pending_email_verifications.filter(
-    (v) => v.purpose === "account_email",
+    (v) => v.purpose === "account_email" || v.purpose === "new_account_email",
   );
   const showEmailVerification = accountPendingVerifications.length > 0 || noVerifiedRecipient;
 
-  const hasActionableAccountRow = accountPendingVerifications.some((v) => v.email === me.email);
+  const hasActionableAccountRow = accountPendingVerifications.some(
+    (v) => v.purpose === "account_email" && v.email === me.email,
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -198,7 +201,10 @@ export function ProfilePageBody({ me, hadLoadError }: { me: Me | null; hadLoadEr
         <CardContent className="flex flex-col gap-4 px-4">
           <div className="flex flex-col gap-1.5">
             <span className="text-sm text-foreground/80">{t("accountEmailLabel")}</span>
-            <span className="text-sm">{me.email}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm">{me.email}</span>
+              <ChangeAccountEmailDialog emailDelivery={me.email_delivery} />
+            </div>
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-sm text-foreground/80">{t("accountCreditsLabel")}</span>

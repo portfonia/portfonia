@@ -610,7 +610,17 @@
     "removeBackupConfirmTitle": "Remove backup email?",
     "removeBackupConfirmBody": "Your account email is not verified. If you remove your backup email, no emails will be sent until you verify your account email, while your subscription and its charges continue. Remove it?",
     "removeBackupConfirmCancel": "Cancel",
-    "removeBackupConfirmAction": "Remove"
+    "removeBackupConfirmAction": "Remove",
+    "changeEmailButton": "Change",
+    "changeEmailTitle": "Change account email",
+    "changeEmailNewLabel": "New email",
+    "changeEmailVerifyBody": "We will send a link to the new address. Your current email keeps working until you open that link. After that you sign in with the new address, and the current one is removed from your account.",
+    "changeEmailSwapBody": "This is your verified backup email. The two addresses are swapped at once: you sign in with this one, and your current account email becomes the backup.",
+    "changeEmailSubmit": "Change email",
+    "changeEmailSame": "This is already your account email.",
+    "changeEmailUnavailable": "This email address cannot be used. Enter a different one.",
+    "changeEmailError": "Your account email was not changed. Please try again.",
+    "emailVerificationPurposeNewAccount": "New account email"
   },
   "portfolio": {
     "riskPanel": {
@@ -1366,7 +1376,9 @@
     "setPasswordAgentWarning": "The agent keeps access to this account and can read and change its holdings. If you did not ask an agent to do this, do not continue; write to info@portfonia.com. You can revoke its access at any time on the AI Agent page.",
     "passwordLabel": "New password",
     "setPasswordButton": "Confirm and open my charts",
-    "setPasswordInstallTip": "On your phone? After this step you can add Portfonia to your home screen and open your charts like an app."
+    "setPasswordInstallTip": "On your phone? After this step you can add Portfonia to your home screen and open your charts like an app.",
+    "newAccountHeading": "Confirm your new account email",
+    "newAccountSubtitle": "{email} will become the sign-in email of a Portfonia account. Confirm only if you asked for this change."
   },
   "unsubscribe": {
     "heading": "Unsubscribe",
