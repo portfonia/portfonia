@@ -139,6 +139,21 @@ describe("VerifyEmailForm", () => {
     expect(screen.queryByText(catalogs.en.emailVerification.setPasswordInstallTip)).not.toBeInTheDocument();
   });
 
+  it("shows new-account-email heading and subtitle when becomes_account_email is true (#999)", () => {
+    const copy = catalogs.en.emailVerification as Record<string, string>;
+    renderForm({
+      found: true,
+      status: "pending",
+      email: "c@z.com",
+      needs_password: false,
+      becomes_account_email: true,
+    });
+
+    expect(screen.getByRole("heading", { name: copy.newAccountHeading })).toBeInTheDocument();
+    expect(screen.getByText(copy.newAccountSubtitle.replace("{email}", "c@z.com"))).toBeInTheDocument();
+    expect(document.querySelector('input[type="password"]')).toBeNull();
+  });
+
   it("applies and saves zh-Hans when nothing is saved and lang is zh (#950)", async () => {
     installMemoryStorage();
     renderForm({ found: true, status: "pending", email: "a@b.com" }, "tok-1", "zh");

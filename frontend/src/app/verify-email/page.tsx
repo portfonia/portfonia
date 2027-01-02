@@ -18,6 +18,7 @@ export interface VerifyEmailStatus {
   status: string | null;
   email: string | null;
   needs_password?: boolean;
+  becomes_account_email?: boolean;
 }
 
 // GET-inert lookup only — no state change (design doc §3.3 step 2: an

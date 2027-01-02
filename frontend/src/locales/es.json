@@ -610,7 +610,17 @@
     "removeBackupConfirmTitle": "¿Eliminar correo de respaldo?",
     "removeBackupConfirmBody": "El correo de su cuenta no está verificado. Si elimina su correo de respaldo, no se enviará ningún correo hasta que verifique el de su cuenta, mientras su suscripción y sus cargos continúan. ¿Desea eliminarlo?",
     "removeBackupConfirmCancel": "Cancelar",
-    "removeBackupConfirmAction": "Eliminar"
+    "removeBackupConfirmAction": "Eliminar",
+    "changeEmailButton": "Cambiar",
+    "changeEmailTitle": "Cambiar el correo de la cuenta",
+    "changeEmailNewLabel": "Nuevo correo",
+    "changeEmailVerifyBody": "Enviaremos un enlace a la nueva dirección. Su correo actual sigue funcionando hasta que abra ese enlace. Después iniciará sesión con la nueva dirección y la actual se eliminará de su cuenta.",
+    "changeEmailSwapBody": "Este es su correo de respaldo verificado. Las dos direcciones se intercambian de inmediato: iniciará sesión con esta y el correo actual de su cuenta pasará a ser el de respaldo.",
+    "changeEmailSubmit": "Cambiar correo",
+    "changeEmailSame": "Este ya es el correo de su cuenta.",
+    "changeEmailUnavailable": "No se puede usar esta dirección de correo. Introduzca otra.",
+    "changeEmailError": "No se cambió el correo de su cuenta. Inténtelo de nuevo.",
+    "emailVerificationPurposeNewAccount": "Nuevo correo de la cuenta"
   },
   "portfolio": {
     "riskPanel": {
@@ -1366,7 +1376,9 @@
     "setPasswordAgentWarning": "El agente conserva el acceso a esta cuenta y puede leer y cambiar sus posiciones. Si usted no pidió a un agente que hiciera esto, no continúe y escriba a info@portfonia.com. Puede revocar su acceso en cualquier momento en la página Agente de IA.",
     "passwordLabel": "Nueva contraseña",
     "setPasswordButton": "Confirmar y abrir mis gráficos",
-    "setPasswordInstallTip": "¿Está en su teléfono? Después de este paso puede agregar Portfonia a su pantalla de inicio y abrir sus gráficos como una app."
+    "setPasswordInstallTip": "¿Está en su teléfono? Después de este paso puede agregar Portfonia a su pantalla de inicio y abrir sus gráficos como una app.",
+    "newAccountHeading": "Confirme el nuevo correo de su cuenta",
+    "newAccountSubtitle": "{email} pasará a ser el correo de inicio de sesión de una cuenta de Portfonia. Confirme solo si usted solicitó este cambio."
   },
   "unsubscribe": {
     "heading": "Cancelar entrega por correo",

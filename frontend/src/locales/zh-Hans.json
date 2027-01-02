@@ -610,7 +610,17 @@
     "removeBackupConfirmTitle": "确定移除备用邮箱吗？",
     "removeBackupConfirmBody": "您的账户邮箱尚未验证。移除备用邮箱后，在您验证账户邮箱之前不会再发送任何邮件，订阅和扣费照常继续。确定移除吗？",
     "removeBackupConfirmCancel": "取消",
-    "removeBackupConfirmAction": "移除"
+    "removeBackupConfirmAction": "移除",
+    "changeEmailButton": "更换",
+    "changeEmailTitle": "更换账户邮箱",
+    "changeEmailNewLabel": "新邮箱",
+    "changeEmailVerifyBody": "我们会向新邮箱发送一个链接。在您打开该链接之前，当前邮箱照常使用。之后请用新邮箱登录，当前邮箱将从您的账户中移除。",
+    "changeEmailSwapBody": "这是您已验证的备用邮箱。两个邮箱会立即对调：此后用这个邮箱登录，当前的账户邮箱变为备用邮箱。",
+    "changeEmailSubmit": "更换邮箱",
+    "changeEmailSame": "这已经是您的账户邮箱。",
+    "changeEmailUnavailable": "无法使用此邮箱地址，请换一个。",
+    "changeEmailError": "账户邮箱未更换，请重试。",
+    "emailVerificationPurposeNewAccount": "新的账户邮箱"
   },
   "portfolio": {
     "riskPanel": {
@@ -1366,7 +1376,9 @@
     "setPasswordAgentWarning": "该智能体会继续拥有此账户的访问权，可以读取和修改其中的持仓。如果您没有让智能体这样做，请不要继续，并写信至 info@portfonia.com。您可以随时在 AI 智能体页面撤销它的访问权。",
     "passwordLabel": "新密码",
     "setPasswordButton": "确认并打开我的图表",
-    "setPasswordInstallTip": "如果您在用手机，完成这一步后可以把 Portfonia 添加到主屏幕，像应用一样打开图表。"
+    "setPasswordInstallTip": "如果您在用手机，完成这一步后可以把 Portfonia 添加到主屏幕，像应用一样打开图表。",
+    "newAccountHeading": "确认新的账户邮箱",
+    "newAccountSubtitle": "{email} 将成为一个 Portfonia 账户的登录邮箱。如果这不是你本人申请的更换，请不要确认。"
   },
   "unsubscribe": {
     "heading": "退订",

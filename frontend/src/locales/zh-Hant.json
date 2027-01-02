@@ -610,7 +610,17 @@
     "removeBackupConfirmTitle": "確定移除備用信箱嗎？",
     "removeBackupConfirmBody": "您的帳戶電子郵件尚未驗證。移除備用信箱後，在您驗證帳戶電子郵件之前不會再傳送任何郵件，訂閱與扣款照常繼續。確定移除嗎？",
     "removeBackupConfirmCancel": "取消",
-    "removeBackupConfirmAction": "移除"
+    "removeBackupConfirmAction": "移除",
+    "changeEmailButton": "更換",
+    "changeEmailTitle": "更換帳戶電子郵件",
+    "changeEmailNewLabel": "新的電子郵件",
+    "changeEmailVerifyBody": "我們會向新的電子郵件地址傳送一個連結。在您開啟該連結之前，目前的電子郵件照常使用。之後請用新的地址登入，目前的地址將從您的帳戶中移除。",
+    "changeEmailSwapBody": "這是您已驗證的備用信箱。兩個地址會立即對調：此後用這個地址登入，目前的帳戶電子郵件變為備用信箱。",
+    "changeEmailSubmit": "更換電子郵件",
+    "changeEmailSame": "這已經是您的帳戶電子郵件。",
+    "changeEmailUnavailable": "無法使用此電子郵件地址，請換一個。",
+    "changeEmailError": "帳戶電子郵件未更換，請重試。",
+    "emailVerificationPurposeNewAccount": "新的帳戶電子郵件"
   },
   "portfolio": {
     "riskPanel": {
@@ -1366,7 +1376,9 @@
     "setPasswordAgentWarning": "該智能體會繼續擁有此帳戶的存取權，可以讀取和修改其中的持倉。如果您沒有請智能體這樣做，請不要繼續，並寫信至 info@portfonia.com。您可以隨時在 AI 智能體頁面撤銷它的存取權。",
     "passwordLabel": "新密碼",
     "setPasswordButton": "確認並開啟我的圖表",
-    "setPasswordInstallTip": "如果您在用手機，完成這一步後可以把 Portfonia 加入主畫面，像應用程式一樣開啟圖表。"
+    "setPasswordInstallTip": "如果您在用手機，完成這一步後可以把 Portfonia 加入主畫面，像應用程式一樣開啟圖表。",
+    "newAccountHeading": "確認新的帳戶電子郵件",
+    "newAccountSubtitle": "{email} 將成為一個 Portfonia 帳戶的登入電子郵件。如果這不是你本人申請的更換，請不要確認。"
   },
   "unsubscribe": {
     "heading": "退訂",
