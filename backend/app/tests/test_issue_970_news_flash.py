@@ -172,7 +172,7 @@ def _add_structural_link(
 def test_migration_news_flash_enabled_default_and_downgrade(alembic_cfg: Config) -> None:
     """Acceptance 15 (migration): existing users default false; downgrade drops column."""
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["k98700000001"]
+    assert script.get_heads() == ["k99900000001"]
 
     command.upgrade(alembic_cfg, "k97000000001")
     engine = create_engine(get_settings().database_url)

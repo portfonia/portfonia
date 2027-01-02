@@ -133,6 +133,7 @@ _EXTERNAL_NOTIFY_MODULES = (
     "app.services.paid_usage",
     "app.services.account_retention",
     "app.tasks.account_retention_tasks",
+    "app.services.account_email",
 )
 
 
@@ -216,6 +217,14 @@ def _no_external_notifications(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     monkeypatch.setattr(
         "app.services.email_sender.send_email_recipient_notice",
+        MagicMock(return_value=True),
+    )
+    monkeypatch.setattr(
+        "app.tasks.notification_tasks.send_account_email_changed_notice_task.delay",
+        MagicMock(),
+    )
+    monkeypatch.setattr(
+        "app.services.email_sender.send_account_email_changed_notice",
         MagicMock(return_value=True),
     )
     monkeypatch.setattr(

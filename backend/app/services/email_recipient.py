@@ -174,6 +174,18 @@ def enqueue_recipient_notice(user_id: UUID, new_recipient: str) -> None:
         logger.error("Email recipient change notice enqueue failed user_id=%s", user_id)
 
 
+def normalize_and_validate_email(email: str) -> str:
+    normalized = email.strip().lower()
+    if (
+        not normalized
+        or len(normalized) > 254
+        or any(ch in normalized for ch in ("\r", "\n"))
+        or _EMAIL_RE.fullmatch(normalized) is None
+    ):
+        raise ValueError("invalid_email")
+    return normalized
+
+
 def request_backup(
     session: Session,
     user: User,
@@ -183,15 +195,11 @@ def request_backup(
     source: str | None = None,
 ) -> EmailDeliveryOut:
     locked = _lock_user(session, user.id)
-    normalized = email.strip().lower()
-    if (
-        not normalized
-        or len(normalized) > 254
-        or any(ch in normalized for ch in ("\r", "\n"))
-        or _EMAIL_RE.fullmatch(normalized) is None
-    ):
+    try:
+        normalized = normalize_and_validate_email(email)
+    except ValueError:
         session.rollback()
-        raise EmailRecipientError(422, "invalid_email", "Enter a valid email address.")
+        raise EmailRecipientError(422, "invalid_email", "Enter a valid email address.") from None
     if normalized == locked.email.strip().lower():
         session.rollback()
         raise EmailRecipientError(

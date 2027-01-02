@@ -128,6 +128,33 @@ def send_email_recipient_notice_task(
 
 
 @celery_app.task(  # type: ignore[untyped-decorator]
+    name="app.tasks.notification_tasks.send_account_email_changed_notice_task",
+    bind=True,
+    max_retries=1,
+)
+def send_account_email_changed_notice_task(
+    self: Any, user_id: str, old_email: str, changed_at_et: str
+) -> None:
+    """Send account-email-changed notice to the former verified address (#999)."""
+    from app.core.database import SessionLocal
+    from app.models.user import User
+    from app.services.email_sender import send_account_email_changed_notice
+
+    with SessionLocal() as session:
+        uid = UUID(user_id)
+        user = session.get(User, uid)
+        locale = user.locale if user is not None else "en"
+        if not send_account_email_changed_notice(
+            old_email,
+            changed_at_et=changed_at_et,
+            locale=locale,
+        ):
+            if self.request.retries < self.max_retries:
+                raise self.retry(countdown=300)
+            logger.error("Account email changed notice delivery failed after retry user_id=%s", uid)
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
     name="app.tasks.notification_tasks.send_holdings_change_alert_task", bind=True, max_retries=1
 )
 def send_holdings_change_alert_task(

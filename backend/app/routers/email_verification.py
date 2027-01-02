@@ -56,6 +56,7 @@ class StatusResponse(BaseModel):
     status: str | None
     email: str | None
     needs_password: bool = False
+    becomes_account_email: bool = False
 
 
 @router.get("/status", response_model=StatusResponse)
@@ -70,6 +71,7 @@ def status_lookup(token: str, session: Session = Depends(get_session)) -> Status
         status=result.status,
         email=result.email,
         needs_password=result.needs_password,
+        becomes_account_email=result.becomes_account_email,
     )
 
 
@@ -151,7 +153,7 @@ def resend_verification(
     if (
         record is None
         or record.user_id != principal.user_id
-        or record.purpose != "account_email"
+        or record.purpose not in ("account_email", "new_account_email")
         or record.status not in ("pending", "undeliverable")
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="verification not found")
