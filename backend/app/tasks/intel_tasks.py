@@ -33,7 +33,7 @@ from app.services.intel_name_check import run_weekly_check, weekly_due
 from app.services.intel_selection import select_units
 from app.services.intel_signals import compute_signals
 from app.services.news_capture import capture_news
-from app.services.news_flash import evaluate_and_send_news_flash
+from app.services.news_flash import assign_events, evaluate_and_send_news_flash
 from app.tasks import celery_app
 
 EARLY_TRIGGER_TOLERANCE_S = 5 * 60
@@ -193,6 +193,16 @@ def intel_slot_task(slot: str) -> dict[str, str]:
                 flash_user_ids = _opted_in_jade_user_ids(collection_id)
             except Exception as exc:
                 logger.error("news flash user lookup failed slot=%s: %s", slot, type(exc).__name__)
+            if flash_user_ids:
+                try:
+                    with database.SessionLocal() as assign_session:
+                        assign_events(assign_session, collection_id, now)
+                except Exception as exc:
+                    logger.error(
+                        "news flash event assignment failed slot=%s: %s",
+                        slot,
+                        type(exc).__name__,
+                    )
             for uid in flash_user_ids:
                 try:
                     with database.SessionLocal() as flash_session:
