@@ -1656,3 +1656,201 @@ def send_news_flash(
             f" status={status}" if status is not None else "",
         )
         return False
+
+
+_ACCOUNT_RETENTION_COPY: dict[str, dict[str, str]] = {
+    "en": {
+        "warning_subject": "Portfonia - account scheduled for deletion on {deletion_date} ({warning_number}/3)",
+        "warning_body": (
+            "Your Portfonia account has had no active subscription for more than 135 days and is "
+            "scheduled for deletion on {deletion_date} (notice {warning_number} of 3).\n\n"
+            "Current balances:\n"
+            "- Purchased credits: {cash_balance}\n"
+            "- Complimentary credits: {gift_balance}\n\n"
+            "Any remaining credits become void once the account is deleted. Only starting a "
+            "subscription keeps the account.\n\n"
+            "Sign in to start a subscription:\n{login_url}"
+        ),
+        "warning_unverified": (
+            "Your account email address is not verified. A separate verification email is being "
+            "sent; verifying your address alone does not keep the account."
+        ),
+        "refund_subject": "Portfonia - credit refund window closing soon",
+        "refund_body": (
+            "The 120-day refund window for the following credit purchase(s) on your Portfonia "
+            "account is closing soon:\n"
+            "{purchases}\n\n"
+            "Current balances:\n"
+            "- Purchased credits: {cash_balance}\n"
+            "- Complimentary credits: {gift_balance}\n\n"
+            "You can request a refund or start a subscription. Available plans (credits per month):\n"
+            "{plans}\n\n"
+            "To request a refund, write to info@portfonia.com from your account email address.\n\n"
+            "To start a subscription, sign in here:\n{login_url}\n\n"
+            "Credits past the 120-day refund window can still pay for a subscription, and become "
+            "void if the account is deleted after 180 days without a subscription."
+        ),
+        "refund_purchase_line": "- Purchased {purchase_date}, refund window closes {closing_date}",
+        "refund_plan_line": "- {plan}: {fee} credits/month",
+    },
+    "zh": {
+        "warning_subject": "Portfonia - 您的账户将于 {deletion_date} 删除（第 {warning_number}/3 次通知）",  # noqa: RUF001
+        "warning_body": (
+            "您的 Portfonia 账户已超过 135 天未订阅，计划于 {deletion_date} 删除（第 {warning_number}/3 次通知）。\n\n"  # noqa: RUF001
+            "当前余额：\n"  # noqa: RUF001
+            "- 购买积分：{cash_balance}\n"  # noqa: RUF001
+            "- 赠送积分：{gift_balance}\n\n"  # noqa: RUF001
+            "账户删除后，剩余积分将作废。只有开启订阅才能保留账户。\n\n"  # noqa: RUF001
+            "登录并开启订阅：\n{login_url}"  # noqa: RUF001
+        ),
+        "warning_unverified": (
+            "您的账户邮箱尚未验证。系统将另行发送一封验证邮件；仅验证邮箱不会保留账户。"  # noqa: RUF001
+        ),
+        "refund_subject": "Portfonia - 积分退款期限即将截止",
+        "refund_body": (
+            "您的 Portfonia 账户中以下积分购买记录的 120 天退款期限即将截止：\n"  # noqa: RUF001
+            "{purchases}\n\n"
+            "当前余额：\n"  # noqa: RUF001
+            "- 购买积分：{cash_balance}\n"  # noqa: RUF001
+            "- 赠送积分：{gift_balance}\n\n"  # noqa: RUF001
+            "您可以申请退款或开启订阅。可选方案（每月积分）：\n"  # noqa: RUF001
+            "{plans}\n\n"
+            "如需申请退款，请使用您的账户邮箱致信 info@portfonia.com。\n\n"  # noqa: RUF001
+            "如需开启订阅，请在此登录：\n{login_url}\n\n"  # noqa: RUF001
+            "超过 120 天退款期限的积分仍可用于支付订阅；若账户连续 180 天无订阅而被删除，剩余积分将作废。"  # noqa: RUF001
+        ),
+        "refund_purchase_line": "- 购买日期 {purchase_date}，退款截止日期 {closing_date}",  # noqa: RUF001
+        "refund_plan_line": "- {plan}：{fee} 积分/月",  # noqa: RUF001
+    },
+    "zh-Hant": {
+        "warning_subject": "Portfonia - 您的帳戶將於 {deletion_date} 刪除（第 {warning_number}/3 次通知）",  # noqa: RUF001
+        "warning_body": (
+            "您的 Portfonia 帳戶已超過 135 天未訂閱，預計於 {deletion_date} 刪除（第 {warning_number}/3 次通知）。\n\n"  # noqa: RUF001
+            "目前餘額：\n"  # noqa: RUF001
+            "- 購買點數：{cash_balance}\n"  # noqa: RUF001
+            "- 贈送點數：{gift_balance}\n\n"  # noqa: RUF001
+            "帳戶刪除後，剩餘點數將作廢。只有開始訂閱才能保留帳戶。\n\n"  # noqa: RUF001
+            "登入並開始訂閱：\n{login_url}"  # noqa: RUF001
+        ),
+        "warning_unverified": (
+            "您的帳戶信箱尚未驗證。系統將另行寄送一封驗證郵件；僅驗證信箱不會保留帳戶。"  # noqa: RUF001
+        ),
+        "refund_subject": "Portfonia - 點數退款期限即將截止",
+        "refund_body": (
+            "您的 Portfonia 帳戶中以下點數購買紀錄的 120 天退款期限即將截止：\n"  # noqa: RUF001
+            "{purchases}\n\n"
+            "目前餘額：\n"  # noqa: RUF001
+            "- 購買點數：{cash_balance}\n"  # noqa: RUF001
+            "- 贈送點數：{gift_balance}\n\n"  # noqa: RUF001
+            "您可以申請退款或開始訂閱。可選方案（每月點數）：\n"  # noqa: RUF001
+            "{plans}\n\n"
+            "如需申請退款，請使用您的帳戶信箱來信 info@portfonia.com。\n\n"  # noqa: RUF001
+            "如需開始訂閱，請在此登入：\n{login_url}\n\n"  # noqa: RUF001
+            "超過 120 天退款期限的點數仍可用於支付訂閱；若帳戶連續 180 天無訂閱而被刪除，剩餘點數將作廢。"  # noqa: RUF001
+        ),
+        "refund_purchase_line": "- 購買日期 {purchase_date}，退款截止日期 {closing_date}",  # noqa: RUF001
+        "refund_plan_line": "- {plan}：{fee} 點數/月",  # noqa: RUF001
+    },
+}
+
+
+def _send_plain_account_notice(
+    email: str, *, subject: str, text_body: str, label: str
+) -> str | None:
+    """Send a plain-text account notice via Resend; return provider id or None."""
+    try:
+        settings = get_settings()
+        payload: dict[str, object] = {
+            "from": settings.EMAIL_FROM,
+            "to": [email],
+            "subject": subject,
+            "text": text_body,
+        }
+        headers = {
+            "Authorization": f"Bearer {settings.RESEND_API_KEY.get_secret_value()}",
+            "Content-Type": "application/json",
+        }
+        with httpx.Client(timeout=15.0) as client:
+            count_external_call("resend")
+            resp = client.post(_RESEND_SEND_URL, headers=headers, json=payload)
+            resp.raise_for_status()
+        message_id = resp.json().get("id")
+        if not isinstance(message_id, str):
+            logger.error("%s to %s returned no usable provider id", label, email)
+            return None
+        return message_id
+    except Exception:
+        logger.exception("%s delivery failed for %s", label, email)
+        return None
+
+
+def send_deletion_warning(
+    email: str,
+    *,
+    locale: str,
+    warning_number: int,
+    deletion_date: date,
+    cash_balance: Decimal,
+    gift_balance: Decimal,
+    unverified: bool,
+) -> str | None:
+    """Send a plain-text deletion warning notice; returns Resend id or None."""
+    settings = get_settings()
+    lang = locale if locale in _ACCOUNT_RETENTION_COPY else "en"
+    copy = _ACCOUNT_RETENTION_COPY[lang]
+    subject = copy["warning_subject"].format(
+        deletion_date=deletion_date.isoformat(),
+        warning_number=warning_number,
+    )
+    body = copy["warning_body"].format(
+        deletion_date=deletion_date.isoformat(),
+        warning_number=warning_number,
+        cash_balance=f"{cash_balance:.2f}",
+        gift_balance=f"{gift_balance:.2f}",
+        login_url=f"{settings.FRONTEND_URL}/login?next=/profile",
+    )
+    if unverified:
+        body = f"{body}\n\n{copy['warning_unverified']}"
+    return _send_plain_account_notice(
+        email, subject=subject, text_body=body, label="Deletion warning"
+    )
+
+
+def send_refund_window_notice(
+    email: str,
+    *,
+    locale: str,
+    purchases: list[tuple[date, date]],
+    cash_balance: Decimal,
+    gift_balance: Decimal,
+    plan_fees: dict[str, Decimal],
+) -> str | None:
+    """Send a plain-text refund-window notice; returns Resend id or None."""
+    settings = get_settings()
+    lang = locale if locale in _ACCOUNT_RETENTION_COPY else "en"
+    copy = _ACCOUNT_RETENTION_COPY[lang]
+    plan_names = _SUBSCRIPTION_NOTICE_COPY.get(lang, _SUBSCRIPTION_NOTICE_COPY["en"])
+    purchases_text = "\n".join(
+        copy["refund_purchase_line"].format(
+            purchase_date=purchased_on.isoformat(),
+            closing_date=closing_on.isoformat(),
+        )
+        for purchased_on, closing_on in purchases
+    )
+    plans_text = "\n".join(
+        copy["refund_plan_line"].format(
+            plan=plan_names[plan],
+            fee=f"{plan_fees[plan]:.2f}",
+        )
+        for plan in ("weekly", "mwf", "daily", "jade")
+    )
+    body = copy["refund_body"].format(
+        purchases=purchases_text,
+        cash_balance=f"{cash_balance:.2f}",
+        gift_balance=f"{gift_balance:.2f}",
+        plans=plans_text,
+        login_url=f"{settings.FRONTEND_URL}/login?next=/profile",
+    )
+    return _send_plain_account_notice(
+        email, subject=copy["refund_subject"], text_body=body, label="Refund-window notice"
+    )

@@ -72,7 +72,7 @@ def _make_agent_token(
 def test_01_migration_email_recipient_backfill(alembic_cfg: Config) -> None:
     """Acceptance 1: user with verified delivery_email becomes 'backup', others 'account'."""
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["k97900000001"]
+    assert script.get_heads() == ["k98700000001"]
 
     command.upgrade(alembic_cfg, "k97000000002")
     engine = create_engine(get_settings().database_url)

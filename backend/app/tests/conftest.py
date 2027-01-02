@@ -131,6 +131,8 @@ _EXTERNAL_NOTIFY_MODULES = (
     "app.tasks.waitlist_tasks",
     "app.services.subscription",
     "app.services.paid_usage",
+    "app.services.account_retention",
+    "app.tasks.account_retention_tasks",
 )
 
 
@@ -219,6 +221,18 @@ def _no_external_notifications(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "app.services.subscription.send_subscription_notice",
         MagicMock(return_value="test-provider-id"),
+    )
+    monkeypatch.setattr(
+        "app.services.account_retention.send_deletion_warning",
+        MagicMock(return_value="test-provider-id"),
+    )
+    monkeypatch.setattr(
+        "app.services.account_retention.send_refund_window_notice",
+        MagicMock(return_value="test-provider-id"),
+    )
+    monkeypatch.setattr(
+        "app.tasks.account_retention_tasks.poll_account_retention_delivery.apply_async",
+        MagicMock(),
     )
     # Every paid endpoint must be explicitly mocked by its test.
     # Existing tests have no Exa fixture; never inherit the developer's live key.

@@ -27,7 +27,7 @@ _REASON_RULES = {
     "subscription_return": ({"cash", "gift"}, "+"),
     "qa": ({"cash", "gift"}, "-"),
     "refund": ({"cash"}, "±"),
-    "relinquish": ({"cash"}, "-"),
+    "relinquish": ({"cash"}, "±"),
     "referral_bonus": ({"gift", "cash"}, "+"),
     "referral_clawback": ({"cash"}, "±"),
 }
@@ -450,6 +450,20 @@ def relinquish_cash(
         actor_type="user",
         idempotency_key=f"relinquish:{user.id}",
         note=f"Relinquished by user at account deletion; refundable within 120 days at that time: {refundable_part}",
+    )
+
+
+def relinquish_cash_on_closure(session: Session, user: User) -> CreditLedgerEntry:
+    """Zero remaining cash balance at 180-day account closure; caller holds the user lock."""
+    return _post(
+        session,
+        user,
+        bucket="cash",
+        amount=-user.credit_cash_balance,
+        reason="relinquish",
+        actor_type="system",
+        idempotency_key=f"relinquish:{user.id}",
+        note="Account closed after 180 days without a subscription",
     )
 
 

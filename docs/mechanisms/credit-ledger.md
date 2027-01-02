@@ -70,6 +70,13 @@ purpose-distinct Altcha proof first. Purge flags the new row with
 `user_deleted_at` in the same transaction; no endpoint records relinquishment
 without account deletion.
 
+For automated 180-day account closure (#987), `_REASON_RULES["relinquish"]`
+allows both signs (`±`) and `relinquish_cash_on_closure(session, user)` posts
+one cash entry for `-user.credit_cash_balance` with `actor_type="system"`,
+key `relinquish:{user.id}`, and note `Account closed after 180 days without a
+subscription`, zeroing either a positive or negative cash balance before
+`purge_user()`.
+
 `refundable_cash(session, user_id, now)` sums the unrefunded remainders of
 cash `recharge:paddle:*` rows with `created_at >= now - 120 days`, including
 refund reversal adjustments through `purchase_refundable`, and caps that
