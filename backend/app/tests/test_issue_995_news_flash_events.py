@@ -247,7 +247,7 @@ def test_02_known_event_other_instrument_still_sent(
         fact_en="New export rule restricts advanced chip shipments.",
         event="ev-export-rule",
     )
-    _add_structural_link(
+    _, msft_link = _add_structural_link(
         db_session,
         identifier="MSFT",
         title="Export rule reaches Microsoft cloud hardware",
@@ -263,6 +263,10 @@ def test_02_known_event_other_instrument_still_sent(
         lambda *a, **kw: ({"labels": [{"id": 0, "same_as": "e0"}]}, 0.0),
     )
     news_flash.assign_events(db_session, col2.id, t2)
+    db_session.expire_all()
+    refreshed = db_session.get(NewsInstrument, msft_link.id)
+    assert refreshed is not None and refreshed.assessment is not None
+    assert refreshed.assessment["event"] == "ev-export-rule"
 
     sent: list[list[NewsFlashItem]] = []
 
@@ -596,13 +600,11 @@ def test_07_assign_events_failure_or_exception_leaves_round_and_flash_working(
     # Part A: openrouter_json fails inside assign_events
     monkeypatch.setattr(intel_tasks, "now_et", lambda: now_mid)
     monkeypatch.setattr(intel_tasks, "today_et", lambda: now_mid.date())
-    monkeypatch.setattr(
-        news_flash,
-        "openrouter_json",
-        MagicMock(side_effect=httpx.ConnectError("network down")),
-    )
+    failing_or = MagicMock(side_effect=httpx.ConnectError("network down"))
+    monkeypatch.setattr(news_flash, "openrouter_json", failing_or)
     res_a = intel_tasks.intel_slot_task("midday")
     assert res_a == {"status": "ok"}
+    failing_or.assert_called_once()
     assert len(sent) == 1
     assert len(sent[0]) == 2
     db_session.expire_all()
