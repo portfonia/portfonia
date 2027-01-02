@@ -596,14 +596,14 @@ after deployment.
 
 ## Guide pages (issues #737 and #739)
 
-`/guides` indexes six public guides in card order: `/guides/jade-replay`,
+`/guides` indexes seven public guides in card order: `/guides/jade-replay`,
 `/guides/jade-var`, `/guides/jade-stress`, `/guides/jade-style`,
-`/guides/jade-tracking` and `/guides/jade-what-if`. They are outside login and
+`/guides/jade-correlation`, `/guides/jade-tracking` and `/guides/jade-what-if`. They are outside login and
 subscription access, in English, Spanish, Simplified Chinese and Traditional
 Chinese. The locale prefixes, canonical URLs, fourteen language alternates,
-existing OG images and LanguageLinks use the shared SEO registry. All seven English
-guide/index URLs are listed in `frontend/public/llms.txt`; all 28 localized guide/index
-URLs are in the 60-entry sitemap. The guide placeholder value maps live in
+existing OG images and LanguageLinks use the shared SEO registry. All eight English
+guide/index URLs are listed in `frontend/public/llms.txt`; all 32 localized guide/index
+URLs are in the 64-entry sitemap. The guide placeholder value maps live in
 `guides/_lib/guide-values.ts` and feed both the pages and `/llms-full.txt` (#912).
 
 The fixed example starts at 60% SPY and 40% AGG, with unchanged quantities and
@@ -763,3 +763,4 @@ the homepage describes six tools and the guides index lists six guides.
 4. Update public surfaces that list the ETFs in the same PR.
 
 - #877 (2026-11-12): Agent holdings and snapshots open to all active plans; full intelligence and the five Agent risk-tool routes remain Jade-only. Existing risk-tool gates and limits are unchanged.
+- #863 (2027-01-02): Added correlation groups (`services/jade_correlation.py`, `GET /jade/correlation`, `GET /agent/v1/jade/correlation`, `CorrelationSection`, `/guides/jade-correlation`, `JadeDemo` card, homepage card, pricing comparison link, OpenAPI schema, `llms.txt`, `agent.md`, `llms-full.txt`, README). Complete-linkage grouping over 120 daily own-currency returns from the latest 121 S&P 500 trading days with strict `> 0.80` threshold; read-only, no provider call, no new table or Beat entry.

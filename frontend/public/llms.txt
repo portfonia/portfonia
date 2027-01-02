@@ -23,7 +23,7 @@
 | Change report settings (turning on News Flash and changing the briefing schedule need Jade) | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | File import (web) | No | Yes | Yes | Yes |
 | Technical position and series | No | No | Yes | Yes |
-| Five Jade risk tools | No | No | No | Yes |
+| Six Jade risk tools | No | No | No | Yes |
 | News Flash (email only, optional) | No | No | No | Yes |
 
 An active subscription has `subscription_status == "active"` and a recognized
@@ -113,22 +113,23 @@ Normal Agent limits apply. These endpoints send no access notice and compute des
 
 ## Jade risk results
 
-- [Jade risk results contract](https://portfonia.com/agent.md#jade-risk-results-jade): Active Jade, either token permission; five GET tools (replay, tail-risk, stress, style, tracking), unchanged web models and complete series; stress requires one scenario per request.
+- [Jade risk results contract](https://portfonia.com/agent.md#jade-risk-results-jade): Active Jade, either token permission; six GET tools (replay, tail-risk, stress, style, correlation, tracking), unchanged web models and complete series; stress requires one scenario per request.
 
 ## Current holdings management
 
 - [Current holdings contract](https://portfonia.com/agent.md#current-holdings-no-subscription-required): No subscription is required to GET current holdings and validate complete replacement, creation, single replacement or PATCH with either token permission. POST/PUT/PATCH/DELETE changes require holdings-write permission. Stable IDs, decimal strings, explicit deletions and current versions apply; empty books and last-row Agent deletion are rejected. Only POST creation requires an idempotency key; a retry within 24 hours returns the original result. Every successful mutation increments the version once, including unchanged writes.
 - [Recording a trade the user describes](https://portfonia.com/agent.md#recording-a-trade-the-user-describes): Steps for buys, partial sales, full sales and new rows; write when the instruction is clear and tell the user the exact before and after values.
 
-Stored-row limits are 30 without a subscription or on Basic, active Advanced 50, active Jade 100, counting cash and watches. Single-row writes share 30/minute and 100/hour; other calls keep the existing counters. The five Jade routes additionally share one request per 3 minutes and at most 10 per hour per user; existing burst, per-route limits and quiet windows also apply. Current holdings, change history, snapshot and Jade reads share the daily access notice; every successful Agent holdings write request may trigger a separate daily modification notice. Revocation stops future access without undoing changes. Request audit records metadata only; POST replay results are stored encrypted; retries within 24 hours return the original result.
+Stored-row limits are 30 without a subscription or on Basic, active Advanced 50, active Jade 100, counting cash and watches. Single-row writes share 30/minute and 100/hour; other calls keep the existing counters. The six Jade routes additionally share one request per 3 minutes and at most 10 per hour per user; existing burst, per-route limits and quiet windows also apply. Current holdings, change history, snapshot and Jade reads share the daily access notice; every successful Agent holdings write request may trigger a separate daily modification notice. Revocation stops future access without undoing changes. Request audit records metadata only; POST replay results are stored encrypted; retries within 24 hours return the original result.
 
 Discovery includes this file, agent.md and the Agent-only OpenAPI schema: https://api.portfonia.com/agent/openapi.json. Do not call planned routes or the disabled full production openapi.json.
 
 ## Guides
 
-- [Jade guides index](https://portfonia.com/guides): Public explanations of all six Jade portfolio tools.
+- [Jade guides index](https://portfonia.com/guides): Public explanations of all seven Jade portfolio tools.
 - [Historical stress scenarios guide](https://portfonia.com/guides/jade-stress): A historical shock, peak-relative paths and asset-class contributions.
 - [Style exposure guide](https://portfonia.com/guides/jade-style): Returns-based style weights, fit and their interpretation.
+- [Correlation groups guide](https://portfonia.com/guides/jade-correlation): Holdings whose daily returns had correlation above 0.80 over 120 trading days, how groups are formed and limits.
 - [Rebalance and what-if guide](https://portfonia.com/guides/jade-what-if): Current holdings, two user-edited versions and calendar rebalancing over historical prices; separate replay and stress anchoring, hindsight and cost limitations.
 - [Tracking error guide](https://portfonia.com/guides/jade-tracking): Excess return and variability against daily constant reference weights.
 

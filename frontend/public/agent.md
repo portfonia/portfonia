@@ -161,7 +161,7 @@ chosen Jade schedule. `agent` codes describe plan access:
 | `intel_holding_headlines` | Read holding-related headline titles and publication times. |
 | `technical` | Read technical position and series. |
 | `intel_full` | Read headline summaries and included article text. |
-| `jade_tools` | Read the five Jade risk tools. |
+| `jade_tools` | Read the six Jade risk tools. |
 
 No data notice is sent. Authentication and protection errors are 401, 429 with
 `Retry-After`, and 503 as described below.
@@ -475,7 +475,7 @@ Advanced example, `GET /agent/v1/intel?date=2026-10-15`:
  "holdings":[{"identifier":"NVDA","headlines":[{"title":"Company update","published_at":"2026-10-15T12:00:00-04:00","summary":null}],"articles":[]}],
  "macro":{"source_report_id":"00000000-0000-0000-0000-000000000001","source_report_date":"2026-10-15","themes":[{"theme":"Monetary policy","headlines":[],"articles":[]}]},
  "other":[],
- "access":{"level":"holding_headlines","available_with_plans":[{"plan":"jade","adds":"Headline summaries, included article text and five risk tools."}]}}
+ "access":{"level":"holding_headlines","available_with_plans":[{"plan":"jade","adds":"Headline summaries, included article text and six risk tools."}]}}
 ```
 
 Jade example, same request:
@@ -707,6 +707,7 @@ a separate reference-read endpoint are not available to Agents.
 | `/agent/v1/jade/tail-risk` | `base_currency`, `benchmark` (fixed five-year history) |
 | `/agent/v1/jade/stress` | Required `scenario`, `base_currency`, `benchmark` |
 | `/agent/v1/jade/style` | `base_currency`, `benchmark` (fixed three-month window) |
+| `/agent/v1/jade/correlation` | None (fixed 120-trading-day window, own-currency daily returns) |
 | `/agent/v1/jade/tracking` | `base_currency`, `range` (uses the saved reference) |
 
 `base_currency` defaults to your report currency, otherwise USD; allowed values
@@ -718,7 +719,7 @@ Stress requires exactly one `scenario`: `dotcom_2000`, `gfc_2008`, `covid_2020`,
 `rates_2022` or `tariffs_2025`. A missing or unknown scenario returns 422;
 `scenarios` contains exactly the selected entry, never all five.
 
-Across all five routes and all tokens of one user, the combined Jade limit is
+Across all six routes and all tokens of one user, the combined Jade limit is
 one request every 180 seconds and at most ten per fixed 3600-second window.
 These limits apply after the existing Agent burst and per-route hourly checks;
 quiet windows and the account lock also apply. Jade refusals return 429 with
@@ -870,6 +871,17 @@ empty points; benchmark fitting has its own availability gate.
 that proxy history can inflate the fit. The fitted mix is a statistical
 explanation, not actual holdings or a proposed allocation.
 
+Correlation's complete fields are `status` (`ok`, `pending`, `no_holdings`,
+`insufficient`), `window_start`, `window_end` (first and last of the 121 S&P 500
+trading days), `return_count` (120), `threshold` (`"0.80"`), `included_count`
+(auto-priced instruments with full 121-day own-currency history and non-constant
+returns), `groups` (empty unless `ok`), and `not_included` (names of positive-value
+rows omitted from grouping, in book order, once each). Each entry in `groups[]`
+has combined portfolio `share` and `members[]` (`name`, `symbol`, `share`), ordered
+largest share first then book order; shares are six-decimal fractions of total
+portfolio value including cash. Every pair inside a group had a daily-return
+correlation strictly above 0.80.
+
 Tracking's complete fields are `status`, `range`, `base_currency`, `window_start`,
 `window_end`, `first_valid_date` (inherited portfolio replay context),
 `components`, `benchmark_saved`, `benchmark_status`, `sample_count`,
@@ -921,6 +933,12 @@ not a user's results. Consult each guide for the method and limitations.
 
 ```json
 {"status":"ok","horizon_days":3,"min_samples":42,"proxy_inflates_fit":false,"points":[{"date":"2026-10-08","portfolio":"0.040000","style_mix":"0.035000"}]}
+```
+
+[Correlation guide](https://portfonia.com/guides/jade-correlation):
+
+```json
+{"status":"ok","window_start":"2026-04-20","window_end":"2026-10-09","return_count":120,"threshold":"0.80","included_count":7,"groups":[{"share":"0.500000","members":[{"name":"SPDR S&P 500 ETF Trust","symbol":"SPY","share":"0.250000"},{"name":"Invesco QQQ Trust","symbol":"QQQ","share":"0.150000"},{"name":"iShares Russell 1000 Growth ETF","symbol":"IWF","share":"0.100000"}]}],"not_included":[]}
 ```
 
 [Tracking guide](https://portfonia.com/guides/jade-tracking):
