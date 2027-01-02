@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import cast, select
+from sqlalchemy.dialects.postgresql import TIMESTAMP
 from sqlalchemy.orm import Session
 
 from app.compliance.output_scan import _scan_forbidden_output
+from app.core.config import get_settings
 from app.core.rate_limit import get_backend
 from app.core.timezones import ET
 from app.models.holding import Holding
@@ -21,6 +24,7 @@ from app.services.email_sender import (
     NewsFlashItem,
     send_news_flash,
 )
+from app.services.headline_cleaning import CLASSIFIER_ERRORS, openrouter_json
 from app.services.instrument_symbols import InstrumentKey, intelligence_identifier
 from app.services.markets import is_capture_supported
 from app.services.subscription import is_jade
@@ -31,6 +35,159 @@ logger = logging.getLogger(__name__)
 
 _CLAIM_TTL_SECONDS = 2 * 24 * 3600
 _BRIEFING_SUPPRESSION_WINDOW = timedelta(hours=2)
+_EVENT_DEDUP_WINDOW = timedelta(days=7)
+
+_EVENT_GROUP_PROMPT = (
+    "You group financial news by underlying development. EXISTING lists developments already reported. "
+    'For each numbered item set "same_as" to the id of an EXISTING entry ("e0", "e1", ...) or of a lower-numbered item '
+    "that concerns the same underlying development, even if the wording, the figures, the source or the company it is told about differ. "
+    "Otherwise set it to null.\n"
+    "A new stage is a different development: proposed, passed, in force; investigation, charge, recall; reported, announced, completed, cancelled. "
+    "A reversal is also different. Two separate deals, rulings or products of the same company are different.\n"
+    'Output ONLY JSON: {"labels": [{"id": int, "same_as": "e<k>" | int | null}]}'
+)
+
+
+def _link_event(link: NewsInstrument) -> str:
+    assessment = link.assessment or {}
+    raw = assessment.get("event")
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return str(link.news_id)
+
+
+def assign_events(session: Session, collection_run_id: UUID, now: datetime) -> None:
+    """Assign one event key per underlying development to this round's structural links (#995)."""
+    collection = session.get(IntelCollectionRun, collection_run_id)
+    if collection is None:
+        return
+
+    assessed_at_ts = cast(
+        NewsInstrument.assessment["assessed_at"].astext,
+        TIMESTAMP(timezone=True),
+    )
+    new_rows = list(
+        session.execute(
+            select(NewsInstrument, News)
+            .join(News, News.id == NewsInstrument.news_id)
+            .where(
+                NewsInstrument.assessment.is_not(None),
+                NewsInstrument.assessment["impact"].astext == "structural",
+                NewsInstrument.assessment["assessed_at"].astext.is_not(None),
+                assessed_at_ts == collection.started_at,
+            )
+        ).all()
+    )
+    if not new_rows:
+        return
+
+    links_by_news_id: dict[UUID, list[NewsInstrument]] = {}
+    news_by_id: dict[UUID, News] = {}
+    fact_by_news_id: dict[UUID, str] = {}
+    for link, news in sorted(new_rows, key=lambda r: str(r[0].id)):
+        links_by_news_id.setdefault(news.id, []).append(link)
+        news_by_id[news.id] = news
+        if news.id not in fact_by_news_id:
+            fact_en = str((link.assessment or {}).get("fact_en") or "").strip()
+            if fact_en:
+                fact_by_news_id[news.id] = fact_en
+
+    cutoff = now.astimezone(UTC) - _EVENT_DEDUP_WINDOW
+    known_rows = list(
+        session.execute(
+            select(NewsInstrument, assessed_at_ts.label("assessed_ts")).where(
+                NewsInstrument.assessment.is_not(None),
+                NewsInstrument.assessment["impact"].astext == "structural",
+                NewsInstrument.assessment["assessed_at"].astext.is_not(None),
+                assessed_at_ts < collection.started_at,
+                assessed_at_ts >= cutoff,
+            )
+        ).all()
+    )
+    known_rows.sort(key=lambda r: (r[1], str(r[0].id)), reverse=True)
+
+    known_event_by_news_id: dict[UUID, str] = {}
+    existing_events: list[tuple[str, str]] = []
+    seen_events: set[str] = set()
+    for link, _ in known_rows:
+        ev = _link_event(link)
+        if link.news_id not in known_event_by_news_id:
+            known_event_by_news_id[link.news_id] = ev
+        if ev not in seen_events:
+            seen_events.add(ev)
+            fact_en = str((link.assessment or {}).get("fact_en") or "").strip()
+            existing_events.append((ev, fact_en))
+
+    ordered_news_ids = sorted(
+        news_by_id.keys(),
+        key=lambda nid: (news_by_id[nid].published_at, str(nid)),
+    )
+    assigned: dict[UUID, str] = {}
+    remaining: list[tuple[UUID, str, str]] = []
+    for nid in ordered_news_ids:
+        if nid in known_event_by_news_id:
+            assigned[nid] = known_event_by_news_id[nid]
+        else:
+            title = str((news_by_id[nid].record or {}).get("title") or "").strip()
+            remaining.append((nid, title, fact_by_news_id.get(nid, "")))
+
+    if len(remaining) > 1 or (len(remaining) == 1 and existing_events):
+        lines: list[str] = []
+        if existing_events:
+            lines.append("EXISTING:")
+            for i, (_, fact_en) in enumerate(existing_events):
+                lines.append(f"e{i}\t{fact_en}")
+        for i, (_, title, fact_en) in enumerate(remaining):
+            lines.append(f"{i}\t{title}\t{fact_en}")
+        content = "\n".join(lines)
+        try:
+            data, _ = openrouter_json(
+                _EVENT_GROUP_PROMPT,
+                content,
+                model=get_settings().INTEL_CLASSIFIER_MODEL,
+                required="labels",
+                purpose="intel_classifier",
+            )
+        except CLASSIFIER_ERRORS as exc:
+            logger.warning("news flash event grouping failed: %s", type(exc).__name__)
+            return
+
+        same_as_map: dict[int, str | int] = {}
+        labels_raw = data.get("labels")
+        if isinstance(labels_raw, list):
+            for row in labels_raw:
+                if not isinstance(row, dict):
+                    continue
+                idx = row.get("id")
+                if type(idx) is not int or not 0 <= idx < len(remaining):
+                    continue
+                ref = row.get("same_as")
+                if (type(ref) is int and 0 <= ref < idx) or (
+                    isinstance(ref, str)
+                    and re.fullmatch(r"e[0-9]+", ref)
+                    and int(ref[1:]) < len(existing_events)
+                ):
+                    same_as_map[idx] = ref
+
+        resolved: list[str] = []
+        for i, (nid, _, _) in enumerate(remaining):
+            ref = same_as_map.get(i)
+            if isinstance(ref, str):
+                ev = existing_events[int(ref[1:])][0]
+            elif isinstance(ref, int):
+                ev = resolved[ref]
+            else:
+                ev = str(nid)
+            resolved.append(ev)
+            assigned[nid] = ev
+    elif len(remaining) == 1:
+        nid = remaining[0][0]
+        assigned[nid] = str(nid)
+
+    for nid, ev in assigned.items():
+        for link in links_by_news_id[nid]:
+            link.assessment = {**(link.assessment or {}), "event": ev}
+    session.commit()
 
 
 def _now_et() -> datetime:
@@ -89,8 +246,8 @@ def _build_items(
     instrument_map: dict[str, tuple[str, bool]],
     locale: str,
 ) -> tuple[list[NewsFlashItem], list[UUID]]:
-    """Filter links via compliance scan and group by news_id, newest first."""
-    grouped: dict[UUID, list[tuple[NewsInstrument, News, str]]] = {}
+    """Filter links via compliance scan and group by event, newest first."""
+    grouped: dict[str, list[tuple[NewsInstrument, News, str]]] = {}
     selected_link_ids: list[UUID] = []
 
     for link, news in rows:
@@ -111,20 +268,49 @@ def _build_items(
                 continue
         else:
             delivery_fact = raw_fact
-        grouped.setdefault(news.id, []).append((link, news, delivery_fact))
+        grouped.setdefault(_link_event(link), []).append((link, news, delivery_fact))
         selected_link_ids.append(link.id)
 
     items_with_sort: list[tuple[datetime, str, NewsFlashItem]] = []
-    for news_id, entries in grouped.items():
-        # Deterministic ordering within a news item: held before watching, direct before related.
-        entries.sort(
+    for event_key, entries in grouped.items():
+        # Newest article provides headline, publication time, and fact.
+        by_newest = sorted(
+            entries,
             key=lambda e: (
+                -e[1].published_at.timestamp(),
                 not instrument_map[e[0].identifier][1],
                 e[0].relation is not None,
                 e[0].identifier,
-            )
+                str(e[1].id),
+            ),
         )
-        _, news_row, primary_fact = entries[0]
+        _, news_row, primary_fact = by_newest[0]
+
+        # Every affected instrument once; a direct link wins over a related one.
+        by_identifier: dict[str, tuple[NewsInstrument, News]] = {}
+        for link, news, _ in entries:
+            prev = by_identifier.get(link.identifier)
+            if prev is None:
+                by_identifier[link.identifier] = (link, news)
+                continue
+            prev_link, prev_news = prev
+            cand_key = (link.relation is not None, -news.published_at.timestamp(), str(link.id))
+            prev_key = (
+                prev_link.relation is not None,
+                -prev_news.published_at.timestamp(),
+                str(prev_link.id),
+            )
+            if cand_key < prev_key:
+                by_identifier[link.identifier] = (link, news)
+
+        deduped_links = sorted(
+            (link for link, _ in by_identifier.values()),
+            key=lambda link: (
+                not instrument_map[link.identifier][1],
+                link.relation is not None,
+                link.identifier,
+            ),
+        )
         refs = tuple(
             NewsFlashInstrumentRef(
                 name=instrument_map[link.identifier][0],
@@ -133,14 +319,14 @@ def _build_items(
                 relation=link.relation,
                 related_to=link.related_to,
             )
-            for link, _, _ in entries
+            for link in deduped_links
         )
         published_et = news_row.published_at.astimezone(ET).strftime("%Y-%m-%d %H:%M")
         headline = str((news_row.record or {}).get("title") or "").strip()
         items_with_sort.append(
             (
                 news_row.published_at,
-                str(news_id),
+                event_key,
                 NewsFlashItem(
                     fact=primary_fact,
                     instruments=refs,
@@ -194,7 +380,10 @@ def evaluate_and_send_news_flash(
     if not instrument_map:
         logger.info("news flash suppressed user_id=%s slot=%s reason=no_instruments", user_id, slot)
         return
-    assessed_at_iso = collection.started_at.astimezone(UTC).isoformat().replace("+00:00", "Z")
+    assessed_at_ts = cast(
+        NewsInstrument.assessment["assessed_at"].astext,
+        TIMESTAMP(timezone=True),
+    )
     raw_rows = list(
         session.execute(
             select(NewsInstrument, News)
@@ -203,7 +392,8 @@ def evaluate_and_send_news_flash(
                 NewsInstrument.identifier.in_(list(instrument_map.keys())),
                 NewsInstrument.assessment.is_not(None),
                 NewsInstrument.assessment["impact"].astext == "structural",
-                NewsInstrument.assessment["assessed_at"].astext == assessed_at_iso,
+                NewsInstrument.assessment["assessed_at"].astext.is_not(None),
+                assessed_at_ts == collection.started_at,
             )
         ).all()
     )
@@ -211,10 +401,32 @@ def evaluate_and_send_news_flash(
         logger.info("news flash suppressed user_id=%s slot=%s reason=no_structural", user_id, slot)
         return
 
-    # 3 & 4. Compliance scan and group by news_id, newest first.
-    items, selected_link_ids = _build_items(
-        [(link, news) for link, news in raw_rows], instrument_map, user.locale
-    )
+    # Drop links whose event was already seen for this user's instruments in the past 7 days.
+    cutoff = collection.started_at.astimezone(UTC) - _EVENT_DEDUP_WINDOW
+    prior_links = session.scalars(
+        select(NewsInstrument).where(
+            NewsInstrument.identifier.in_(list(instrument_map.keys())),
+            NewsInstrument.assessment.is_not(None),
+            NewsInstrument.assessment["impact"].astext == "structural",
+            NewsInstrument.assessment["assessed_at"].astext.is_not(None),
+            assessed_at_ts < collection.started_at,
+            assessed_at_ts >= cutoff,
+        )
+    ).all()
+    prior_events = {_link_event(link) for link in prior_links}
+    filtered_rows = [
+        (link, news) for link, news in raw_rows if _link_event(link) not in prior_events
+    ]
+    if not filtered_rows:
+        logger.info(
+            "news flash suppressed user_id=%s slot=%s reason=already_reported",
+            user_id,
+            slot,
+        )
+        return
+
+    # 3 & 4. Compliance scan and group by event, newest first.
+    items, selected_link_ids = _build_items(filtered_rows, instrument_map, user.locale)
 
     # 5. Stop if nothing is left, or if next briefing is at most two hours away.
     if not items:

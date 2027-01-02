@@ -394,6 +394,7 @@ def test_intel_slot_task_sends_flash_before_deepen_and_isolates_errors(
     monkeypatch.setattr(intel_tasks, "capture_news", lambda *a, **kw: MagicMock(items=[]))
     monkeypatch.setattr(intel_tasks, "collect_slot_news", fake_collect)
     monkeypatch.setattr(intel_tasks, "evaluate_and_send_news_flash", guarded_eval)
+    monkeypatch.setattr(news_flash, "openrouter_json", lambda *a, **kw: ({"labels": []}, 0.0))
     monkeypatch.setattr(news_flash, "send_news_flash", fake_send)
     monkeypatch.setattr(intel_tasks, "build_batch_report", lambda *a, **kw: ("s", "b", "INFO"))
     monkeypatch.setattr(intel_tasks, "send_ops_alert", lambda *a, **kw: True)
@@ -469,6 +470,7 @@ def test_intel_slot_task_per_user_error_and_lookup_failure_leave_round_ok(
     monkeypatch.setattr(intel_tasks, "DeepenRun", OkDeepen)
     monkeypatch.setattr(intel_tasks, "capture_news", lambda *a, **kw: MagicMock(items=[]))
     monkeypatch.setattr(intel_tasks, "collect_slot_news", ok_collect)
+    monkeypatch.setattr(news_flash, "openrouter_json", lambda *a, **kw: ({"labels": []}, 0.0))
     monkeypatch.setattr(intel_tasks, "build_batch_report", lambda *a, **kw: ("s", "b", "INFO"))
     monkeypatch.setattr(intel_tasks, "send_ops_alert", lambda *a, **kw: True)
 
