@@ -391,11 +391,6 @@ def test_07_signup_grant_once_per_user(db_session: Session, harness: _Harness, m
     if mode == "already_granted":
         assert grant_signup_credits(db_session, user) is not None
         db_session.commit()
-        verified_at = user.email_verified_at
-        user.email_verified_at = None
-        assert signup_credits_pending(db_session, user) is None
-        user.email_verified_at = verified_at
-        db_session.commit()
 
     target = f"{mode}-bak@y.com" if is_swap else f"{mode}-new@z.com"
     assert _request_change(db_session, user, target).status_code == 200
@@ -403,6 +398,12 @@ def test_07_signup_grant_once_per_user(db_session: Session, harness: _Harness, m
         assert _confirm_link(db_session, user, harness.captured["token"]).status_code == 200
 
     db_session.refresh(user)
+    if mode == "already_granted":
+        verified_at = user.email_verified_at
+        user.email_verified_at = None
+        assert signup_credits_pending(db_session, user) is None
+        user.email_verified_at = verified_at
+        db_session.commit()
     grant_rows = db_session.scalars(
         select(CreditLedgerEntry).where(
             CreditLedgerEntry.user_id == user.id,
