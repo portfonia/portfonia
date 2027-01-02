@@ -432,7 +432,7 @@ def test_08_old_address_notice_skipped_when_unverified(
 def test_10_migration_new_account_email_upgrade_and_downgrade(alembic_cfg: Config) -> None:
     """Acceptance 10: migration upgrades and downgrades on real Postgres."""
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["k99900000001"]
+    assert script.get_heads() == ["k10000000001"]
 
     command.upgrade(alembic_cfg, "k99900000001")
     engine = create_engine(get_settings().database_url)

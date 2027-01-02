@@ -114,7 +114,7 @@ app.include_router(unsubscribe.router, prefix="/unsubscribe", tags=["unsubscribe
 # Pydantic/FastAPI 422 bodies include `"input"`. SecretStr does not strip it
 # (validation runs on the raw string). Redact known secret fields so a public
 # endpoint cannot echo a submitted password.
-_SECRET_BODY_FIELDS = frozenset({"password", "passkey_token"})
+_SECRET_BODY_FIELDS = frozenset({"password", "passkey_token", "code", "id_token", "nonce"})
 
 
 def _replace_nonfinite_for_json(value: object) -> object:

@@ -623,6 +623,18 @@ def release_report_resend_cooldown(email: str) -> None:
 
 PASSWORD_CHECK_USER_LIMIT = 5
 PASSWORD_CHECK_USER_TTL = 900
+GOOGLE_AUTH_IP_MINUTE_LIMIT = 10
+GOOGLE_AUTH_IP_MINUTE_TTL = 60
+
+
+def rate_limit_google_auth(request: Request) -> None:
+    """Per-IP fixed window for POST /auth/google (#1000)."""
+    _enforce_ip(
+        "rl:google_auth:ip",
+        client_id_from_request(request),
+        ((GOOGLE_AUTH_IP_MINUTE_LIMIT, GOOGLE_AUTH_IP_MINUTE_TTL),),
+        scope="google-auth",
+    )
 
 
 def rate_limit_password_check(user_id: str) -> None:

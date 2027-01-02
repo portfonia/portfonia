@@ -20,6 +20,8 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/auth/invite-email"),  # invite token plus Redis limit
         ("GET", "/auth/signup/altcha-challenge"),  # stateless Altcha challenge
         ("POST", "/auth/signup"),  # Altcha plus Redis limit
+        ("POST", "/auth/google"),  # Google code exchange plus Redis limit
+        ("POST", "/auth/google/signup"),  # Google ID token plus signup Redis limit
         ("GET", "/auth/altcha-challenge"),  # stateless Altcha challenge
         ("POST", "/auth/forgot-password"),  # Altcha plus Redis limit
         ("GET", "/invitation-letters/unsubscribe"),  # HMAC-signed unsubscribe link
