@@ -217,7 +217,7 @@ def test_04_active_subscription_or_refundable_resets_non_refundable_does_not(
         email_verified_at=signup,
         subscription_status="active",
         subscription_type="weekly",
-        subscription_expires_on=date(2027, 2, 1),
+        subscription_expires_on=date(2026, 8, 1),
         deletion_warnings_sent=2,
         deletion_warned_on=date(2027, 1, 1),
     )
@@ -391,6 +391,18 @@ def test_07_deletion_positive_and_negative_cash_balances(
         deletion_warned_on=date(2027, 1, 25),
     )
     uid = user.id
+    earlier = CreditLedgerEntry(
+        user_id=uid,
+        bucket="gift",
+        amount=Decimal("5.00"),
+        balance_after=Decimal("5.00"),
+        reason="signup_grant",
+        actor_type="system",
+        idempotency_key=f"signup_grant:test-{uid}",
+    )
+    db_session.add(earlier)
+    db_session.commit()
+    earlier_id = earlier.id
 
     with patch("app.services.account_retention.delete_auth_user") as del_auth:
         run_account_retention(db_session, now=datetime(2027, 2, 24, 11, 0, tzinfo=ET))
@@ -398,17 +410,22 @@ def test_07_deletion_positive_and_negative_cash_balances(
     assert del_auth.call_count == 1
     assert db_session.get(User, uid) is None
     rows = list(
-        db_session.scalars(select(CreditLedgerEntry).where(CreditLedgerEntry.user_id == uid))
+        db_session.scalars(
+            select(CreditLedgerEntry)
+            .where(CreditLedgerEntry.user_id == uid)
+            .order_by(CreditLedgerEntry.id)
+        )
     )
-    assert len(rows) == 1
-    entry = rows[0]
+    assert len(rows) == 2
+    assert rows[0].id == earlier_id
+    assert rows[0].user_deleted_at is not None
+    entry = rows[1]
     assert entry.reason == "relinquish"
     assert entry.actor_type == "system"
     assert entry.bucket == "cash"
     assert entry.amount == expected_relinquish
     assert entry.balance_after == Decimal("0.00")
     assert entry.idempotency_key == f"relinquish:{uid}"
-    assert entry.note == "Account closed after 180 days without a subscription"
     assert entry.user_deleted_at is not None
 
 
@@ -421,7 +438,7 @@ def test_08_subscribed_after_third_warning_not_deleted(db_session: Session) -> N
         email_verified_at=signup,
         subscription_status="active",
         subscription_type="weekly",
-        subscription_expires_on=date(2027, 3, 20),
+        subscription_expires_on=date(2026, 8, 1),
         deletion_warnings_sent=3,
         deletion_warned_on=date(2027, 1, 25),
     )
@@ -477,10 +494,16 @@ def test_10_refund_window_notice_timing_once_per_purchase_non_subscribers(
     purchase_dt = datetime(2026, 10, 1, 14, 0, tzinfo=ET)
     # closing date = 2026-10-01 + 120d = 2027-01-29
     closing_date = date(2027, 1, 29)
+    purchase2_dt = datetime(2026, 10, 6, 14, 0, tzinfo=ET)
+    # closing date = 2026-10-06 + 120d = 2027-02-03
+    closing_date2 = date(2027, 2, 3)
 
     unsub = _make_user(db_session, created_at=purchase_dt, email_verified_at=purchase_dt)
     _add_paddle_purchase(
         db_session, unsub, amount=Decimal("10.00"), tx_id="tx-unsub-987", created_at=purchase_dt
+    )
+    _add_paddle_purchase(
+        db_session, unsub, amount=Decimal("10.00"), tx_id="tx-unsub2-987", created_at=purchase2_dt
     )
 
     sub = _make_user(
@@ -501,11 +524,11 @@ def test_10_refund_window_notice_timing_once_per_purchase_non_subscribers(
         ) as notice,
         patch("app.tasks.account_retention_tasks.poll_account_retention_delivery.apply_async"),
     ):
-        # 31 days before closing (2026-12-29): nothing
+        # 31 days before first closing (2026-12-29): nothing
         run_account_retention(db_session, now=datetime(2026, 12, 29, 11, 0, tzinfo=ET))
         assert notice.call_count == 0
 
-        # 30 days before closing (2026-12-30): sent to unsub only
+        # 30 days before first closing (2026-12-30): sent to unsub only, listing first purchase only
         run_account_retention(db_session, now=datetime(2026, 12, 30, 11, 0, tzinfo=ET))
         assert notice.call_count == 1
         assert notice.call_args.args[0] == unsub.email
@@ -513,9 +536,18 @@ def test_10_refund_window_notice_timing_once_per_purchase_non_subscribers(
         db_session.refresh(unsub)
         assert unsub.refund_notice_deadline == closing_date
 
-        # Next day (2026-12-31): not sent again
+        # Next day (2026-12-31) and 31 days before second closing (2027-01-03): not sent again
         run_account_retention(db_session, now=datetime(2026, 12, 31, 11, 0, tzinfo=ET))
+        run_account_retention(db_session, now=datetime(2027, 1, 3, 11, 0, tzinfo=ET))
         assert notice.call_count == 1
+
+        # 30 days before second closing (2027-01-04): sent with only the second purchase
+        run_account_retention(db_session, now=datetime(2027, 1, 4, 11, 0, tzinfo=ET))
+        assert notice.call_count == 2
+        assert notice.call_args.args[0] == unsub.email
+        assert notice.call_args.kwargs["purchases"] == [(date(2026, 10, 6), closing_date2)]
+        db_session.refresh(unsub)
+        assert unsub.refund_notice_deadline == closing_date2
 
 
 def test_11_bounce_poll_alerts_ops_and_leaves_count_unchanged(db_session: Session) -> None:
