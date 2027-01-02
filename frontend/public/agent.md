@@ -29,7 +29,7 @@ collects intelligence or calls an LLM.
 | Current-holdings writes | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | File import (web) | No | Yes | Yes | Yes |
 | Technical position and series | No | No | Yes | Yes |
-| Five Jade risk tools | No | No | No | Yes |
+| Six Jade risk tools | No | No | No | Yes |
 | News Flash (email only, optional) | No | No | No | Yes |
 
 An active subscription has `subscription_status == "active"` and a recognized
@@ -938,7 +938,7 @@ not a user's results. Consult each guide for the method and limitations.
 [Correlation guide](https://portfonia.com/guides/jade-correlation):
 
 ```json
-{"status":"ok","window_start":"2026-04-20","window_end":"2026-10-09","return_count":120,"threshold":"0.80","included_count":7,"groups":[{"share":"0.500000","members":[{"name":"SPDR S&P 500 ETF Trust","symbol":"SPY","share":"0.250000"},{"name":"Invesco QQQ Trust","symbol":"QQQ","share":"0.150000"},{"name":"iShares Russell 1000 Growth ETF","symbol":"IWF","share":"0.100000"}]}],"not_included":[]}
+{"status":"ok","window_start":"2026-04-20","window_end":"2026-10-09","return_count":120,"threshold":"0.80","included_count":7,"groups":[{"share":"0.500000","members":[{"name":"SPDR S&P 500 ETF Trust","symbol":"SPY","share":"0.250000"},{"name":"Invesco QQQ Trust","symbol":"QQQ","share":"0.150000"},{"name":"iShares Russell 1000 Growth ETF","symbol":"IWF","share":"0.100000"}]},{"share":"0.250000","members":[{"name":"iShares Core U.S. Aggregate Bond ETF","symbol":"AGG","share":"0.200000"},{"name":"iShares 20+ Year Treasury Bond ETF","symbol":"TLT","share":"0.050000"}]}],"not_included":[]}
 ```
 
 [Tracking guide](https://portfonia.com/guides/jade-tracking):

@@ -595,16 +595,16 @@ No production migration or data operation is authorized by this implementation.
 
 ## Jade risk results (#770)
 
-Five read-only `GET /agent/v1/jade/{replay,tail-risk,stress,style,tracking}`
+Six read-only `GET /agent/v1/jade/{replay,tail-risk,stress,style,correlation,tracking}`
 routes require active Jade and accept either token permission. They reuse the
 web response models, caller-scoped cached computations and report-currency
 fallback. Stress requires one `scenario` and computes only that scenario;
-web stress retains all five. The five routes share per-user 180-second and
+web stress retains all five. The six routes share per-user 180-second and
 ten-per-hour buckets after normal Agent limits. Authentication and limits
 precede entitlement and query validation, so rejected entitlement/parameter
 calls also consume the interval. Success shares the existing daily read notice.
 `GET /agent/v1/token` adds `capabilities.jade` independently of token permission.
-The Agent OpenAPI schema publishes the five GET paths, without web routes or
+The Agent OpenAPI schema publishes the six GET paths, without web routes or
 reference writes. The complete field/code reference is in public `agent.md`.
 Both data-notice copies put the revoke-all URL on its own line with one blank
 line before and after; the read copy also names Jade risk results. No migration,

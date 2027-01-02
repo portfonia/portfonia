@@ -88,7 +88,8 @@ def test_05_shared_hour(app_client: TestClient, reader: dict[str, str]) -> None:
         store.delete(f"agent:jade:interval:{TEST_USER_ID}")
         # Model calls spaced by the interval without a real three-minute wait.
         store.delete(f"agent:burst:{TEST_USER_ID}")
-        response = app_client.get(ROOT + ("replay" if i % 2 else "tracking"), headers=reader)
+        tool = "correlation" if i == 10 else ("replay" if i % 2 else "tracking")
+        response = app_client.get(ROOT + tool, headers=reader)
         assert response.status_code == (200 if i < 10 else 429), response.text
     assert int(response.headers["Retry-After"]) > 0
 

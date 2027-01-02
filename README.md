@@ -121,7 +121,7 @@ Plans are paid monthly with prepaid service credits. See [Pricing](https://portf
 | File import (web) | | Yes | Yes | Yes |
 | Agent: reports, snapshots, macro headlines, holdings management | Yes | Yes | Yes | Yes |
 | Agent: holding-related headlines and technical position | | | Yes | Yes |
-| Six Jade risk tools (five readable by your agent) and fuller agent intelligence | | | | Yes |
+| Seven Jade risk tools (six readable by your agent) and fuller agent intelligence | | | | Yes |
 
 ## How it works
 

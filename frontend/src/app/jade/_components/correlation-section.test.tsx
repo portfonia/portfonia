@@ -71,7 +71,9 @@ beforeEach(() => {
 it("A8 shows groups, not_included in closed details, and loads once", async () => {
   getJadeCorrelation.mockResolvedValue(baseData);
   const { container } = await renderCard();
-  expect(await screen.findByTestId("correlation-groups")).toHaveTextContent("75.00% of your portfolio");
+  expect(await screen.findByTestId("correlation-groups")).toHaveTextContent(
+    en.jade.correlation.groupShare.replace("{share}", "75.00%"),
+  );
   expect(screen.getByTestId("correlation-group-0")).toHaveTextContent("Alpha (AAA)");
   expect(screen.getByTestId("correlation-group-0")).toHaveTextContent("40.00%");
   expect(screen.getByTestId("correlation-group-0")).toHaveTextContent("Beta (BBB)");
@@ -85,7 +87,7 @@ it("A8 shows no-group sentence when ok with empty groups", async () => {
   getJadeCorrelation.mockResolvedValue({ ...baseData, groups: [], included_count: 4 });
   await renderCard();
   expect(await screen.findByTestId("correlation-no-groups")).toHaveTextContent(
-    "Among the 4 holdings reviewed, no two had a correlation above 0.80.",
+    en.jade.correlation.noGroups.replace("{count}", "4").replace("{threshold}", "0.80"),
   );
   expect(getJadeCorrelation).toHaveBeenCalledTimes(1);
 });
@@ -94,7 +96,7 @@ it("A8 shows insufficient state", async () => {
   getJadeCorrelation.mockResolvedValue({ ...baseData, status: "insufficient", groups: [], included_count: 1 });
   await renderCard();
   expect(
-    await screen.findByText("At least two holdings with a full 120-day price history are needed."),
+    await screen.findByText(en.jade.correlation.insufficient.replace("{days}", "120")),
   ).toBeInTheDocument();
   expect(getJadeCorrelation).toHaveBeenCalledTimes(1);
 });
@@ -102,7 +104,7 @@ it("A8 shows insufficient state", async () => {
 it("A8 shows alert on load error without retry", async () => {
   getJadeCorrelation.mockRejectedValue(new Error("offline"));
   await renderCard();
-  expect(await screen.findByRole("alert")).toHaveTextContent("Correlation groups could not be loaded.");
+  expect(await screen.findByRole("alert")).toHaveTextContent(en.jade.correlation.loadError);
   await waitFor(() => expect(screen.queryByTestId("calculating-overlay")).not.toBeInTheDocument());
   expect(getJadeCorrelation).toHaveBeenCalledTimes(1);
 });
@@ -135,9 +137,13 @@ it("A10 visitor without Jade sees sample card; sitemap and llms-full contain the
       <JadePageBody guest={true} me={null} hadLoadError={false} demo={demo} />
     </LocaleProvider>,
   );
-  expect(screen.getByText("Correlation groups")).toBeInTheDocument();
-  expect(screen.getByTestId("correlation-example-groups")).toHaveTextContent("50.00% of the portfolio");
-  expect(screen.getByTestId("correlation-example-groups")).toHaveTextContent("25.00% of the portfolio");
+  expect(screen.getByText(en.jade.correlation.title)).toBeInTheDocument();
+  expect(screen.getByTestId("correlation-example-groups")).toHaveTextContent(
+    en.guides.correlation.groupShare.replace("{share}", "50.00%"),
+  );
+  expect(screen.getByTestId("correlation-example-groups")).toHaveTextContent(
+    en.guides.correlation.groupShare.replace("{share}", "25.00%"),
+  );
 
   const entries = sitemap();
   for (const locale of ["en", "es", "zh-Hans", "zh-Hant"] as const) {
@@ -152,5 +158,5 @@ it("A10 visitor without Jade sees sample card; sitemap and llms-full contain the
     en,
   );
   expect(llmsFull).toContain("Source: https://portfonia.com/guides/jade-correlation");
-  expect(llmsFull).toContain("# Correlation groups: holdings that moved together");
+  expect(llmsFull).toContain(`# ${en.guides.correlation.title}`);
 });
