@@ -14,10 +14,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/app/_components/locale-provider";
 import { markPendingLogin } from "@/hooks/use-session";
+import { googleErrorKey } from "@/lib/google-auth";
 import { safeNext } from "@/lib/safe-next";
 import { settleAuthAction } from "@/lib/settle-auth-action";
 import { createClient } from "@/lib/supabase/browser";
@@ -28,7 +30,15 @@ const getPasskeySupport = () =>
   typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined";
 const getServerPasskeySupport = () => true;
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({
+  next,
+  googleEnabled = false,
+  googleCode,
+}: {
+  next?: string;
+  googleEnabled?: boolean;
+  googleCode?: string;
+}) {
   const t = useTranslations("auth");
   const { locale } = useLocale();
   const [remember, setRemember] = useState(false);
@@ -40,6 +50,8 @@ export function LoginForm({ next }: { next?: string }) {
   );
   const [passkeyPending, setPasskeyPending] = useState(false);
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  const googleErrorCatalogKey = googleErrorKey(googleCode);
+  const googleError = googleErrorCatalogKey ? t(googleErrorCatalogKey) : null;
 
   async function loginAndDisarmOnError(
     prev: LoginState | undefined,
@@ -141,12 +153,22 @@ export function LoginForm({ next }: { next?: string }) {
               {passkeyError}
             </p>
           )}
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
-            <span>{t("orUseEmail")}</span>
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
-          </div>
         </>
+      )}
+      {googleEnabled && (
+        <GoogleSignInButton next={next} remember={remember} locale={locale} />
+      )}
+      {googleError && (
+        <p className="text-sm text-destructive" role="alert">
+          {googleError}
+        </p>
+      )}
+      {(passkeySupported || googleEnabled) && (
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          <span>{t("orUseEmail")}</span>
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+        </div>
       )}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="email" className="text-sm text-foreground/80">

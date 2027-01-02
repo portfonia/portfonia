@@ -5,6 +5,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { useTranslations } from "next-intl";
 
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/app/_components/locale-provider";
@@ -15,9 +16,11 @@ import { signup, type SignupState } from "./actions";
 export function SignupForm({
   inviteToken,
   lockedEmail,
+  googleEnabled = false,
 }: {
   inviteToken: string;
   lockedEmail: string | null;
+  googleEnabled?: boolean;
 }) {
   const t = useTranslations("auth");
   const { locale } = useLocale();
@@ -75,6 +78,16 @@ export function SignupForm({
       {/* See login-form.tsx: the signup Server Action needs the visitor's
           locale and has no other way to get it. */}
       <input type="hidden" name="locale" value={locale} />
+      {googleEnabled && (
+        <>
+          <GoogleSignInButton invite={inviteToken || undefined} locale={locale} />
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <span>{t("orUseEmail")}</span>
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          </div>
+        </>
+      )}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="email" className="text-sm text-foreground/80">
           {t("emailLabel")}

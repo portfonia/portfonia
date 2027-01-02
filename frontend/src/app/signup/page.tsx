@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isGoogleSignInEnabled } from "@/lib/google-auth";
 import { NOINDEX_METADATA } from "@/lib/seo";
 
 import { headers } from "next/headers";
@@ -38,10 +39,16 @@ export default async function SignupPage({
     }
   }
 
+  const googleEnabled = isGoogleSignInEnabled();
+
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-8 px-4 py-24">
       <SignupHeading />
-      <SignupForm inviteToken={invite ?? ""} lockedEmail={lockedEmail} />
+      <SignupForm
+        inviteToken={invite ?? ""}
+        lockedEmail={lockedEmail}
+        googleEnabled={googleEnabled}
+      />
       <SignupLang initialLang={lang ?? null} />
     </main>
   );

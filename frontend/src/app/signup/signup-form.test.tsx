@@ -199,4 +199,22 @@ describe("SignupForm", () => {
 
     await waitFor(() => expect(clearPendingLogin).toHaveBeenCalled());
   });
+
+  it("renders Google button with invite token only when googleEnabled is true", () => {
+    const { rerender } = render(
+      <LocaleProvider routeLocale={null}>
+        <SignupForm inviteToken="inv-7" lockedEmail={null} googleEnabled={false} />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByRole("link", { name: /continue with google/i })).not.toBeInTheDocument();
+
+    rerender(
+      <LocaleProvider routeLocale={null}>
+        <SignupForm inviteToken="inv-7" lockedEmail={null} googleEnabled={true} />
+      </LocaleProvider>,
+    );
+    const link = screen.getByRole("link", { name: /continue with google/i });
+    expect(link).toHaveAttribute("href", "/auth/google/start?intent=signin&invite=inv-7&locale=en");
+    expect(screen.getByText(/or use your email/i)).toBeInTheDocument();
+  });
 });
