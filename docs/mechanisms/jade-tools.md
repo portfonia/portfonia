@@ -596,14 +596,14 @@ after deployment.
 
 ## Guide pages (issues #737 and #739)
 
-`/guides` indexes six public guides in card order: `/guides/jade-replay`,
+`/guides` indexes seven public guides in card order: `/guides/jade-replay`,
 `/guides/jade-var`, `/guides/jade-stress`, `/guides/jade-style`,
-`/guides/jade-tracking` and `/guides/jade-what-if`. They are outside login and
+`/guides/jade-correlation`, `/guides/jade-tracking` and `/guides/jade-what-if`. They are outside login and
 subscription access, in English, Spanish, Simplified Chinese and Traditional
 Chinese. The locale prefixes, canonical URLs, fourteen language alternates,
-existing OG images and LanguageLinks use the shared SEO registry. All seven English
-guide/index URLs are listed in `frontend/public/llms.txt`; all 28 localized guide/index
-URLs are in the 60-entry sitemap. The guide placeholder value maps live in
+existing OG images and LanguageLinks use the shared SEO registry. All eight English
+guide/index URLs are listed in `frontend/public/llms.txt`; all 32 localized guide/index
+URLs are in the 64-entry sitemap. The guide placeholder value maps live in
 `guides/_lib/guide-values.ts` and feed both the pages and `/llms-full.txt` (#912).
 
 The fixed example starts at 60% SPY and 40% AGG, with unchanged quantities and
@@ -644,9 +644,9 @@ and 100% SPY, using overlapping five-day active returns and separate annualized
 returns. Every window begins with a fresh 60/40 example. The five-year excess
 chart includes both references, with tables for one-year and five-year metrics.
 
-Guide links appear after all five paid card explanations outside their
+Guide links appear after all six paid card explanations outside their
 calculating overlays. The Jade intro links once to `/guides` for every visitor;
-the five corresponding Pricing Jade features link to their guides. All guides
+the six corresponding Pricing Jade features link to their guides. All guides
 end with Pricing, All guides and LanguageLinks; the index ends with Pricing and
 LanguageLinks. Batch 1 copy and figures are unchanged beyond bottom navigation.
 The outdated Jade-intro final sentence remains removed.
@@ -659,14 +659,14 @@ merge and deployment require separate authorization.
 
 ## Personal Agent reads (#770)
 
-Active Jade subscribers can read all five tools using either personal-token
-permission at `GET /agent/v1/jade/{replay,tail-risk,stress,style,tracking}`.
+Active Jade subscribers can read all six tools using either personal-token
+permission at `GET /agent/v1/jade/{replay,tail-risk,stress,style,correlation,tracking}`.
 The routes reuse the web models, computations, defaults and complete series.
 Only stress differs: required `scenario` selects one scenario through the
 keyword-only `compute_stress(..., scenario=...)`; omitted service selection
 still computes all five for the unchanged web route. Existing precision stays:
 ratios/returns six decimals, beta four, display-currency amounts two.
-The five routes additionally share one request per 180 seconds and ten per hour
+The six routes additionally share one request per 180 seconds and ten per hour
 per user; existing Agent limits and quiet windows apply. Successful reads share
 the daily private-data notice. `capabilities.jade` reports current entitlement.
 No reference read/write endpoint, export or computation change is added.
@@ -744,13 +744,13 @@ Repeated diagonal localized text overlays charts and tables, with the same sente
 in accessible ordinary text. No column is ranked. Tables scroll within their own
 containers at narrow widths. There are no downloads, Agent access or saved versions.
 
-The public `/guides/jade-what-if` is the sixth guide, in four locales. Its committed
+The public `/guides/jade-what-if` is the last guide in the index, in four locales. Its committed
 SPY/AGG adjusted-close example covers 2021-10-11 through 2026-10-09. All three example
 paths start at 60% SPY / 40% AGG; the no-rebalancing line drifts, while the monthly
 and quarterly lines reset at the close of the first valid trading day of each new
 month or quarter. This differs from the current-quantity anchoring of a
 no-rebalancing Jade replay. Pricing links to the guide and names the new feature;
-the homepage describes six tools and the guides index lists six guides.
+the homepage describes seven tools and the guides index lists seven guides.
 
 ### Adding an ETF
 
@@ -763,3 +763,4 @@ the homepage describes six tools and the guides index lists six guides.
 4. Update public surfaces that list the ETFs in the same PR.
 
 - #877 (2026-11-12): Agent holdings and snapshots open to all active plans; full intelligence and the five Agent risk-tool routes remain Jade-only. Existing risk-tool gates and limits are unchanged.
+- #863 (2027-01-02): Added correlation groups (`services/jade_correlation.py`, `GET /jade/correlation`, `GET /agent/v1/jade/correlation`, `CorrelationSection`, `/guides/jade-correlation`, `JadeDemo` card, homepage card, pricing comparison link, OpenAPI schema, `llms.txt`, `agent.md`, `llms-full.txt`, README). Complete-linkage grouping over 120 daily own-currency returns from the latest 121 S&P 500 trading days with strict `> 0.80` threshold; read-only, no provider call, no new table or Beat entry.

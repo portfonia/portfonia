@@ -18,6 +18,7 @@ const tools = [
   ["tailRisk", "var", "var"],
   ["stress", "stress", "stress"],
   ["style", "style", "style"],
+  ["correlation", "correlation", "correlation"],
   ["tracking", "tracking", "tracking"],
   ["whatIf", "what-if", "whatIf"],
 ] as const;
@@ -48,7 +49,7 @@ it.each(locales)("745 A2 %s lists six localized tool links and matching summarie
   const { container } = renderHome(locale);
   const section = jadeSection(container);
   const cards = section.querySelectorAll("ul.grid > li");
-  expect(cards).toHaveLength(6);
+  expect(cards).toHaveLength(7);
   const links = Array.from(cards).flatMap(card => Array.from(card.querySelectorAll("a")));
   const prefix = locale === "en" ? "" : `/${locale}`;
   expect(links.map(link => link.getAttribute("href"))).toEqual(tools.map(([, route]) => `${prefix}/guides/jade-${route}`));

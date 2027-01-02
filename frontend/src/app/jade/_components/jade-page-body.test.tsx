@@ -6,6 +6,7 @@ vi.mock("@/hooks/use-session", () => ({ revalidateSession: vi.fn() }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string, values?: object) => key + (values ? JSON.stringify(values) : "") }));
 vi.mock("@/lib/api", async () => ({ ...await vi.importActual<typeof import("@/lib/api")>("@/lib/api"), setJadeCadence, getSubscriptionQuote, setSubscription, cancelSubscription }));
 vi.mock("@/lib/auth-actions", () => ({ logout: vi.fn() }));
+vi.mock("./correlation-section", () => ({ CorrelationSection: () => <div data-testid="correlation-section" /> }));
 vi.mock("./style-section", () => ({ StyleSection: () => <div data-testid="style-section" /> }));
 vi.mock("./stress-section", () => ({ StressSection: () => <div data-testid="stress-section" /> }));
 vi.mock("./tail-risk-section", () => ({ TailRiskSection: () => <div data-testid="tail-risk-section" /> }));
@@ -118,17 +119,18 @@ it("808 A1 tracking CTA replaces the card only for active Jade", () => {
   }
 });
 
-it("801 A8 guest and non-Jade see six demo figures while Jade has no demo", async () => {
+it("801 A8 guest and non-Jade see seven demo figures while Jade has no demo", async () => {
  const { calculateExample } = await import("@/app/guides/_lib/example");
  const { stressExample, styleExample, trackingExample } = await import("@/app/guides/_lib/example-batch2");
+ const { correlationExample } = await import("@/app/guides/_lib/example-correlation");
  const { whatIfExample } = await import("@/app/guides/_lib/example-what-if");
- const demo = { example: calculateExample(), stress: stressExample(), style: styleExample(), tracking: trackingExample(), whatIf: whatIfExample() };
+ const demo = { example: calculateExample(), stress: stressExample(), style: styleExample(), correlation: correlationExample(), tracking: trackingExample(), whatIf: whatIfExample() };
  for (const user of [null, me, active]) {
   const { container } = render(<JadePageBody me={user} guest={!user} demo={demo} hadLoadError={false} />);
   if (user === active) expect(screen.queryByText("demo.notice")).not.toBeInTheDocument();
   else {
    expect(screen.getByText("demo.notice")).toBeInTheDocument();
-   expect(container.querySelectorAll("figure")).toHaveLength(6);
+   expect(container.querySelectorAll("figure")).toHaveLength(7);
    expect(container.querySelectorAll("[data-guide-chart]")).toHaveLength(6);
   }
   expect(screen.queryByRole("button", { name: "subscribe" }) !== null).toBe(user === me);

@@ -12,6 +12,7 @@ const TOOLS = [
   ["tailRisk", "var", "var"],
   ["stress", "stress", "stress"],
   ["style", "style", "style"],
+  ["correlation", "correlation", "correlation"],
   ["tracking", "tracking", "tracking"],
   ["whatIf", "what-if", "whatIf"],
 ] as const;

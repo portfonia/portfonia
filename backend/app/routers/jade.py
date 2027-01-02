@@ -14,6 +14,7 @@ from app.routers.portfolio import BaseCurrency, BenchmarkCode
 from app.schemas.jade import (
     JadeBenchmarkIn,
     JadeBenchmarkOut,
+    JadeCorrelationOut,
     JadeReplayOut,
     JadeStressOut,
     JadeStyleOut,
@@ -24,6 +25,7 @@ from app.schemas.jade import (
     WhatIfColumn,
 )
 from app.services import subscription
+from app.services.jade_correlation import compute_correlation
 from app.services.jade_replay import build_replay, compute_replay
 from app.services.jade_replay_config import DEFAULT_REPLAY_RANGE, RebalanceRule, ReplayRange
 from app.services.jade_stress import compute_stress
@@ -125,6 +127,19 @@ def get_style(
         base_currency or report_currency_for(session, principal.user_id, "USD"),
         benchmark,
     )
+
+
+@router.get(
+    "/correlation",
+    response_model=JadeCorrelationOut,
+    dependencies=[Depends(_jade_access)],
+    summary="Daily-return correlation groups of today's holdings over 120 trading days (Jade)",
+)
+def get_correlation(
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(current_principal),
+) -> JadeCorrelationOut:
+    return compute_correlation(session, principal.user_id)
 
 
 @router.put(

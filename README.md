@@ -85,10 +85,11 @@ Portfonia closes that gap with a deliberately narrow scope: take your real holdi
 | Tail risk (VaR / CVaR) | How large were the worst historical monthly losses for this book? | [jade-var](https://portfonia.com/guides/jade-var) |
 | Historical stress scenarios | How would this book have moved through the 2000-2002 and 2008 crises, and the 2020, 2022 and 2025 shocks? | [jade-stress](https://portfonia.com/guides/jade-stress) |
 | Style exposure | Which styles and markets does the book's return actually behave like? | [jade-style](https://portfonia.com/guides/jade-style) |
+| Correlation groups | Which holdings moved together above 0.80 daily-return correlation over the last 120 trading days? | [jade-correlation](https://portfonia.com/guides/jade-correlation) |
 | Tracking against your reference | How far does the book drift from a reference portfolio you define? | [jade-tracking](https://portfonia.com/guides/jade-tracking) |
 | Rebalance and what-if | How would up to two edited versions of the book, with rebalancing rules, have compared over past prices? | [jade-what-if](https://portfonia.com/guides/jade-what-if) |
 
-All six tools use historical data and say so. They describe the past and do not forecast.
+All seven tools use historical data and say so. They describe the past and do not forecast.
 
 ### An API for your own AI agent
 
@@ -120,7 +121,7 @@ Plans are paid monthly with prepaid service credits. See [Pricing](https://portf
 | File import (web) | | Yes | Yes | Yes |
 | Agent: reports, snapshots, macro headlines, holdings management | Yes | Yes | Yes | Yes |
 | Agent: holding-related headlines and technical position | | | Yes | Yes |
-| Six Jade risk tools (five readable by your agent) and fuller agent intelligence | | | | Yes |
+| Seven Jade tools (six risk tools readable by your agent) and fuller agent intelligence | | | | Yes |
 
 ## How it works
 

@@ -1,7 +1,7 @@
 # Personal agent API access (#651, #652)
 
 A user's own agent can read reports, manage current holdings (#920), and read complete daily holding
-snapshots and macro headlines without a subscription (#932). Advanced adds holding-related headlines and technical position; Jade adds full intelligence and the five risk tools. Current holdings,
+snapshots and macro headlines without a subscription (#932). Advanced adds holding-related headlines and technical position; Jade adds full intelligence and the six risk tools. Current holdings,
 validation, writes and Agent change-history reads require no subscription; writes require holdings-write permission.
 Issue #754 adds holdings management with a holdings-write token and read-only
 validation. See the current-holdings contract below.
@@ -10,7 +10,7 @@ settings after session verification. Get started links to it for guests and
 signed-in users. `/llms.txt` points to the English `/agent.md` API reference
 and the human guide; both static files are public without a session.
 `/llms-full.txt` (#912) is built once at build time from those two files plus
-the English About, Pricing, guides index and six guide texts in
+the English About, Pricing, guides index and seven guide texts in
 `src/lib/llms-full.ts`; it has no separate source to edit. The
 API base URL is `https://api.portfonia.com`; authentication is
 `Authorization: Bearer pfa_...`.
@@ -26,7 +26,7 @@ API base URL is `https://api.portfonia.com`; authentication is
 | Current holdings, validation and change history | Yes | Yes | Yes | Yes |
 | Current-holdings writes | Holdings-write token | Holdings-write token | Holdings-write token | Holdings-write token |
 | Technical position and series | No | No | Yes | Yes |
-| Five Jade risk tools | No | No | No | Yes |
+| Six Jade risk tools | No | No | No | Yes |
 
 An active subscription has `subscription_status == "active"` and a recognized
 plan type. Row caps are 30 without a subscription or on Basic, 50 on Advanced
@@ -118,7 +118,7 @@ query validation or endpoint entitlement:
    increment; the eleventh request sets a 900-second lock and returns 429.
 5. Otherwise, `agent:hour:{endpoint}:{user_id}`: 20 per 3600-second fixed window.
 6. Endpoint entitlement, via `is_advanced(user)` for technical position,
-   and `is_jade(user)` for the five risk tools (403
+   and `is_jade(user)` for the six risk tools (403
    `subscription_required`). Snapshots, macro headline intelligence (#932),
    holdings and change history (#920) require no subscription.
 
@@ -595,16 +595,16 @@ No production migration or data operation is authorized by this implementation.
 
 ## Jade risk results (#770)
 
-Five read-only `GET /agent/v1/jade/{replay,tail-risk,stress,style,tracking}`
+Six read-only `GET /agent/v1/jade/{replay,tail-risk,stress,style,correlation,tracking}`
 routes require active Jade and accept either token permission. They reuse the
 web response models, caller-scoped cached computations and report-currency
 fallback. Stress requires one `scenario` and computes only that scenario;
-web stress retains all five. The five routes share per-user 180-second and
+web stress retains all five. The six routes share per-user 180-second and
 ten-per-hour buckets after normal Agent limits. Authentication and limits
 precede entitlement and query validation, so rejected entitlement/parameter
 calls also consume the interval. Success shares the existing daily read notice.
 `GET /agent/v1/token` adds `capabilities.jade` independently of token permission.
-The Agent OpenAPI schema publishes the five GET paths, without web routes or
+The Agent OpenAPI schema publishes the six GET paths, without web routes or
 reference writes. The complete field/code reference is in public `agent.md`.
 Both data-notice copies put the revoke-all URL on its own line with one blank
 line before and after; the read copy also names Jade risk results. No migration,

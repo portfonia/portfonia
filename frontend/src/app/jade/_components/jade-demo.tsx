@@ -5,9 +5,11 @@ import { useTranslations } from "next-intl";
 import { useLocalizedHref } from "@/app/_components/locale-provider";
 import { GuideBody } from "@/app/guides/_components/guide-body";
 import { Batch2Body } from "@/app/guides/_components/batch2-body";
+import { CorrelationGuide } from "@/app/guides/_components/correlation-guide";
 import { WhatIfGuide } from "@/app/guides/_components/what-if-guide";
 import type { Example } from "@/app/guides/_lib/example";
 import type { StressExample, StyleExample, TrackingExample } from "@/app/guides/_lib/example-batch2";
+import type { CorrelationExample } from "@/app/guides/_lib/example-correlation";
 import type { WhatIfExample } from "@/app/guides/_lib/example-what-if";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -15,6 +17,7 @@ export type JadeDemoData = {
   example: Example;
   stress: StressExample;
   style: StyleExample;
+  correlation: CorrelationExample;
   tracking: TrackingExample;
   whatIf: WhatIfExample;
 };
@@ -27,6 +30,7 @@ export function JadeDemo({ data }: { data: JadeDemoData }) {
     { key: "tailRisk", guide: "var", figure: <GuideBody kind="var" example={data.example} figureOnly /> },
     { key: "stress", guide: "stress", figure: <Batch2Body kind="stress" example={data.stress} figureOnly /> },
     { key: "style", guide: "style", figure: <Batch2Body kind="style" example={data.style} figureOnly /> },
+    { key: "correlation", guide: "correlation", figure: <CorrelationGuide example={data.correlation} figureOnly /> },
     { key: "tracking", guide: "tracking", figure: <Batch2Body kind="tracking" example={data.tracking} figureOnly /> },
     { key: "whatIf", guide: "what-if", figure: <WhatIfGuide example={data.whatIf} figureOnly /> },
   ];

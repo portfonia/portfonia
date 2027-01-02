@@ -486,11 +486,11 @@ header and the Holdings "current holdings" action row wrap.
 
 ## Public SEO pages and locale URLs
 
-Issues #702, #735, #737, #739, #763, #799 and #944 provide English (unprefixed), `/es`, `/zh-Hans`, and
+Issues #702, #735, #737, #739, #763, #799, #863 and #944 provide English (unprefixed), `/es`, `/zh-Hans`, and
 `/zh-Hant` versions of
 `/`, `/about`, `/pricing`, `/privacy`, `/terms`, `/refund`,
 `/guides/jade-replay`, `/guides/jade-var`, `/guides`, `/guides/jade-stress`,
-`/guides/jade-style`, `/guides/jade-tracking`, `/guides/jade-what-if`, `/agent`, and `/agent/guide` (fifteen public SEO pages).
+`/guides/jade-style`, `/guides/jade-correlation`, `/guides/jade-tracking`, `/guides/jade-what-if`, `/agent`, and `/agent/guide` (sixteen public SEO pages).
 Issue #766 leaves this page set unchanged and removes two controls the owner
 rejected. The guide renders no trailing link in any locale, and Pricing
 renders no buy-credits button after the legal text. The old guide link used
@@ -545,7 +545,7 @@ Each SEO page emits catalog title/description, absolute canonical and fourteen
 language alternates (`en`, `es`, `es-419`, `es-US`, `es-MX`, `zh-Hans`, `zh-CN`, `zh-SG`, `zh`, `zh-Hant`, `zh-TW`, `zh-HK`, `zh-MO`,
 `x-default`), complete Open Graph metadata and a large-image Twitter card.
 `robots.ts` allows public URLs, disallows protected routes, `/api/` and `/agent/revoke` and names the
-sitemap. `sitemap.ts` lists 60 localized URLs with the same alternates and no
+sitemap. `sitemap.ts` lists 64 localized URLs with the same alternates and no
 invented modification dates. The six auth-flow pages remain crawlable but
 export shared `NOINDEX_METADATA` (`index: false`, `follow: true`), with no
 canonical/hreflang and no sitemap entries. The home page contains WebSite,
@@ -601,9 +601,9 @@ The homepage inserts `#jade-tools` directly after `#product-previews` and before
 `#boundary` in all four locales. `HomeJadeTools` calculates the existing fixed
 60% SPY / 40% AGG guide example once at module load and renders its replay chart
 and localized caption. The exported `ReplayChart` is shared with `GuideBody`;
-the guide's chart configuration, content and calculations are unchanged. Five
+the guide's chart configuration, content and calculations are unchanged. Seven
 cards reuse the Jade tool titles and guide-index summaries in replay, tail-risk,
-stress, style and tracking order, linking to localized guides. The index link
+stress, style, correlation, tracking and what-if order, linking to localized guides. The index link
 also preserves locale; the closing CTA uses the shared Get started label and
 `/holdings` target. Only the four `home.jadeTools` strings are new copy.
 
@@ -620,9 +620,9 @@ style on `/jade`. The server page calls `getMeServer` only when
 `currentAccessToken` returns a token, preserves redirect errors and displays
 the existing Profile load error on other failures; without a token it renders
 the guest view (introduction, price, guides link, signup and login links).
-Guests and signed-in non-Jade users also see six sample-data figures reused
-from the public guides (`figureOnly` on the guide bodies) under a sample-data
-notice; Jade subscribers see the risk tool cards instead.
+Guests and signed-in non-Jade users also see seven sample-data figures reused
+from the public guides (`figureOnly` on the guide bodies, with correlation after
+style) under a sample-data notice; Jade subscribers see the risk tool cards instead.
 
 Issue #806 adds `formatAxisDate` for year-bearing ticks on axes spanning more than 365 days, full dates in Jade chart tooltips, and 64px percentage Y axes on Jade cards and shared guide charts.
 

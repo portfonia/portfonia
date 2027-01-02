@@ -246,6 +246,28 @@ class JadeStyleOut(BaseModel):
     proxy_inflates_fit: bool
 
 
+class CorrelationMember(BaseModel):
+    name: str
+    symbol: str
+    share: str
+
+
+class CorrelationGroup(BaseModel):
+    share: str
+    members: list[CorrelationMember]
+
+
+class JadeCorrelationOut(BaseModel):
+    status: Literal["ok", "pending", "no_holdings", "insufficient"]
+    window_start: date
+    window_end: date
+    return_count: int
+    threshold: str
+    included_count: int
+    groups: list[CorrelationGroup]
+    not_included: list[str]
+
+
 class TrackingComponent(BaseModel):
     symbol: str
     weight: int

@@ -99,12 +99,13 @@ it.each(["en", "es", "zh-Hans", "zh-Hant"] as Locale[])("737 A9 %s Pricing links
   const plans = container.querySelectorAll('[data-plan]');
   plans.forEach((plan, i) => {
     expect([...plan.querySelectorAll('li')].map(li => li.textContent)).toEqual(catalogs[locale].pricingPlans.plans[i].features.map(s => s.replace(/<\/?[a-z]+>/g, "")));
-    expect(plan.querySelectorAll('li a')).toHaveLength([1, 0, 6][i]);
+    expect(plan.querySelectorAll('li a')).toHaveLength([1, 0, 7][i]);
   });
   const jade = within(plans[2] as HTMLElement);
   expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[2].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-replay', locale));
   expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[3].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-var', locale));
   expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[4].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-stress', locale));
   expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[5].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-style', locale));
-  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[6].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-tracking', locale));
+  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[6].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-correlation', locale));
+  expect(jade.getByRole('link', { name: catalogs[locale].pricingPlans.plans[2].features[7].replace(/<\/?[a-z]+>/g, "") })).toHaveAttribute('href', localizedPath('/guides/jade-tracking', locale));
 });

@@ -5,6 +5,7 @@ import type { Locale } from "@/locales";
 import { INTL_LOCALES, formatTickPct } from "@/app/portfolio/performance/_components/performance-format";
 import type { Example } from "./example";
 import type { StressExample, StyleExample, TrackingExample } from "./example-batch2";
+import type { CorrelationExample } from "./example-correlation";
 import type { WhatIfExample } from "./example-what-if";
 
 export type GuideLabels = {
@@ -144,4 +145,30 @@ export function whatIfValues(example: WhatIfExample, locale: Locale, labels: Gui
     for (const metric of WHAT_IF_METRICS) values[`${rule}_${metric}`] = percent.format(example[rule][metric]);
   }
   return values;
+}
+
+export function correlationValues(example: CorrelationExample, locale: Locale, labels: GuideLabels): Record<string, string> {
+  const date = new Intl.DateTimeFormat(INTL_LOCALES[locale], { dateStyle: "medium", timeZone: "UTC" });
+  const list = new Intl.ListFormat(INTL_LOCALES[locale], { style: "long", type: "conjunction" });
+  const fmtDate = (iso: string) => date.format(new Date(`${iso}T00:00:00Z`));
+  const fmtCorr = (v: number) => v.toFixed(2);
+  const groupA = example.groups[0];
+  const groupB = example.groups[1];
+  return {
+    exampleLabel: labels.exampleLabel,
+    start: fmtDate(example.start),
+    end: fmtDate(example.end),
+    days: String(example.days),
+    threshold: example.threshold.toFixed(2),
+    groupA: groupA ? list.format(groupA.members.map((m) => m.symbol)) : "",
+    shareA: groupA ? formatTickPct(groupA.share) : "",
+    groupB: groupB ? list.format(groupB.members.map((m) => m.symbol)) : "",
+    shareB: groupB ? formatTickPct(groupB.share) : "",
+    alone: list.format(example.alone.map((h) => h.symbol)),
+    pairHigh: list.format(example.pairHigh),
+    high: fmtCorr(example.high),
+    pairLow: list.format(example.pairLow),
+    low: fmtCorr(example.low),
+    nearMiss: fmtCorr(example.nearMiss),
+  };
 }

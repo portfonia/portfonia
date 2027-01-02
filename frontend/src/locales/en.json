@@ -500,7 +500,7 @@
       "weekly": "A briefing on your portfolio every Saturday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
       "mwf": "A briefing on your portfolio every Monday, Wednesday and Friday. Basic Agent access includes daily snapshots, macro headlines, and reading or managing current holdings (changes require a holdings-write token).",
       "daily": "A briefing on your portfolio every weekday, Monday to Friday. Advanced plan: adds holding-related headlines and technical position for your AI agent.",
-      "jade": "Portfolio risk tools including holdings rebalancing what-if, everything in Advanced, a briefing schedule you choose, full intelligence, and Agent reads of the five risk tools."
+      "jade": "Portfolio risk tools including holdings rebalancing what-if, everything in Advanced, a briefing schedule you choose, full intelligence, and Agent reads of the six risk tools."
     },
     "subscriptionFee": "Fee: {fee} credits per month.",
     "subscriptionBalance": "Current balance: {balance} credits.",
@@ -1301,7 +1301,7 @@
     },
     "jadeTools": {
       "heading": "Jade portfolio tools",
-      "body": "The Jade plan includes six tools that read your own holdings against past prices and scenarios. The chart below uses real closing prices for a fixed example portfolio, separate from your holdings; the guides explain each method.",
+      "body": "The Jade plan includes seven tools that read your own holdings against past prices and scenarios. The chart below uses real closing prices for a fixed example portfolio, separate from your holdings; the guides explain each method.",
       "ctaHeading": "See your portfolio through a wider lens",
       "ctaBody": "Explore the history, loss patterns, market styles and reference comparisons behind your own portfolio. Each reading makes its data and method visible, giving you more context for the risks you are watching."
     },
@@ -1588,7 +1588,7 @@
     },
     "pricing": {
       "title": "Pricing",
-      "lastUpdated": "Last updated: 2027-01-01",
+      "lastUpdated": "Last updated: 2027-01-02",
       "intro": "Portfonia is a software tool. You choose a briefing plan and pay for it with prepaid service credits.",
       "sections": [
         {
@@ -1597,7 +1597,7 @@
             "Weekly briefing — 0.99 credits per month. One personalized briefing email per week, tied to the holdings you have entered.",
             "Mon / Wed / Fri briefing — 1.99 credits per month. Three personalized briefing emails per week (Monday, Wednesday, Friday).",
             "Daily briefing (Advanced) — 2.49 credits per month. One personalized briefing email every weekday (Monday to Friday), including market holidays.",
-            "Jade — 9.99 credits per month. Includes everything in the Advanced plan. You choose the Weekly, Mon / Wed / Fri, or Daily briefing schedule and can change it at any time on the Jade page. Jade includes five portfolio risk tools: holdings replay, tail risk (VaR / CVaR), historical stress scenarios, style exposure, and tracking against your reference. It also includes holdings rebalancing what-if: compare holdings with up to two edited versions and rebalancing rules over past prices. You can also turn on News Flash: up to four emails a day when a development may matter to your holdings over the long term.",
+            "Jade — 9.99 credits per month. Includes everything in the Advanced plan. You choose the Weekly, Mon / Wed / Fri, or Daily briefing schedule and can change it at any time on the Jade page. Jade includes six portfolio risk tools: holdings replay, tail risk (VaR / CVaR), historical stress scenarios, style exposure, correlation groups, and tracking against your reference. It also includes holdings rebalancing what-if: compare holdings with up to two edited versions and rebalancing rules over past prices. You can also turn on News Flash: up to four emails a day when a development may matter to your holdings over the long term.",
             "Jade offers. Free upgrade period: if you change from another plan that is still within its paid period to Jade and have never subscribed to Jade, your first Jade period is free and the unused part of the previous plan's fee is not returned. Each user can receive this free period once; cancelling, letting a plan expire or subscribing again does not restore it, and users who have already subscribed to Jade are not eligible. Discounted periods: every user, including current Jade subscribers, receives three Jade billing periods at 6.99 credits each instead of 9.99, available until we end the offer. The three periods are counted one by one, not as three consecutive months, so cancelling or changing plans keeps any you have not used. A free upgrade period does not use up a discounted period: your next three charged Jade periods are the discounted ones. After that, Jade is 9.99 credits per period. Current Jade subscribers receive the discount from their next renewal.",
             "The Basic plans, Weekly (0.99 credits/month) and Mon / Wed / Fri (1.99 credits/month), differ only in how often briefings are sent. Daily is the Advanced plan. Without a subscription or on Basic, your AI agent can read daily holding snapshots and macro headline titles; Advanced adds holding-related headlines, and Jade additionally provides headline summaries and included article text for holdings and macro themes. Report history is available to AI agents on every plan. Saved holding rows, including cash and watched rows, are limited to 30 without a subscription or on Weekly and Mon / Wed / Fri, 50 while Advanced is active, and 100 while Jade is active. Reading and managing current holdings through your own agent works with or without a subscription; changes require a holdings-write token. File import on the web requires any active subscription. Advanced and Jade agents can also read technical position. Without an active subscription, an AI agent with a personal API token can verify token permissions (GET /agent/v1/token), read account, balance and plans (GET /agent/v1/account), read the macro and earnings calendar (GET /agent/v1/calendar), read existing report history (GET /agent/v1/reports), read daily holding snapshots (GET /agent/v1/snapshots), read macro headline titles (GET /agent/v1/intel), read and manage current holdings and read change history (/agent/v1/holdings and /agent/v1/holdings/changes; changes require a holdings-write token), and subscribe or change plan from credits with a holdings-write token (POST /agent/v1/subscription)."
           ]
@@ -1723,7 +1723,7 @@
   "agent": {
     "title": "AI Agent",
     "lead": "Tell your AI agent what you own or what you traded, and it updates your Portfonia holdings. It can also create your account. This is free for up to 30 rows, and Portfonia never asks for a broker login. The agent needs to be able to send web API requests and keep an access token.",
-    "intro": "Your own AI agent can read reports, daily snapshots, macro headline titles and manage current holdings through a personal API token, with or without a subscription. Advanced adds holding-related headlines and technical position, and Jade adds full intelligence and five risk tools. With a holdings-write token, your agent can manage current holdings without a subscription and subscribe or change plan from your credit balance. Tokens you create here are read-only by default; an agent that creates your account receives a holdings-write token.",
+    "intro": "Your own AI agent can read reports, daily snapshots, macro headline titles and manage current holdings through a personal API token, with or without a subscription. Advanced adds holding-related headlines and technical position, and Jade adds full intelligence and six risk tools. With a holdings-write token, your agent can manage current holdings without a subscription and subscribe or change plan from your credit balance. Tokens you create here are read-only by default; an agent that creates your account receives a holdings-write token.",
     "limitsTitle": "Access limits and notices",
     "limits": "Limits combine all your tokens. Single-row holdings POST/PUT/PATCH/DELETE share 30 requests per minute and 100 per hour; request 31 in one minute locks all Agent access for 15 minutes. Other calls, including GET, whole PUT and validate, allow 20 per endpoint per hour and 10 across endpoints per minute; request 11 locks access for 15 minutes. A refusal returns Retry-After.",
     "quiet": "Requests pause from five minutes before a heavy scheduled job’s scheduled time until five minutes after it finishes, including intelligence collection and scheduled briefings.",
@@ -1854,8 +1854,8 @@
       "changesNote": "Give inclusive Eastern Time dates within the last 30 days. At most the 100 newest groups are returned; narrow the range when truncated. History is encrypted and kept for 30 days. Reads share one daily access notice with current holdings, snapshots and Jade risk results.",
       "jadeHeading": "Read Jade risk results",
       "jadeAccess": "Active Jade; read-only and holdings-write tokens",
-      "jadeAction": "Read the results of your five Jade risk tools, including every series.",
-      "jadeNote": "Tools: replay, tail-risk, stress, style and tracking. Stress requires one scenario per request. Together these routes allow one request per 3 minutes and at most 10 per hour per user, in addition to the existing Agent limits and quiet windows.",
+      "jadeAction": "Read the results of your six Jade risk tools, including every series.",
+      "jadeNote": "Tools: replay, tail-risk, stress, style, correlation and tracking. Stress requires one scenario per request. Together these routes allow one request per 3 minutes and at most 10 per hour per user, in addition to the existing Agent limits and quiet windows.",
       "jadePath": "GET /agent/v1/jade/{tool}",
       "technicalHeading": "Read technical position",
       "technicalPath": "GET /agent/v1/technical",
@@ -1957,7 +1957,7 @@
       },
       "guides": {
         "title": "Jade method guides",
-        "description": "Public explanations of the six Jade portfolio tools: holdings replay, tail risk, stress scenarios, style exposure, tracking and what-if, with fixed examples."
+        "description": "Public explanations of the seven Jade portfolio tools, from holdings replay and tail risk to correlation groups and what-if, with fixed examples."
       },
       "guideStress": {
         "title": "Historical stress scenarios: reading the paths and contributions",
@@ -1978,6 +1978,10 @@
       "agent": {
         "title": "Update your holdings through your AI agent — Portfonia",
         "description": "Tell your AI agent what you own or traded and it keeps your Portfonia holdings current. Free for up to 30 rows, with no broker login. Setup and API reference."
+      },
+      "guideCorrelation": {
+        "title": "Correlation groups: holdings that moved together",
+        "description": "See which holdings in a fixed example moved together over 120 trading days, how a group is formed, and what correlation does not tell."
       }
     },
     "ogImageAlt": "Portfonia: holdings ingestion and market and macro tracking, summarized into the sections of a sample briefing",
@@ -2099,7 +2103,7 @@
   "jade": {
     "demo": {
       "heading": "See Jade with sample data",
-      "notice": "Sample data: every chart below uses a fixed SPY and AGG example portfolio from the public guides. It is not your holdings."
+      "notice": "Sample data: every chart and table below uses a fixed example portfolio of ETFs from the public guides. It is not your holdings."
     },
     "guest": {
       "login": "Log in",
@@ -2458,6 +2462,19 @@
     "guidesLead": "Public guides explain how each Jade tool works.",
     "guideLinks": {
       "index": "Read the guides"
+    },
+    "correlation": {
+      "title": "Correlation groups",
+      "intro": "Shows which of today's holdings moved together over the last {days} trading days. In a group, every pair had a correlation of daily returns above {threshold}.",
+      "groupShare": "{share} of your portfolio",
+      "noGroups": "Among the {count} holdings reviewed, no two had a correlation above {threshold}.",
+      "insufficient": "At least two holdings with a full {days}-day price history are needed.",
+      "loadError": "Correlation groups could not be loaded.",
+      "details": "Data and method",
+      "windowText": "Window {start} – {end}; {count} daily returns.",
+      "methodText": "Returns are daily total returns in each holding's own currency. Correlation runs from -1 to 1; 1 means the returns moved in step. Shares use current values, and cash counts in the total.",
+      "limitations": "This describes the past window only, and groups can change. Markets that close at different hours show lower correlation than they would at the same hour. Funds on the same index normally form a group.",
+      "notIncluded": "Not included: cash, manually valued holdings, and holdings without a full {days}-day price history."
     }
   },
   "pricingPlans": {
@@ -2504,9 +2521,10 @@
           "<var>Tail risk (VaR / CVaR)</var>",
           "<stress>Historical stress scenarios: five past market shocks</stress>",
           "<style>Style exposure</style>",
+          "<correlation>Correlation groups</correlation>",
           "<tracking>Tracking against your reference: a portfolio you define, with tracking error</tracking>",
           "<whatif>Holdings rebalancing what-if</whatif>: compare holdings with up to two edited versions and rebalancing rules over past prices",
-          "Your AI agent can read five risk tools: holdings replay, tail risk, historical stress scenarios, style exposure and tracking.",
+          "Your AI agent can read six risk tools: holdings replay, tail risk, historical stress scenarios, style exposure, correlation groups and tracking.",
           "Give your AI agent fuller intelligence: headline summaries and included article text for holdings and macro themes",
           "Up to 100 saved holding rows while Jade is active, including cash and watched rows"
         ]
@@ -2711,14 +2729,15 @@
     },
     "index": {
       "title": "How Jade's portfolio tools work",
-      "intro": "Jade's method explanations are public. Every guide uses a fixed example portfolio to illustrate a calculation, with real price history and readable tables beside the charts. {exampleLabel}. The examples describe past movement, without assessing a person's choices. Results computed from your own holdings are available with Jade. These six guides cover the Jade tools and the separate holdings rebalancing what-if page.",
+      "intro": "Jade's method explanations are public. Every guide uses a fixed example portfolio to illustrate a calculation, with real price history and readable tables beside the charts. {exampleLabel}. The examples describe past movement, without assessing a person's choices. Results computed from your own holdings are available with Jade. These seven guides cover the Jade tools and the separate holdings rebalancing what-if page.",
       "summaries": {
         "whatIf": "A historical calculation of current holdings and up to two user-edited versions, with separate rebalancing rules.",
         "replay": "See how today's unchanged holdings are replayed through past prices, and what cumulative return, volatility and maximum drawdown measure.",
         "var": "Read historical loss distributions, the VaR boundary and the average loss beyond it, with their sampling limits.",
         "stress": "Follow a past market shock and see how each asset class contributed to the example's peak-to-trough return.",
         "style": "Understand the market styles that most closely resemble recent returns, and why fitted weights differ from actual holdings.",
-        "tracking": "Compare an unchanged portfolio with daily constant reference weights, separating the final return gap from its variability."
+        "tracking": "Compare an unchanged portfolio with daily constant reference weights, separating the final return gap from its variability.",
+        "correlation": "See which holdings in a fixed example moved together, how a group is formed, and what correlation does not tell."
       }
     },
     "stress": {
@@ -2904,6 +2923,35 @@
           "p1": "Roll, R., A Mean/Variance Analysis of Tracking Error, Journal of Portfolio Management 18(4), 1992."
         }
       }
+    },
+    "correlation": {
+      "title": "Correlation groups: holdings that moved together",
+      "intro": "The example holds seven US exchange-traded funds (ETFs) with fixed shares of the portfolio and uses their real closing prices from {start} to {end}. {exampleLabel}. It shows how the tool decides which holdings belong to one group.",
+      "groupsCaption": "{start} to {end}. {exampleLabel}. {groupA}: {shareA} of the portfolio. {groupB}: {shareB}. {alone} are in no group.",
+      "groupShare": "{share} of the portfolio",
+      "tableCaption": "{start} to {end}. {exampleLabel}. Correlation of daily returns for every pair, rounded to two decimals.",
+      "sections": {
+        "s1": {
+          "heading": "What the tool answers",
+          "p1": "Two holdings can have different names and still rise and fall on the same days. The tool looks at today's holdings and names the ones that did so over the last {days} trading days, together with the share of the portfolio they make up. It describes what happened. It does not say why, and it does not rate the result."
+        },
+        "s2": {
+          "heading": "What correlation measures",
+          "p1": "Correlation compares two series of daily returns. A value of 1 means they moved in step, 0 means no linear relation, and -1 means they moved in opposite directions. It measures direction and regularity, not size: a holding that moves twice as much as another can still have a correlation of 1 with it. In the example, {pairHigh} have {high}, and {pairLow} have {low}."
+        },
+        "s3": {
+          "heading": "How a group is formed",
+          "p1": "Every pair inside a group must be above {threshold}. It is not enough that A moves with B and B moves with C: A and C must meet the same test. Each holding belongs to at most one group. In the example, IWD and SPY have {nearMiss}, so IWD stays outside the group of US stock funds."
+        },
+        "s4": {
+          "heading": "Data and window",
+          "p1": "The window is fixed at {days} trading days. A shorter window changes its groups more often; a longer one reacts late. Returns include dividends and use each holding's own currency, so a currency move shared by several foreign holdings does not make them look alike. Cash, manually valued holdings and holdings without a full price history are left out of the groups, and the card names them. They still count in the portfolio total."
+        },
+        "s5": {
+          "heading": "Limits",
+          "p1": "Correlation describes one past window. Groups form and dissolve, and a past relation says nothing certain about the next months. Markets close at different hours: news after the close in Shanghai reaches prices there only the next day, so holdings in Asia and the US can follow the same driver and still show a lower value. Funds on the same index normally form a group. That is expected, not a finding."
+        }
+      }
     }
   },
   "agentGuide": {
@@ -2934,7 +2982,7 @@
     "limitsHeading": "Limits and safeguards",
     "limits": "Stored holding rows are limited to 30 without a subscription or on Basic, 50 while Advanced is active and 100 while Jade is active, counting cash and watched rows. Single-row writes share 30 requests per minute and 100 per hour across your tokens. Reads, whole PUT and validation use the normal read limits. Quiet windows pause requests from five minutes before a heavy scheduled task until five minutes after it ends; use Retry-After when a request is refused. The last holding cannot be deleted through the API; clear the entire book only on the web. Successful current-holdings, change-history, snapshot and Jade risk-result reads share at most one access notice per ET day. Successful writes may trigger a separate daily modification notice; validation and idempotent replay send no data notice. A notice link revokes every token on your account at once, including other agents' tokens. It stops future access and does not undo saved changes. An Agent write or file upload that sharply reduces holdings rows or changes total value may trigger a separate alert email, at most one per Eastern Time date of the write.",
     "effectHeading": "What changes in Portfonia",
-    "effect": "Writes update Portfonia's saved current book. Later briefings and the Jade tools—holdings replay, tail risk, historical stress scenarios, style exposure, tracking and holdings rebalancing what-if—use the updated book. Every request is audit-logged; the audit stores request metadata, not holding bodies or complete tokens."
+    "effect": "Writes update Portfonia's saved current book. Later briefings and the Jade tools—holdings replay, tail risk, historical stress scenarios, style exposure, correlation groups, tracking and holdings rebalancing what-if—use the updated book. Every request is audit-logged; the audit stores request metadata, not holding bodies or complete tokens."
   },
   "holdingChanges": {
     "title": "Change history",
