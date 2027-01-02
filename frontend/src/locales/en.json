@@ -462,7 +462,7 @@
     "newsFlashDescription": "Sent when a news collection finds a development that may matter to your holdings over the long term. At most four a day, none within two hours before your briefing.",
     "newsFlashError": "Could not update News Flash. Try again.",
     "inviteHeading": "Refer someone",
-    "inviteBody": "Enter the email of someone you'd like to refer, and we'll send them an invitation letter in turn. When they sign up and subscribe for the first time, and each time they later buy credits, you receive credits as a referral reward. Reward rules may change; see the Terms of Service.",
+    "inviteBody": "Enter the email of someone you'd like to refer, and we'll send them an invitation letter in turn. If they sign up within 90 days, you receive credits as a referral reward when they subscribe for the first time and each time they later buy credits. Reward rules may change; see the Terms of Service.",
     "deleteAccountHeading": "Delete account",
     "deleteAccountBody": "Close your account and clear your account data.",
     "errorLoadFailed": "Could not load your account.",
@@ -1390,7 +1390,7 @@
     "resellerNotice": "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.",
     "terms": {
       "title": "Terms of Service",
-      "lastUpdated": "Last updated: 2027-01-01",
+      "lastUpdated": "Last updated: 2027-01-02",
       "intro": "These Terms of Service govern your use of Portfonia. Please read them together with our Privacy Policy and Refund Policy.",
       "sections": [
         {
@@ -1425,7 +1425,7 @@
             "If you unsubscribe from report email, your subscription continues and your plan fee is still charged. Your reports remain available on the website, and emails resume when you choose a receiving address on your Profile page. To stop the charges, cancel your subscription.",
             "Balance reminders and expiry notices are sent only to a verified address.",
             "Credits do not expire while your account exists, and become void when an account is closed. They are usable only for Portfonia subscriptions, are non-transferable, and have no cash value except as provided in the Refund Policy.",
-            "Referrals. When someone you refer joins Portfonia and later subscribes or buys credits, you may receive credits as a referral reward. Portfonia sets and may change the amount of these rewards at any time. A reward tied to a purchase is reversed if that purchase is refunded, even if this leaves your balance below zero. Portfonia may withhold or reverse rewards obtained through misuse of the referral program.",
+            "Referrals. When someone you refer joins Portfonia within 90 days of your referral and later subscribes or buys credits, you may receive credits as a referral reward. Portfonia sets and may change the amount of these rewards at any time. A reward tied to a purchase is reversed if that purchase is refunded, even if this leaves your balance below zero. Portfonia may withhold or reverse rewards obtained through misuse of the referral program.",
             "{resellerNotice} Your purchase is also subject to {merchantOfRecord}'s Buyer Terms."
           ]
         },

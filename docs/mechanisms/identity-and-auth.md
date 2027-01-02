@@ -1033,7 +1033,12 @@ from the linked user's `email_verified_at`; both verified and activated
 timestamps are returned today. It reports the newest link's generation and
 expiry times and whether that unused link is revoked or expired. After a
 purge, `registered_at` survives while user and verification fields become
-NULL. Registration through another invite does not change the waitlist row.
+NULL. Registration through another invite does not change the waitlist row. Since
+issue #872, `cleanup_waitlist` (called by `cleanup_operational_events`) deletes
+waitlist entries older than 90 days that have no live linked invite (`used_at`,
+`revoked_at` both NULL and `expires_at` in the future), regardless of status; it
+unlinks all associated invites, clears `email` on unused non-unsubscribed invites,
+and keeps `email` on unsubscribed and used invites.
 
 The ops-token protected endpoints are `GET /admin/waitlist` (stage and
 expired-link filters), `GET /admin/waitlist/by-email`,
@@ -1130,10 +1135,12 @@ the digest counts and lists those failures separately and includes them in
 eligible applicants still waiting. A database failure before invitation
 creation follows the same task handling. No Celery retry mechanism is added.
 
-The attention list includes pending entries whose emails belong to users
-or have unsubscribed; invited entries whose link was generated but not
-recorded as sent, or whose latest letter bounced, complained, failed, or was
-suppressed. Reasons are merged in that order. Registered, activated, and
+The attention list includes pending entries that have unsubscribed; invited
+entries whose link was generated but not recorded as sent, or whose latest
+letter bounced, complained, failed, or was suppressed. Since issue #872, any
+entry whose email already belongs to a user (`signup_email_taken`) is skipped
+regardless of status, and the "already a registered user" reason is removed.
+Reasons are merged in that order. Registered, activated, and
 rejected entries are excluded. The latest letter is selected by `created_at`.
 Reasons about unsent or undeliverable links never apply to pending entries; a
 manual reset with a revoked old link is eligible for a fresh letter. Since
@@ -1240,11 +1247,14 @@ endpoint. The #672 sender, eligibility, quota and digest are unchanged; #870 lat
 never put the referrer there, because attribution comes only from
 `waitlist_entries.referrer_user_id` and `created_by` is never read for it.
 
-Signup saves the redeemed invite id and calls `resolve_attribution` after
-flushing the new user. The router supplies the root UUID explicitly. A
-linked referral entry whose referrer still exists sets `invited_by` to that
-user and `grand_invited_by` to that user's `invited_by`, or root if NULL.
-Organic/plain invites and deleted referrers set both to root. Invite creator
+Signup saves the redeemed invite id and calls `resolve_attribution` with the
+normalized `email` after flushing the new user. The router supplies the root
+UUID explicitly. A linked referral entry whose referrer still exists sets
+`invited_by` to that user and `grand_invited_by` to that user's `invited_by`, or
+root if NULL. Since issue #872, when no invite token is given (website or agent
+signup), `resolve_attribution` looks up a `waitlist_entries` row with the same
+normalized `email` and `source='referral'` and applies the same rule. Organic/plain
+invites, missing records, and deleted referrers set both to root. Invite creator
 is never read for attribution. Neither field has a FK, and attribution is
 immutable except purge clearing. No root user row is created. Migration
 `d67500000001` backfills both fields on every existing user to `ADMIN_ID`.

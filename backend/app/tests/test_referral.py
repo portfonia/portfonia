@@ -649,3 +649,107 @@ def test_refund_routes_clawback_and_signed_rejection(
 @pytest.fixture(autouse=True)
 def _signup_altcha(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.routers.auth.verify_signup_solution", lambda _: True)
+
+
+def test_872_a1_website_signup_without_token_credits_referrer(
+    app_client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    parent = seed_user(db_session, uuid.uuid4())
+    grand = uuid.uuid4()
+    parent.invited_by = grand
+    entry = WaitlistEntry(
+        email="notoken-web@example.com",
+        locale="en",
+        source="referral",
+        referrer_user_id=parent.id,
+    )
+    db_session.add(entry)
+    db_session.flush()
+    monkeypatch.setattr("app.routers.auth.create_auth_user", lambda *_: str(uuid.uuid4()))
+    response = app_client.post(
+        "/auth/signup",
+        json={
+            "altcha": "valid",
+            "invite_token": None,
+            "email": "  NoToken-Web@Example.COM ",
+            "password": "a-long-password",
+            "tos_accepted": True,
+        },
+    )
+    assert response.status_code == 201, response.text
+    child = db_session.get(User, uuid.UUID(response.json()["id"]))
+    assert child is not None
+    assert (child.invited_by, child.grand_invited_by) == (parent.id, grand)
+    ledger.adjust_by_admin(
+        db_session, user_id=child.id, amount=Decimal("20"), note="test gift", idempotency_key="gift"
+    )
+    monkeypatch.setattr(get_settings(), "SIGNUP_GRANT_CREDITS", Decimal("5.00"))
+    subscription.set_plan(db_session, child.id, date(2027, 1, 2), "weekly")
+    db_session.refresh(parent)
+    assert parent.credit_gift_balance == Decimal("1.00")
+    balanced(db_session, parent)
+
+
+def test_872_a2_agent_signup_without_token_credits_referrer(
+    app_client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    parent = seed_user(db_session, uuid.uuid4())
+    grand = uuid.uuid4()
+    parent.invited_by = grand
+    entry = WaitlistEntry(
+        email="notoken-agent@example.com",
+        locale="en",
+        source="referral",
+        referrer_user_id=parent.id,
+    )
+    db_session.add(entry)
+    db_session.commit()
+    monkeypatch.setattr("app.routers.auth.create_auth_user", lambda *_: str(uuid.uuid4()))
+    monkeypatch.setattr(
+        "app.tasks.email_verification_tasks.send_account_email_verification_task.delay",
+        MagicMock(),
+    )
+    response = app_client.post(
+        "/agent/v1/signup",
+        json={"email": "  NoToken-Agent@Example.COM ", "terms_accepted": True, "locale": "en"},
+    )
+    assert response.status_code == 201, response.text
+    child = db_session.scalar(select(User).where(User.email == "notoken-agent@example.com"))
+    assert child is not None
+    assert (child.invited_by, child.grand_invited_by) == (parent.id, grand)
+
+
+@pytest.mark.parametrize("kind", ["none", "organic", "purged"])
+def test_872_a3_signup_without_token_root_fallback(
+    app_client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    root = uuid.UUID(get_settings().ADMIN_ID)
+    parent = seed_user(db_session, uuid.uuid4())
+    parent.invited_by = uuid.uuid4()
+    db_session.flush()
+    if kind != "none":
+        entry = WaitlistEntry(
+            email="fallback@example.com",
+            locale="en",
+            source="organic" if kind == "organic" else "referral",
+            referrer_user_id=parent.id,
+        )
+        db_session.add(entry)
+        db_session.flush()
+    if kind == "purged":
+        purge_user(db_session, parent.id)
+    monkeypatch.setattr("app.routers.auth.create_auth_user", lambda *_: str(uuid.uuid4()))
+    response = app_client.post(
+        "/auth/signup",
+        json={
+            "altcha": "valid",
+            "invite_token": None,
+            "email": "fallback@example.com",
+            "password": "a-long-password",
+            "tos_accepted": True,
+        },
+    )
+    assert response.status_code == 201, response.text
+    child = db_session.get(User, uuid.UUID(response.json()["id"]))
+    assert child is not None
+    assert (child.invited_by, child.grand_invited_by) == (root, root)

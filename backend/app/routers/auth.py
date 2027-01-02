@@ -148,7 +148,7 @@ def create_account(
         session.add(user)
         session.flush()
         user.invited_by, user.grand_invited_by = resolve_attribution(
-            session, invite_id, root_id=uuid.UUID(get_settings().ADMIN_ID)
+            session, invite_id, email=email, root_id=uuid.UUID(get_settings().ADMIN_ID)
         )
         session.flush()
         backfill_news_surfaced_before(session, new_id, cold_start_watermark(datetime.now(tz=UTC)))
