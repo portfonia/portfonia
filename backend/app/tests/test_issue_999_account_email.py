@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 from alembic.config import Config
@@ -148,8 +148,12 @@ def test_01_swap_verified_backup_email(db_session: Session, harness: _Harness) -
         delivery_verified=True,
         email_recipient="backup",
     )
-    old_acct_ts = user.email_verified_at
-    old_backup_ts = user.delivery_email_verified_at
+    old_acct_ts = datetime.now(UTC) - timedelta(days=2)
+    old_backup_ts = datetime.now(UTC) - timedelta(days=1)
+    user.email_verified_at = old_acct_ts
+    user.delivery_email_verified_at = old_backup_ts
+    db_session.commit()
+    assert old_acct_ts != old_backup_ts
 
     resp = _request_change(db_session, user, "b@y.com")
     assert resp.status_code == 200
@@ -181,10 +185,26 @@ def test_02_new_address_request_and_confirm(db_session: Session, harness: _Harne
         email_recipient="backup",
     )
 
+    now = datetime.now(UTC)
+    undeliverable = EmailVerification(
+        user_id=user.id,
+        purpose="new_account_email",
+        email="bounced@z.com",
+        token_hash=f"bounced-{user.id}",
+        status="undeliverable",
+        expires_at=now + timedelta(hours=48),
+        last_sent_at=now - timedelta(minutes=5),
+    )
+    db_session.add(undeliverable)
+    db_session.commit()
+
     resp = _request_change(db_session, user, "c@z.com")
     assert resp.status_code == 200
     assert resp.json() == {"status": "verification_sent"}
     assert harness.captured["variant"] == "new_account_email"
+
+    db_session.refresh(undeliverable)
+    assert undeliverable.status == "superseded"
 
     db_session.refresh(user)
     assert user.email == "a@x.com"
@@ -242,6 +262,7 @@ def test_04_taken_email_refused_on_request_swap_and_confirm(
 ) -> None:
     """Acceptance 4: another user's email returns 409 on request/swap; 400 and no Auth on confirm."""
     _make_user(db_session, email="taken@x.com", account_verified=True)
+    _make_user(db_session, email="other-taken@x.com", account_verified=True)
     user = _make_user(
         db_session,
         email="owner@x.com",
@@ -250,6 +271,11 @@ def test_04_taken_email_refused_on_request_swap_and_confirm(
         delivery_verified=True,
         email_recipient="backup",
     )
+    resp_other = _request_change(db_session, user, "other-taken@x.com")
+    assert resp_other.status_code == 409
+    assert resp_other.json()["detail"] == "email_unavailable"
+    harness.set_auth_email.assert_not_called()
+
     resp = _request_change(db_session, user, "taken@x.com")
     assert resp.status_code == 409
     assert resp.json()["detail"] == "email_unavailable"
@@ -329,7 +355,10 @@ def test_06_auth_failure_rolls_back_restores_and_alerts_on_double_failure(
     harness.set_auth_email.reset_mock()
     harness.set_auth_email.side_effect = AuthProviderError("down")
     assert _confirm_link(db_session, user, harness.captured["token"]).status_code == 503
-    assert harness.set_auth_email.call_count == 2
+    assert harness.set_auth_email.call_args_list == [
+        call(user.auth_subject, "newfail@z.com"),
+        call(user.auth_subject, "orig@x.com"),
+    ]
     harness.ops_alert.assert_called_once()
     alert_args = " ".join(str(a) for a in harness.ops_alert.call_args.args)
     assert str(user.id) in alert_args
@@ -362,7 +391,11 @@ def test_07_signup_grant_once_per_user(db_session: Session, harness: _Harness, m
     if mode == "already_granted":
         assert grant_signup_credits(db_session, user) is not None
         db_session.commit()
+        verified_at = user.email_verified_at
+        user.email_verified_at = None
         assert signup_credits_pending(db_session, user) is None
+        user.email_verified_at = verified_at
+        db_session.commit()
 
     target = f"{mode}-bak@y.com" if is_swap else f"{mode}-new@z.com"
     assert _request_change(db_session, user, target).status_code == 200

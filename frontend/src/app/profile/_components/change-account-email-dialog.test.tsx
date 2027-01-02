@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/app/_components/locale-provider";
+import { catalogs } from "@/locales";
 import type { Me } from "@/lib/api";
 import { ProfilePageBody } from "./profile-page-body";
 
@@ -101,10 +102,12 @@ async function openDialog() {
 
 it("submits password change and shows swap text for verified backup email (#999)", async () => {
   const dialog = await openDialog();
-  const verifyDescription = within(dialog).getByTestId("change-email-mode-note").textContent;
+  expect(within(dialog).getByTestId("change-email-mode-note")).toHaveTextContent(
+    catalogs.en.profile.changeEmailVerifyBody,
+  );
   await userEvent.type(within(dialog).getByLabelText("New email"), "b@y.com");
-  expect(within(dialog).getByTestId("change-email-mode-note").textContent).not.toBe(
-    verifyDescription,
+  expect(within(dialog).getByTestId("change-email-mode-note")).toHaveTextContent(
+    catalogs.en.profile.changeEmailSwapBody,
   );
 
   await userEvent.type(within(dialog).getByLabelText("Password"), "secret123");
@@ -162,6 +165,8 @@ it("renders pending new_account_email in Email verification card with distinct p
     ],
   });
   expect(screen.getByText("c@z.com")).toBeInTheDocument();
-  expect(screen.getByText(/New account email/)).toBeInTheDocument();
+  expect(
+    screen.getByText(new RegExp(catalogs.en.profile.emailVerificationPurposeNewAccount)),
+  ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Resend" })).toBeInTheDocument();
 });

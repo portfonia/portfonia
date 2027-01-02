@@ -122,11 +122,12 @@ def apply_change(
         set_auth_email(auth_subject, normalized_new)
         session.commit()
     except Exception:
-        session.rollback()
         try:
             set_auth_email(auth_subject, old_email)
         except Exception:
             send_ops_alert("account email Auth rollback failed", str(user_id))
+        finally:
+            session.rollback()
         raise
 
     if old_verified_at is not None:
@@ -165,7 +166,7 @@ def request_change(
 
     try:
         rate_limit_enforce_resend_verification(user_id=str(locked.id), email=normalized)
-        create_verification(
+        new_record = create_verification(
             session, email=normalized, purpose="new_account_email", user_id=locked.id
         )
     except ResendTooSoon:
@@ -186,6 +187,16 @@ def request_change(
         session.rollback()
         raise
 
+    session.execute(
+        update(EmailVerification)
+        .where(
+            EmailVerification.user_id == user_id,
+            EmailVerification.purpose == "new_account_email",
+            EmailVerification.status == "undeliverable",
+            EmailVerification.id != new_record.id,
+        )
+        .values(status="superseded")
+    )
     user_activity.record(
         session,
         user_id,
